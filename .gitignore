@@ -35,3 +35,6 @@ expo-env.d.ts
 # Generated runtime artifacts
 .night-run/
 *.apk
+
+# Local development APKs
+*.apk
