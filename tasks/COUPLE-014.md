@@ -293,6 +293,20 @@ pnpm test:postgres  → PASS (27 files / 183 tests against embedded PostgreSQL 1
 pnpm build          → PASS
 ```
 
+Re-verification performed on 2026-08-23 (continuation session, HEAD c42c512):
+
+```text
+pnpm typecheck      → PASS
+pnpm lint           → PASS
+pnpm test           → PASS (25 files passed / 2 skipped; 175 tests passed / 8 skipped of 183)
+pnpm build          → PASS
+pnpm test:postgres  → PASS (27 files / 183 tests vs embedded PostgreSQL 18.4,
+                      including live PostgresCoupleStore suite and migration 0001)
+```
+
+Lifecycle artifacts recorded: reports/COUPLE-014-save-point.md,
+reports/COUPLE-014-COMPLETION.md.
+
 ### Implemented
 
 * **Couple domain model** (`@couple-os/shared`): `CoupleRecord`, `coupleViewSchema`,

@@ -30,7 +30,7 @@ def main() -> int:
     for task in sorted(TASKS.glob("COUPLE-*.md")):
         task_id = task.stem
 
-        completion = REPORTS / f"{task_id}-completion.md"
+        completion = REPORTS / f"{task_id}-COMPLETION.md"
         save = REPORTS / f"{task_id}-save-point.md"
         verification = REPORTS / f"{task_id}-verification.md"
 

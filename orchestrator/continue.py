@@ -90,7 +90,7 @@ def main() -> int:
     )
 
     completion = read(
-        REPORTS / f"{task_id}-completion.md"
+        REPORTS / f"{task_id}-COMPLETION.md"
     )
 
     print("[3/7] Checking task evidence...")

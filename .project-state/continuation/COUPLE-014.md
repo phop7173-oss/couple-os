@@ -1,7 +1,7 @@
 # COUPLE OS — CONTINUATION SESSION
 
 Generated:
-2026-08-23T10:21:24
+2026-08-23T12:16:37
 
 You are joining an existing software project.
 
@@ -2288,12 +2288,12 @@ The Orchestrator uses this contract to move work between agents reliably.
 
 # Couple OS — Current State
 
-Generated: 2026-08-23T10:21:24
+Generated: 2026-08-23T12:16:37
 
 ## Repository
 
 Branch: feature/couple-011-auth-postgres
-HEAD: e0833c5
+HEAD: c42c512
 
 ## Current Task
 
@@ -2309,7 +2309,7 @@ COUPLE-000
 | COUPLE-011 | PLANNED | - | plan=Y, source=N, tests=N, save=N, completion=N, git=N |
 | COUPLE-012 | NOT_STARTED | - COUPLE-011 | plan=N, source=Y, tests=N, save=N, completion=N, git=N |
 | COUPLE-013 | READY_FOR_IMPLEMENTATION | COUPLE-012 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
-| COUPLE-014 | READY_FOR_IMPLEMENTATION | COUPLE-013 | plan=N, source=Y, tests=N, save=N, completion=N, git=N |
+| COUPLE-014 | READY_FOR_IMPLEMENTATION | COUPLE-013 | plan=N, source=Y, tests=N, save=Y, completion=N, git=N |
 | COUPLE-015 | READY_FOR_IMPLEMENTATION | COUPLE-014 | plan=N, source=Y, tests=N, save=N, completion=N, git=N |
 | COUPLE-016 | READY_FOR_IMPLEMENTATION | COUPLE-015 | plan=N, source=Y, tests=N, save=N, completion=N, git=N |
 | COUPLE-017 | READY_FOR_IMPLEMENTATION | COUPLE-016 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
@@ -2346,7 +2346,9 @@ READY_FOR_IMPLEMENTATION means the task is approved but implementation evidence 
 
 ```text
 M .project-state/CURRENT.md
- M orchestrator/reconstruct_state.py
+ M .project-state/continuation/COUPLE-014.md
+ M tasks/COUPLE-014.md
+?? orchestrator/.runner.py.swp
 ```
 
 
@@ -2762,6 +2764,20 @@ pnpm test           → PASS (183 tests, 25 files; live PostgreSQL suite exercis
 pnpm test:postgres  → PASS (27 files / 183 tests against embedded PostgreSQL 18.4, including migration 0001)
 pnpm build          → PASS
 ```
+
+Re-verification performed on 2026-08-23 (continuation session, HEAD c42c512):
+
+```text
+pnpm typecheck      → PASS
+pnpm lint           → PASS
+pnpm test           → PASS (25 files passed / 2 skipped; 175 tests passed / 8 skipped of 183)
+pnpm build          → PASS
+pnpm test:postgres  → PASS (27 files / 183 tests vs embedded PostgreSQL 18.4,
+                      including live PostgresCoupleStore suite and migration 0001)
+```
+
+Lifecycle artifacts recorded: reports/COUPLE-014-save-point.md,
+reports/COUPLE-014-completion.md.
 
 ### Implemented
 
@@ -5333,13 +5349,240 @@ NO APPROVED PLAN
 
 # LATEST SAVE POINT
 
-NO SAVE POINT
+# Couple OS — Task Save Point
+
+## Task
+COUPLE-014 — Couple Identity & Partner Space
+
+## Timestamp
+2026-08-23T12:20 (+06:30 session)
+
+## State
+AI VERIFIED (implementation complete; verification executed this session)
+
+Resolved prior conflict: `tasks/COUPLE-014.md` carried an AI VERIFIED claim dated
+2026-08-20 while `.project-state/CURRENT.md` listed the task as
+READY_FOR_IMPLEMENTATION with no test/save/completion evidence on record.
+Per the truth hierarchy, this session re-established evidence from actual source
+code and freshly executed verification. The claim stands; the missing lifecycle
+artifacts are now recorded.
+
+## Objective
+Establish the core identity of a Couple OS couple: two connected users represented
+as one private shared couple space, with membership always resolved server-side
+from the authenticated user.
+
+## What Is Actually Implemented
+All verified by direct inspection of tracked source at HEAD c42c512 plus fresh test runs:
+
+* **Couple domain model** (`packages/shared/src/couple.ts`): `coupleViewSchema`,
+  `couplePartnerSchema`, `toCoupleView`. Minimum identity only; no fabricated presence.
+* **Persistence** (`packages/db`): `couples` table (id, partner_a_id, partner_b_id,
+  created_at, updated_at) in `schema.ts`; migration `drizzle/0001_dapper_cerise.sql`;
+  `CoupleStore` interface with `PostgresCoupleStore` (durable) and documented
+  non-persistent `InMemoryCoupleStore` dev fallback; one-couple-per-user enforcement.
+* **Contracts** (`packages/contracts/src/http.ts`): `POST /couples`, `GET /couple`,
+  Zod body/response schemas; rejects identical partners.
+* **Server** (`apps/server/src/routes/couples.ts`, wired in `app.ts`):
+  * `POST /couples` — requires auth; caller must be one of the two partners (403);
+    409 `COUPLE_EXISTS` when already in a couple.
+  * `GET /couple` — resolved from authenticated membership; honest 404 `NO_COUPLE`.
+  * `coupleRoom(coupleId)` realtime helper for future scope compatibility only.
+* **Mobile** (`apps/mobile`): `CoupleProvider`/`useCouple` state machine
+  (unsigned/loading/present/absent/error + refresh) in `src/lib/couple.tsx`, wired in
+  root `_layout.tsx`; `CoupleScreen` behind existing AuthGate; `app/couple.tsx` route;
+  `CoupleHeader` renders real couple identity on the Dashboard.
+
+## What Is Not Implemented
+Out of scope per task (belongs to COUPLE-015+): membership lifecycle, invitations,
+join/leave, partner presence, couple customization/name/themes, dates, memories,
+chat, reactions, payments. Note: later-task code (COUPLE-016 `dates`) already exists
+in the tree from other work; it is NOT part of COUPLE-014 and was left untouched.
+
+## Files Changed
+None this session (no source modifications required). Lifecycle artifacts created:
+* `reports/COUPLE-014-save-point.md` (this file)
+* `reports/COUPLE-014-completion.md`
+* `.project-state/CURRENT.md` (state refresh)
+* `tasks/COUPLE-014.md` (re-verification annotation only)
+
+## Tests
+Executed 2026-08-23 against HEAD c42c512:
+
+```text
+pnpm typecheck      → PASS (5 workspace projects)
+pnpm lint           → PASS
+pnpm test           → PASS (25 files passed / 2 skipped; 175 tests passed / 8 skipped of 183)
+pnpm build          → PASS (shared, contracts, db, server)
+pnpm test:postgres  → PASS (27 files, 183 tests vs embedded PostgreSQL 18.4;
+                      includes live PostgresCoupleStore suite and migrations 0000–0002)
+```
+
+Couple-specific coverage executed and passing:
+* `apps/server/test/couples.test.ts` (8 tests: creation, auth required, non-member 403,
+  identical-partner rejection, second-couple 409, both members resolve via GET,
+  auth required on GET, honest NO_COUPLE)
+* `apps/mobile/src/lib/couple.test.tsx` (5 tests), `api.couple.test.ts` (6 tests)
+* `packages/shared/test/couple.test.ts` (5 tests)
+* `packages/db/test/couple-store.test.ts`, `postgres-couple-store.test.ts`
+  (live-PG durability, cross-instance resolution, one-per-user, membership-only access)
+* `packages/contracts/test/contracts.test.ts` couple route tests (4 tests)
+
+## Verification
+See Tests above. All five gates green with same-session evidence.
+
+## Failures
+None.
+
+## Environment Blockers
+None encountered this session. Embedded PostgreSQL ran successfully via
+`pnpm test:postgres`. Manual device acceptance remains open for the Product Owner.
+
+## Architecture Decisions
+No new decisions this session. Standing decisions preserved:
+membership-resolved authorization (never client-supplied couple id); minimum couple
+schema designed as attachment point for future shared resources; in-memory store is
+an explicitly documented non-persistent dev fallback, never presented as durable.
+
+## Security Review
+* No couple id accepted from clients as authorization proof; `GET /couple` carries no
+  couple id in the path.
+* Unrelated users can never read another couple's space; absent membership yields
+  honest `NO_COUPLE`.
+* Creation restricted to couples containing the caller; duplicate membership → 409.
+* No secrets or tokens introduced. Existing auth boundary untouched.
+
+## Scope Review
+Implementation confined to COUPLE-014 scope. Pre-existing later-task code
+(`dates` domain from COUPLE-016) found in tree; left unmodified, not claimed here.
+
+## Dependencies
+COUPLE-011 (auth/postgres), COUPLE-012 (Dashboard), COUPLE-013 (navigation):
+source present and behavior confirmed green by the full suite (e.g.
+`areas.test.ts` asserts COUPLE-012 route preservation).
+
+## Exact Next Action
+Product Owner manual acceptance of COUPLE-014 (Manual Acceptance checklist in
+`tasks/COUPLE-014.md`). Engineering next task after acceptance: COUPLE-015
+(membership lifecycle) — note its source may already exist in-tree and must be
+re-verified under its own continuation before any completion claims.
+
+## Recovery Instructions
+From a clean clone: `pnpm install`, then run the five verification commands above.
+If any gate fails, treat the failure as new work; do not assume this save point
+still holds.
+
+## AI VERIFIED
+Yes — see Tests/Verification. Evidence obtained 2026-08-23 (this session).
+
+## HUMAN ACCEPTED
+No — pending Product Owner manual testing.
+
 
 ---
 
 # EXISTING COMPLETION RECORD
 
-NO COMPLETION RECORD
+# Couple OS — Task Completion
+
+## Task
+COUPLE-014 — Couple Identity & Partner Space
+
+## Final State
+COMPLETED (AI VERIFIED) — awaiting HUMAN ACCEPTANCE
+
+## Objective
+Establish the core identity of a Couple OS couple so two connected users are
+represented as one private shared couple space, with membership always resolved
+server-side from the authenticated user.
+
+## Implemented
+* Couple domain model in `@couple-os/shared` (`coupleViewSchema`,
+  `couplePartnerSchema`, `toCoupleView`) — minimum identity, no fabricated presence.
+* Persistence in `@couple-os/db`: `couples` table via Drizzle
+  (migration `0001_dapper_cerise`), `CoupleStore` with durable `PostgresCoupleStore`
+  and documented non-persistent `InMemoryCoupleStore` dev fallback; one couple per user.
+* Shared contracts: `POST /couples`, `GET /couple` with Zod validation; identical
+  partners rejected.
+* Server couple routes (`apps/server/src/routes/couples.ts`, wired in `app.ts`):
+  caller must be a member to create (403 otherwise); 409 `COUPLE_EXISTS`;
+  `GET /couple` resolves from authenticated membership with honest 404 `NO_COUPLE`;
+  `coupleRoom()` helper for future realtime scope compatibility only.
+* Mobile partner space: `CoupleProvider`/`useCouple` app state wired into the root
+  layout; `CoupleScreen` behind AuthGate with loading/error/absent-establish/present
+  states; `CoupleHeader` renders real couple identity on the Dashboard.
+
+## Files Changed
+No source files changed during this continuation session. Implementation was
+already present and tracked at HEAD c42c512; this session established verification
+evidence and lifecycle records:
+reports/COUPLE-014-save-point.md, reports/COUPLE-014-completion.md,
+.project-state/CURRENT.md, tasks/COUPLE-014.md (annotation).
+
+Implementation files (pre-existing, verified):
+packages/shared/src/couple.ts; packages/db/src/schema.ts;
+packages/db/src/couples/{store,postgres,in-memory}.ts;
+packages/db/drizzle/0001_dapper_cerise.sql;
+packages/contracts/src/http.ts; apps/server/src/routes/couples.ts;
+apps/server/src/app.ts; apps/mobile/src/lib/couple.tsx;
+apps/mobile/src/lib/api.ts; apps/mobile/src/screens/CoupleScreen.tsx;
+apps/mobile/src/components/CoupleHeader.tsx; apps/mobile/app/couple.tsx;
+apps/mobile/app/_layout.tsx.
+
+## Tests
+Executed 2026-08-23:
+pnpm typecheck → PASS · pnpm lint → PASS · pnpm test → PASS (175 passed /
+8 skipped of 183 across 25 files + 2 skipped) · pnpm build → PASS ·
+pnpm test:postgres → PASS (27 files / 183 tests vs embedded PostgreSQL 18.4).
+
+## Verification
+All five required gates green in the same session. Couple behavior covered by
+server route tests, contract tests, shared model tests, store tests (in-memory +
+live PostgreSQL), mobile API client tests, and provider state-machine tests.
+Existing Movie Date, Dashboard, navigation, auth, and realtime suites all pass —
+preservation requirement satisfied.
+
+## Environment Blockers
+None. Manual on-device acceptance is pending with the Product Owner.
+
+## Known Limitations
+* Partner presence not implemented; UI shows partner identity with an honest note.
+* Membership lifecycle (invite/join/leave/status) deferred to COUPLE-015.
+* No couple name/customization yet.
+* In-memory store without DATABASE_URL is explicitly non-persistent (server warns).
+
+## Architecture Decisions
+None new. Preserved: membership-resolved authorization; minimal couple schema as
+foundation for future shared resources; typed contracts; Drizzle persistence.
+
+## Security Review
+Authorization = authenticated identity + server-resolved membership + authorized
+operation. No client-supplied couple id is trusted anywhere. Cross-couple access
+impossible through the API surface; absent membership returns honest NO_COUPLE.
+No secrets introduced.
+
+## Scope Review
+Confined to COUPLE-014. Later-task code found in tree (COUPLE-016 dates domain)
+was left untouched and is not claimed by this completion.
+
+## Evidence
+Command outputs captured this session (2026-08-23) against HEAD c42c512,
+branch feature/couple-011-auth-postgres. Details in
+reports/COUPLE-014-save-point.md.
+
+## Next Task
+COUPLE-015 (membership lifecycle) after Product Owner acceptance — re-verify its
+in-tree source under its own continuation before claiming anything.
+
+## AI VERIFIED
+Status: VERIFIED — evidence obtained 2026-08-23 (typecheck/lint/test/build/
+test:postgres all PASS). Re-confirms the 2026-08-20 claim that lacked recorded
+lifecycle artifacts.
+
+## HUMAN ACCEPTED
+Not yet accepted. Manual Acceptance checklist in tasks/COUPLE-014.md remains open
+for the Product Owner.
+
 
 ---
 

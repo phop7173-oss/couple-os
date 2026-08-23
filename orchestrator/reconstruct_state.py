@@ -93,15 +93,24 @@ def source_evidence(task_id):
 
 
 def test_evidence(task_id):
+    # Only search directories that exist. Passing a missing path makes rg
+    # exit non-zero even when the existing paths have matches, which used to
+    # force tests evidence to N for every task.
+    dirs = [
+        name
+        for name in ("apps", "packages", "tests", "test")
+        if (ROOT / name).is_dir()
+    ]
+
+    if not dirs:
+        return False
+
     code, output = run(
         [
             "rg",
             "-n",
             task_id,
-            "apps",
-            "packages",
-            "tests",
-            "test",
+            *dirs,
             "--glob",
             "!node_modules/**",
         ]
