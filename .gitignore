@@ -31,3 +31,7 @@ expo-env.d.ts
 
 # Local AI task state
 .local/
+
+# Generated runtime artifacts
+.night-run/
+*.apk
