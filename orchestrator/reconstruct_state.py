@@ -1,230 +1,326 @@
 #!/usr/bin/env python3
 
 from pathlib import Path
+from datetime import datetime
 import re
 import subprocess
-import sys
-from datetime import datetime
 
 ROOT = Path(__file__).resolve().parent.parent
 TASKS = ROOT / "tasks"
 REPORTS = ROOT / "reports"
 STATE = ROOT / ".project-state"
 
-
-def read(path: Path) -> str:
-    return path.read_text(encoding="utf-8") if path.exists() else ""
+TASK_RE = re.compile(r"^(COUPLE-\d+)\.md$")
 
 
-def run(*cmd: str) -> str:
-    try:
-        result = subprocess.run(
-            list(cmd),
-            cwd=ROOT,
-            text=True,
-            capture_output=True,
-        )
-        return (result.stdout + "\n" + result.stderr).strip()
-    except Exception as exc:
-        return f"ERROR: {exc}"
+def run(cmd):
+    result = subprocess.run(
+        cmd,
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+    )
+    return result.returncode, result.stdout.strip()
 
 
-def task_id_from(path: Path) -> str:
-    return path.stem
-
-
-def extract_state(task_id: str) -> str:
-    completion = REPORTS / f"{task_id}-completion.md"
-    save = REPORTS / f"{task_id}-save-point.md"
-    verification = REPORTS / f"{task_id}-verification.md"
-    plan = REPORTS / f"{task_id}-opencode-plan.md"
-
-    if completion.exists():
-        text = read(completion)
-
-        if re.search(
-            r"(FINAL STATE|STATE)\s*:?\s*COMPLETED|"
-            r"^#\s*(COMPLETED|TASK COMPLETION)",
-            text,
-            re.I | re.M,
-        ):
-            return "COMPLETED"
-
-    if verification.exists():
-        text = read(verification)
-
-        if re.search(r"\bBLOCKED\b", text, re.I):
-            return "BLOCKED"
-
-        if re.search(r"\bFAILED\b", text, re.I):
-            return "FAILED"
-
-        return "VERIFICATION"
-
-    if save.exists():
-        text = read(save)
-
-        match = re.search(
-            r"^##?\s*(?:State|Task State)\s*\n+\s*([A-Z_]+)",
-            text,
-            re.I | re.M,
-        )
-
-        if match:
-            return match.group(1).upper()
-
-        if re.search(r"\bBLOCKED\b", text, re.I):
-            return "BLOCKED"
-
-        return "PARTIAL"
-
-    if plan.exists():
-        return "READY_FOR_IMPLEMENTATION"
-
-    context = REPORTS / f"{task_id}-execution-context.md"
-
-    if context.exists():
-        return "PLANNING"
-
-    return "NOT_STARTED"
-
-
-def extract_dependencies(text: str) -> list[str]:
+def task_files():
     found = []
 
-    patterns = [
-        r"(?:depends on|dependency|dependencies)\s*:?\s*([^\n]+)",
-        r"(?:requires)\s*:?\s*([^\n]+)",
+    for path in TASKS.glob("COUPLE-*.md"):
+        match = TASK_RE.match(path.name)
+        if match:
+            found.append((match.group(1), path))
+
+    return sorted(found, key=lambda item: int(item[0].split("-")[1]))
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def extract(task_text, field):
+    match = re.search(
+        rf"^\s*{re.escape(field)}:\s*(.+)$",
+        task_text,
+        re.MULTILINE,
+    )
+    return match.group(1).strip() if match else ""
+
+
+def dependency(task_text):
+    value = extract(task_text, "Dependency")
+    if not value:
+        value = extract(task_text, "Dependencies")
+    return value or "-"
+
+
+def has_completion_report(task_id):
+    return any(
+        REPORTS.glob(f"{task_id}-COMPLETION.md")
+    )
+
+
+def has_save_point(task_id):
+    return any(
+        REPORTS.glob(f"{task_id}-save-point.md")
+    )
+
+
+def has_plan(task_id):
+    names = [
+        f"{task_id}-opencode-plan.md",
+        f"{task_id}-plan.md",
+        f"{task_id}-planning.md",
     ]
 
-    for pattern in patterns:
-        for match in re.finditer(pattern, text, re.I):
-            for task in re.findall(r"COUPLE-\d{3,}", match.group(1).upper()):
-                if task not in found:
-                    found.append(task)
-
-    return found
+    return any((REPORTS / name).exists() for name in names)
 
 
-def main() -> int:
-    STATE.mkdir(exist_ok=True)
-
-    tasks = sorted(
-        TASKS.glob("COUPLE-*.md"),
-        key=lambda p: p.name,
+def source_evidence(task_id):
+    code, output = run(
+        [
+            "rg",
+            "-n",
+            task_id,
+            "apps",
+            "packages",
+            "--glob",
+            "!node_modules/**",
+        ]
     )
 
-    records = []
+    return code == 0 and bool(output.strip())
 
-    for task in tasks:
-        task_id = task_id_from(task)
-        text = read(task)
-        state = extract_state(task_id)
-        dependencies = extract_dependencies(text)
 
-        records.append(
-            (task_id, state, dependencies)
+def test_evidence(task_id):
+    code, output = run(
+        [
+            "rg",
+            "-n",
+            task_id,
+            "apps",
+            "packages",
+            "tests",
+            "test",
+            "--glob",
+            "!node_modules/**",
+        ]
+    )
+
+    return code == 0 and bool(output.strip())
+
+
+def git_evidence(task_id):
+    code, output = run(
+        [
+            "git",
+            "log",
+            "--all",
+            "--oneline",
+            "--grep",
+            task_id,
+        ]
+    )
+
+    return code == 0 and bool(output.strip())
+
+
+def derive_state(task_id, task_text, known):
+    explicit = extract(task_text, "Status")
+
+    completion = has_completion_report(task_id)
+    save_point = has_save_point(task_id)
+    plan = has_plan(task_id)
+    source = source_evidence(task_id)
+    tests = test_evidence(task_id)
+    git = git_evidence(task_id)
+
+    # Completion requires evidence outside the task file itself.
+    if completion and source and tests:
+        return "COMPLETED"
+
+    # Implementation evidence exists, but completion evidence is incomplete.
+    if source and tests:
+        return "IMPLEMENTED_NEEDS_VERIFICATION"
+
+    if plan:
+        return "PLANNED"
+
+    if explicit in {
+        "APPROVED_FOR_IMPLEMENTATION",
+        "READY_FOR_IMPLEMENTATION",
+    }:
+        return "READY_FOR_IMPLEMENTATION"
+
+    if explicit in {
+        "IN_PROGRESS",
+        "IMPLEMENTING",
+        "IMPLEMENTATION",
+    }:
+        return "IN_PROGRESS"
+
+    if git and not source:
+        return "GIT_EVIDENCE_ONLY"
+
+    return known or "NOT_STARTED"
+
+
+def build_matrix():
+    previous = {}
+
+    current_file = STATE / "CURRENT.md"
+
+    if current_file.exists():
+        text = read(current_file)
+
+        for match in re.finditer(
+            r"\|\s*(COUPLE-\d+)\s*\|\s*([A-Z_]+)",
+            text,
+        ):
+            previous[match.group(1)] = match.group(2)
+
+    matrix = []
+
+    for task_id, path in task_files():
+        text = read(path)
+
+        state = derive_state(
+            task_id,
+            text,
+            previous.get(task_id, "NOT_STARTED"),
         )
 
-    current_task = None
+        matrix.append(
+            {
+                "id": task_id,
+                "state": state,
+                "dependency": dependency(text),
+                "plan": has_plan(task_id),
+                "save_point": has_save_point(task_id),
+                "completion": has_completion_report(task_id),
+                "source": source_evidence(task_id),
+                "tests": test_evidence(task_id),
+                "git": git_evidence(task_id),
+            }
+        )
 
-    priority = {
-        "IMPLEMENTING": 0,
-        "VERIFICATION": 1,
-        "PARTIAL": 2,
-        "BLOCKED": 3,
-        "FAILED": 4,
-        "READY_FOR_IMPLEMENTATION": 5,
-        "PLANNING": 6,
-        "NOT_STARTED": 7,
-        "COMPLETED": 99,
-    }
+    return matrix
 
-    candidates = sorted(
-        [r for r in records if r[1] != "COMPLETED"],
-        key=lambda r: (priority.get(r[1], 50), r[0]),
-    )
 
-    if candidates:
-        current_task = candidates[0][0]
-
-    git_status = run("git", "status", "--short")
-    branch = run("git", "branch", "--show-current")
-    commit = run("git", "rev-parse", "--short", "HEAD")
-
-    lines = [
-        "# Couple OS — Current State",
-        "",
-        f"Generated: {datetime.now().isoformat(timespec='seconds')}",
-        "",
-        "## Repository",
-        f"Branch: {branch}",
-        f"HEAD: {commit}",
-        "",
-        "## Current Task",
-        current_task or "ALL_DISCOVERED_TASKS_COMPLETED",
-        "",
-        "## Task Matrix",
-        "",
-        "| Task | State | Dependencies |",
-        "|---|---|---|",
+def choose_current(matrix):
+    priority = [
+        "IMPLEMENTED_NEEDS_VERIFICATION",
+        "IN_PROGRESS",
+        "PLANNED",
+        "READY_FOR_IMPLEMENTATION",
+        "GIT_EVIDENCE_ONLY",
+        "NOT_STARTED",
     ]
 
-    for task_id, state, deps in records:
-        lines.append(
-            f"| {task_id} | {state} | "
-            f"{', '.join(deps) if deps else '-'} |"
-        )
+    for state in priority:
+        matches = [
+            item for item in matrix
+            if item["state"] == state
+        ]
 
-    lines.extend([
-        "",
-        "## Git Status",
-        "```text",
-        git_status or "(clean)",
-        "```",
-        "",
-        "## Truth Policy",
-        "",
-        "Actual source code > tests > verification > git history > "
-        "task state > save points > reports > conversation.",
-        "",
-        "## Recovery Rule",
-        "",
-        "Never claim completion without implementation and verification evidence.",
-        "",
-    ])
+        if matches:
+            return matches[0]["id"]
 
-    (STATE / "CURRENT.md").write_text(
-        "\n".join(lines),
-        encoding="utf-8",
+    return "UNKNOWN"
+
+
+def write_state(matrix):
+    branch_code, branch = run(
+        ["git", "branch", "--show-current"]
     )
 
-    task_graph = [
-        "# Couple OS — Task Graph",
-        "",
-        "| Task | State | Dependencies |",
-        "|---|---|---|",
-    ]
-
-    for task_id, state, deps in records:
-        task_graph.append(
-            f"| {task_id} | {state} | "
-            f"{', '.join(deps) if deps else '-'} |"
-        )
-
-    (STATE / "TASK-GRAPH.md").write_text(
-        "\n".join(task_graph) + "\n",
-        encoding="utf-8",
+    head_code, head = run(
+        ["git", "rev-parse", "--short", "HEAD"]
     )
 
-    print("STATE RECONSTRUCTED")
-    print()
-    print(f"Current task: {current_task or 'none'}")
-    print(f"Tasks discovered: {len(records)}")
-    print(f"State file: {STATE / 'CURRENT.md'}")
+    status_code, status = run(
+        ["git", "status", "--short"]
+    )
 
-    return 0
+    current = choose_current(matrix)
+
+    rows = []
+
+    for item in matrix:
+        rows.append(
+            "| {id} | {state} | {dependency} | {evidence} |".format(
+                id=item["id"],
+                state=item["state"],
+                dependency=item["dependency"],
+                evidence=(
+                    f"plan={'Y' if item['plan'] else 'N'}, "
+                    f"source={'Y' if item['source'] else 'N'}, "
+                    f"tests={'Y' if item['tests'] else 'N'}, "
+                    f"save={'Y' if item['save_point'] else 'N'}, "
+                    f"completion={'Y' if item['completion'] else 'N'}, "
+                    f"git={'Y' if item['git'] else 'N'}"
+                ),
+            )
+        )
+
+    content = f"""# Couple OS — Current State
+
+Generated: {datetime.now().isoformat(timespec="seconds")}
+
+## Repository
+
+Branch: {branch or "UNKNOWN"}
+HEAD: {head or "UNKNOWN"}
+
+## Current Task
+
+{current}
+
+## Task Matrix
+
+| Task | State | Dependencies | Evidence |
+|---|---|---|---|
+{chr(10).join(rows)}
+
+## Truth Hierarchy
+
+1. Actual source code
+2. Tests
+3. Verification results
+4. Git history
+5. Task metadata
+6. Save points
+7. Reports
+8. Conversation
+
+## State Rules
+
+A task file cannot prove its own completion.
+
+COMPLETED requires:
+
+- implementation evidence
+- test evidence
+- completion report
+
+IMPLEMENTED_NEEDS_VERIFICATION means implementation appears to exist but completion evidence is incomplete.
+
+PLANNED means a valid plan exists but implementation evidence is not established.
+
+READY_FOR_IMPLEMENTATION means the task is approved but implementation evidence is absent.
+
+## Git Status
+
+```text
+{status or "(clean)"}
+```
+"""
+
+    STATE.mkdir(parents=True, exist_ok=True)
+    target_file = STATE / "CURRENT.md"
+    target_file.write_text(content, encoding="utf-8")
+    print(f"✅ State successfully written to {target_file}")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    write_state(build_matrix())
