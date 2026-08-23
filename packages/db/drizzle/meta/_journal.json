@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1787216934044,
+      "tag": "0000_uneven_gladiator",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1787243456217,
+      "tag": "0001_dapper_cerise",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1787323698879,
+      "tag": "0002_wooden_multiple_man",
+      "breakpoints": true
+    }
+  ]
+}

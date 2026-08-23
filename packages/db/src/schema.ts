@@ -1,0 +1,80 @@
+import { boolean, pgEnum, pgTable, text } from "drizzle-orm/pg-core";
+
+export const movieDateStatusEnum = pgEnum("movie_date_status", [
+  "PENDING",
+  "READY",
+  "STARTED",
+  "COMPLETED",
+]);
+
+/**
+ * A Movie Date is owned by two partners and carries their readiness flags
+ * plus the shared status. The server is the single source of truth: the
+ * readiness UI and the start gate both read from here.
+ *
+ * Timestamps are stored as ISO-8601 text so the repository can return the
+ * exact strings the API contract emits without driver-level date mapping.
+ *
+ * Authorization is enforced at the service/realtime boundary against
+ * partner_a_id / partner_b_id; Postgres RLS is deferred until the schema
+ * stabilizes (see docs/ai/TEAM.md defense-in-depth posture).
+ */
+export const movieDates = pgTable("movie_dates", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  partnerAId: text("partner_a_id").notNull(),
+  partnerBId: text("partner_b_id").notNull(),
+  aReady: boolean("a_ready").notNull().default(false),
+  bReady: boolean("b_ready").notNull().default(false),
+  status: movieDateStatusEnum("status").notNull().default("PENDING"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export type MovieDateRow = typeof movieDates.$inferSelect;
+
+/**
+ * A couple is the shared domain entity representing two connected partners.
+ * COUPLE-014 persists only the minimum identity: a stable couple identifier
+ * and the two member user ids. Full membership lifecycle state belongs to a
+ * later task (COUPLE-015); this table is the foundation future shared
+ * resources attach to.
+ *
+ * Authorization is enforced at the service boundary against partner_a_id /
+ * partner_b_id — a user's couple is always resolved from their membership,
+ * never from a client-supplied couple id.
+ */
+export const couples = pgTable("couples", {
+  id: text("id").primaryKey(),
+  partnerAId: text("partner_a_id").notNull(),
+  partnerBId: text("partner_b_id").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export type CoupleRow = typeof couples.$inferSelect;
+
+export const dateStatusEnum = pgEnum("date_status", ["PLANNED"]);
+
+/**
+ * A shared date belongs to exactly one couple and is the couple's private
+ * plan. COUPLE-016 establishes creation and persistence with the minimum
+ * useful fields; planning/calendar/budget features attach later without
+ * changing this foundation.
+ *
+ * The owning couple is resolved server-side from membership — never from a
+ * client-supplied couple id — and authorization is enforced at the service
+ * boundary against that resolved couple.
+ */
+export const dates = pgTable("dates", {
+  id: text("id").primaryKey(),
+  coupleId: text("couple_id").notNull(),
+  title: text("title").notNull(),
+  scheduledFor: text("scheduled_for").notNull(),
+  notes: text("notes"),
+  status: dateStatusEnum("status").notNull().default("PLANNED"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export type DateRow = typeof dates.$inferSelect;

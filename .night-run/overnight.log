@@ -1,0 +1,4071 @@
+========================================
+COUPLE OS OVERNIGHT AI RUN
+========================================
+
+Repository:
+ M .gitignore
+ M AGENTS.md
+?? .env.example
+?? .night-run/
+?? .npmrc
+?? Expo-Go-57.0.9.apk
+?? apps/
+?? automation/
+?? docs/DEPENDENCIES.md
+?? docs/DEVELOPMENT-RULES.md
+?? docs/ENGINEERING.md
+?? docs/NEXT-TASK.md
+?? docs/TESTING.md
+?? docs/ai/TOOLCHAIN.md
+?? docs/architecture/
+?? docs/design/
+?? docs/engineering/
+?? docs/product/
+?? docs/roadmap/
+?? eslint.config.mjs
+?? orchestrator/implementation_bridge.py
+?? package.json
+?? packages/
+?? pnpm-lock.yaml
+?? pnpm-workspace.yaml
+?? scripts/
+?? tasks/COUPLE-010.md
+?? tasks/COUPLE-011.md
+?? tasks/COUPLE-012.md
+?? tasks/COUPLE-013.md
+?? tasks/COUPLE-014.md
+?? tasks/COUPLE-015.md
+?? tasks/COUPLE-016.md
+?? tasks/COUPLE-017.md
+?? tasks/COUPLE-018.md
+?? tasks/Couple-M1-final.md
+?? tasks/M1.1.md
+?? tiny-probe.mjs
+?? tsconfig.base.json
+?? vitest.probe.config.ts
+?? vitest.workspace.ts
+
+Current commit:
+f831033
+
+Checking baseline...
+========================================
+COUPLE OS VERIFICATION
+========================================
+
+=== TYPECHECK ===
+Scope: 5 of 6 workspace projects
+apps/mobile typecheck$ tsc --noEmit
+apps/server typecheck$ tsc --noEmit
+packages/contracts typecheck$ tsc --noEmit
+packages/db typecheck$ tsc --noEmit
+packages/shared typecheck$ tsc --noEmit
+packages/shared typecheck: Done
+packages/contracts typecheck: Done
+packages/db typecheck: Done
+apps/mobile typecheck: Done
+apps/server typecheck: Done
+
+=== LINT ===
+$ eslint .
+
+=== TEST ===
+$ vitest run --config vitest.probe.config.ts
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.probe.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/home/phoenix/couple-os[39m
+
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/realtime.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 669[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-date-realtime.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 800[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/auth.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 1369[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects protected requests with 401 [33m 416[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/health.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 328[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/couples.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 349[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-dates.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 385[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/couple.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 289[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mexposes a null identity before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/identity.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 357[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/contracts/test/contracts.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 277[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/movie-date.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 151[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/areas.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 119[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 142[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/error.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 1050[2mms[22m[39m
+     [33m[2m✓[22m[39m returns a structured 404 for an unknown route [33m 973[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/config.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 125[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.movie-date.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/routes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 56[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/movie-date-store.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 85[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/health.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 62[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/navigation-states.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/AuthGate.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/config.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/rooms.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/couple-store.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-movie-date-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-couple-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+
+[2m Test Files [22m [1m[32m25 passed[39m[22m[2m | [22m[33m2 skipped[39m[90m (27)[39m
+[2m      Tests [22m [1m[32m175 passed[39m[22m[2m | [22m[33m8 skipped[39m[90m (183)[39m
+[2m   Start at [22m 06:44:34
+[2m   Duration [22m 28.05s[2m (transform 3.00s, setup 0ms, import 47.42s, tests 6.92s, environment 16ms)[22m
+
+
+=== BUILD ===
+Scope: 4 of 6 workspace projects
+apps/server build$ tsc --noEmit
+packages/contracts build$ tsc --noEmit
+packages/db build$ tsc --noEmit
+packages/shared build$ tsc --noEmit
+packages/shared build: Done
+packages/contracts build: Done
+packages/db build: Done
+apps/server build: Done
+
+=== VERIFICATION PASSED ===
+
+========================================
+STARTING COUPLE-015
+========================================
+Task definition:
+# COUPLE-015 — Couple Membership Lifecycle
+
+## Identity
+
+Task ID: COUPLE-015
+
+Title: Couple Membership Lifecycle
+
+Phase: PHASE 3 — COUPLE CORE
+
+Category: CORE PRODUCT / SECURITY
+
+Priority: P0
+
+Dependency: COUPLE-014
+
+Status: APPROVED_FOR_IMPLEMENTATION
+
+---
+
+## Objective
+
+Implement the secure lifecycle required for users to become members of a couple and manage that membership.
+
+The system must support the minimum safe lifecycle required for Couple OS without weakening authorization.
+
+---
+
+## Scope
+
+Implement the necessary foundation for:
+
+* creating/establishing couple membership
+* joining a couple
+* accepting membership where required
+* validating membership
+* leaving a couple
+* membership state
+* secure authorization
+* membership-aware API contracts
+* persistence
+* relevant mobile flows
+
+The exact invitation mechanism may follow the existing product architecture, but must not introduce insecure client-controlled membership.
+
+---
+
+## Membership Model
+
+The conceptual lifecycle is:
+
+```text
+No Couple
+   ↓
+Membership Requested
+   ↓
+Pending
+   ↓
+Accepted
+   ↓
+Active Member
+   ↓
+Leave / Remove
+   ↓
+No Couple
+```
+
+Only states actually required by the approved product architecture should be implemented.
+
+Do not create unnecessary complexity.
+
+---
+
+## Security Requirements
+
+Membership operations must be authorized server-side.
+
+Never allow the client to directly establish:
+
+```text
+user A belongs to couple X
+```
+
+without server-side validation.
+
+Every protected operation must verify:
+
+```text
+authenticated identity
++
+membership state
++
+authorized operation
+```
+
+---
+
+## Join / Accept
+
+Implement the minimum secure mechanism required for a partner to join or accept membership.
+
+The mechanism must:
+
+* validate identity
+* validate target couple
+* prevent unauthorized access
+* prevent cross-couple membership
+* prevent duplicate invalid membership
+* produce deterministic errors
+
+Do not implement insecure URL-only or client-only authorization.
+
+---
+
+## Leave
+
+A member must be able to leave according to the approved membership rules.
+
+The system must safely handle:
+
+* membership removal
+* stale sessions
+* access to previously authorized resources
+* future authorization checks
+
+Do not silently retain access after membership is no longer valid.
+
+---
+
+## Database
+
+Persist membership state using PostgreSQL-compatible Drizzle architecture.
+
+Use appropriate constraints/indexes where required.
+
+Avoid unnecessary schema complexity.
+
+Do not fake membership state.
+
+---
+
+## API / Contracts
+
+Create shared contracts for membership operations.
+
+Validate request and response data.
+
+Client and server must use the same contract definitions where practical.
+
+---
+
+## Realtime
+
+If membership state affects realtime access, ensure Socket.IO authorization reflects current membership.
+
+A user who is no longer authorized must not continue receiving protected couple events.
+
+Do not implement unrelated realtime features.
+
+---
+
+## Mobile UX
+
+Provide the minimum functional UI required to:
+
+* understand membership state
+* join/accept when appropriate
+* leave when allowed
+* recover from invalid/expired membership state
+
+Do not begin final visual polish.
+
+---
+
+## Preservation Requirement
+
+This task extends the accepted application.
+
+Preserve:
+
+* COUPLE-012 Dashboard
+* COUPLE-013 navigation
+* COUPLE-014 couple identity
+* authentication
+* Movie Date functionality
+* existing realtime foundation
+* existing database foundation
+* existing contracts
+* existing tests
+
+Do not rebuild accepted functionality.
+
+---
+
+## Out of Scope
+
+Do NOT implement:
+
+* full couple profile customization
+* themes
+* dates
+* calendar
+* memories
+* movie playback
+* chat
+* reactions
+* AI relationship features
+* recommendations
+* payments
+* subscriptions
+* advertising
+
+---
+
+## Testing Requirements
+
+Test:
+
+* valid membership creation/join
+* valid acceptance
+* valid membership lookup
+* valid leave operation
+* unauthorized join
+* unauthorized acceptance
+* unauthorized leave
+* cross-couple access
+* duplicate membership
+* stale membership
+* realtime authorization where applicable
+* existing Movie Date regression behavior
+
+Run:
+
+```text
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```
+
+---
+
+## Manual Acceptance
+
+```text
+[ ] User can see their membership state
+[ ] Valid partner can join/accept
+[ ] Invalid user cannot join another couple
+[ ] Membership persists
+[ ] Leaving works according to product rules
+[ ] Removed member loses protected acNo COUPLE_OS_OPENCODE_MODEL configured.
+Using currently available model: opencode/big-pickle
+Selected OpenCode model: opencode/big-pickle
+Running OpenCode for COUPLE-015...
+[0m
+> build · big-pickle
+[0m
+[0m→ [0mRead docs/ENGINEERING.md
+[0m→ [0mRead docs/TESTING.md
+[0m→ [0mRead docs/DEVELOPMENT-RULES.md
+[0m→ [0mRead docs/NEXT-TASK.md
+[0m→ [0mRead tasks/COUPLE-015.md
+[0m→ [0mRea[0m→ [0mRead docs/ENGINEERING.md
+[0m→ [0mRead docs/DEPENDENCIES.md
+[0m→ [0mRead docs/TESTING.md
+[0m→ [0mRead docs/DEVELOPMENT-RULES.md
+[0m→ [0mRead tasks/COUPLE-015.md
+[0m→ [0mRead docs/NEXT-TASK.md
+[0m
+[0m$ [0mls -la /home/phoenix/couple-os && git -C /home/phoenix/couple-os status && git -C /home/phoenix/couple-os log --oneline -10
+total 204512
+drwxrwxr-x  15 phoenix phoenix      4096 Aug 21 20:17 .
+drwxr-x---  32 phoenix phoenix      4096 Aug 20 22:16 ..
+drwxrwxr-x   4 phoenix phoenix      4096 Aug 20 23:57 .checkpoints
+-rw-rw-r--   1 phoenix phoenix      1842 Aug 20 17:51 .env.example
+drwxrwxr-x   7 phoenix phoenix      4096 Aug 22 06:44 .git
+-rw-rw-r--   1 phoenix phoenix       356 Aug 20 21:24 .gitignore
+drwxrwxr-x   5 phoenix phoenix      4096 Aug 20 22:40 .local
+drwxrwxr-x   2 phoenix phoenix      4096 Aug 22 06:43 .night-run
+-rw-rw-r--   1 phoenix phoenix        20 Aug 20 11:55 .npmrc
+-rw-rw-r--   1 phoenix phoenix      4153 Aug 20 20:13 AGENTS.md
+-rw-rw-r--   1 phoenix phoenix 208916626 Aug 20 19:08 Expo-Go-57.0.9.apk
+drwxrwxr-x   4 phoenix phoenix      4096 Aug 20 02:11 apps
+drwxrwxr-x   3 phoenix phoenix      4096 Aug 21 20:47 automation
+drwxrwxr-x   8 phoenix phoenix      4096 Aug 21 20:17 docs
+-rw-rw-r--   1 phoenix phoenix       484 Aug 20 02:21 eslint.config.mjs
+drwxrwxr-x 530 phoenix phoenix     20480 Aug 21 20:09 node_modules
+drwxrwxr-x   3 phoenix phoenix      4096 Aug 20 01:21 orchestrator
+-rw-rw-r--   1 phoenix phoenix      1231 Aug 21 20:09 package.json
+drwxrwxr-x   5 phoenix phoenix      4096 Aug 20 02:06 packages
+-rw-rw-r--   1 phoenix phoenix    365723 Aug 20 20:44 pnpm-lock.yaml
+-rw-rw-r--   1 phoenix phoenix       180 Aug 20 17:53 pnpm-workspace.yaml
+drwxrwxr-x   2 phoenix phoenix      4096 Aug 20 18:15 reports
+drwxrwxr-x   2 phoenix phoenix      4096 Aug 20 19:24 scripts
+drwxrwxr-x   2 phoenix phoenix      4096 Aug 20 22:05 tasks
+-rw-rw-r--   1 phoenix phoenix       846 Aug 21 00:14 tiny-probe.mjs
+-rw-rw-r--   1 phoenix phoenix       500 Aug 20 02:04 tsconfig.base.json
+-rw-rw-r--   1 phoenix phoenix       412 Aug 21 20:09 vitest.probe.config.ts
+-rw-rw-r--   1 phoenix phoenix       421 Aug 20 23:58 vitest.workspace.ts
+On branch feature/couple-011-auth-postgres
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   .gitignore
+	modified:   AGENTS.md
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	.env.example
+	.night-run/
+	.npmrc
+	Expo-Go-57.0.9.apk
+	apps/
+	automation/
+	docs/DEPENDENCIES.md
+	docs/DEVELOPMENT-RULES.md
+	docs/ENGINEERING.md
+	docs/NEXT-TASK.md
+	docs/TESTING.md
+	docs/ai/TOOLCHAIN.md
+	docs/architecture/
+	docs/design/
+	docs/engineering/
+	docs/product/
+	docs/roadmap/
+	eslint.config.mjs
+	orchestrator/implementation_bridge.py
+	package.json
+	packages/
+	pnpm-lock.yaml
+	pnpm-workspace.yaml
+	scripts/
+	tasks/COUPLE-010.md
+	tasks/COUPLE-011.md
+	tasks/COUPLE-012.md
+	tasks/COUPLE-013.md
+	tasks/COUPLE-014.md
+	tasks/COUPLE-015.md
+	tasks/COUPLE-016.md
+	tasks/COUPLE-017.md
+	tasks/COUPLE-018.md
+	tasks/Couple-M1-final.md
+	tasks/M1.1.md
+	tiny-probe.mjs
+	tsconfig.base.json
+	vitest.probe.config.ts
+	vitest.workspace.ts
+
+no changes added to commit (use "git add" and/or "git commit -a")
+f831033 docs: approve Couple OS architecture with product constraints
+2b7169d feat: add orchestrator execution policies
+d3ee6f9 feat: add OpenCode planning bridge
+cc51407 feat: add initial orchestrator context runner
+3065421 feat: establish orchestrator task foundation
+8fb7db9 docs: define AI task contract
+53cc107 docs: define AI development orchestration workflow
+f1606ab docs: define AI development team workflow
+7a1b499 docs: define Couple OS product specification
+e014a8f chore: establish AI engineering contract
+[0m
+[0m$ [0mfind /home/phoenix/couple-os/apps /home/phoenix/couple-os/packages -type f \( -name "*.ts" -o -name "*.tsx" -o -name "*.json" -o -name "*.sql" \) | grep -v node_modules | grep -v dist | sort
+/home/phoenix/couple-os/apps/mobile/app/+not-found.tsx
+/home/phoenix/couple-os/apps/mobile/app/couple.tsx
+/home/phoenix/couple-os/apps/mobile/app.json
+/home/phoenix/couple-os/apps/mobile/app/_layout.tsx
+/home/phoenix/couple-os/apps/mobile/app/movie-date.tsx
+/home/phoenix/couple-os/apps/mobile/app/(tabs)/cinema.tsx
+/home/phoenix/couple-os/apps/mobile/app/(tabs)/dates.tsx
+/home/phoenix/couple-os/apps/mobile/app/(tabs)/index.tsx
+/home/phoenix/couple-os/apps/mobile/app/(tabs)/_layout.tsx
+/home/phoenix/couple-os/apps/mobile/app/(tabs)/memories.tsx
+/home/phoenix/couple-os/apps/mobile/app/(tabs)/settings.tsx
+/home/phoenix/couple-os/apps/mobile/.expo/devices.json
+/home/phoenix/couple-os/apps/mobile/package.json
+/home/phoenix/couple-os/apps/mobile/src/components/CoupleHeader.tsx
+/home/phoenix/couple-os/apps/mobile/src/components/EmptyState.tsx
+/home/phoenix/couple-os/apps/mobile/src/components/QuickAction.tsx
+/home/phoenix/couple-os/apps/mobile/src/components/SectionCard.tsx
+/home/phoenix/couple-os/apps/mobile/src/components/ServerStatus.tsx
+/home/phoenix/couple-os/apps/mobile/src/components/ShellHeader.tsx
+/home/phoenix/couple-os/apps/mobile/src/constants/theme.ts
+/home/phoenix/couple-os/apps/mobile/src/lib/api.couple.test.ts
+/home/phoenix/couple-os/apps/mobile/src/lib/api.movie-date.test.ts
+/home/phoenix/couple-os/apps/mobile/src/lib/api.test.ts
+/home/phoenix/couple-os/apps/mobile/src/lib/api.ts
+/home/phoenix/couple-os/apps/mobile/src/lib/config.test.ts
+/home/phoenix/couple-os/apps/mobile/src/lib/config.ts
+/home/phoenix/couple-os/apps/mobile/src/lib/couple.test.tsx
+/home/phoenix/couple-os/apps/mobile/src/lib/couple.tsx
+/home/phoenix/couple-os/apps/mobile/src/lib/dates.ts
+/home/phoenix/couple-os/apps/mobile/src/lib/identity.test.tsx
+/home/phoenix/couple-os/apps/mobile/src/lib/identity.tsx
+/home/phoenix/couple-os/apps/mobile/src/lib/realtime.ts
+/home/phoenix/couple-os/apps/mobile/src/navigation/areas.test.ts
+/home/phoenix/couple-os/apps/mobile/src/navigation/areas.ts
+/home/phoenix/couple-os/apps/mobile/src/navigation/AuthGate.test.ts
+/home/phoenix/couple-os/apps/mobile/src/navigation/authGate.ts
+/home/phoenix/couple-os/apps/mobile/src/navigation/AuthGate.tsx
+/home/phoenix/couple-os/apps/mobile/src/navigation/navigation-states.test.ts
+/home/phoenix/couple-os/apps/mobile/src/navigation/navigationState.ts
+/home/phoenix/couple-os/apps/mobile/src/navigation/RouteErrorScreen.tsx
+/home/phoenix/couple-os/apps/mobile/src/navigation/RouteLoadingScreen.tsx
+/home/phoenix/couple-os/apps/mobile/src/navigation/routes.test.ts
+/home/phoenix/couple-os/apps/mobile/src/navigation/routes.ts
+/home/phoenix/couple-os/apps/mobile/src/screens/CinemaScreen.tsx
+/home/phoenix/couple-os/apps/mobile/src/screens/CoupleScreen.tsx
+/home/phoenix/couple-os/apps/mobile/src/screens/DashboardScreen.tsx
+/home/phoenix/couple-os/apps/mobile/src/screens/DatesScreen.tsx
+/home/phoenix/couple-os/apps/mobile/src/screens/MemoriesScreen.tsx
+/home/phoenix/couple-os/apps/mobile/src/screens/MovieDateReadinessScreen.tsx
+/home/phoenix/couple-os/apps/mobile/src/screens/SettingsScreen.tsx
+/home/phoenix/couple-os/apps/mobile/tsconfig.json
+/home/phoenix/couple-os/apps/server/package.json
+/home/phoenix/couple-os/apps/server/src/app.ts
+/home/phoenix/couple-os/apps/server/src/auth/index.ts
+/home/phoenix/couple-os/apps/server/src/auth/jwt.ts
+/home/phoenix/couple-os/apps/server/src/auth/mode.ts
+/home/phoenix/couple-os/apps/server/src/auth/types.ts
+/home/phoenix/couple-os/apps/server/src/config.ts
+/home/phoenix/couple-os/apps/server/src/plugins/auth.ts
+/home/phoenix/couple-os/apps/server/src/plugins/error.ts
+/home/phoenix/couple-os/apps/server/src/realtime/broadcast.ts
+/home/phoenix/couple-os/apps/server/src/realtime/index.ts
+/home/phoenix/c[0m→ [0mRead apps/server/src/routes/dates.ts
+[0m→ [0mRead apps/server/src/realtime/rooms.ts
+[0m→ [0mRead packages/db/src/couples/store.ts
+[0m→ [0mRead packages/db/src/index.ts
+[0m→ [0mRead apps/server/src/server.ts
+[0m→ [0mRead apps/server/test/couples.test.ts
+[0m→ [0mRead apps/server/src/realtime/index.ts
+[0m
+[0m$ [0mcat /home/phoenix/couple-os/package.json /home/phoenix/couple-os/apps/server/package.json /home/phoenix/couple-os/packages/db/package.json /home/phoenix/couple-os/packages/contracts/package.json /home/phoenix/couple-os/packages/shared/package.json /home/phoenix/couple-os/apps/mobile/package.json
+{
+  "name": "couple-os",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @couple-os/server dev",
+    "dev:mobile": "pnpm --filter @couple-os/mobile start",
+    "start": "pnpm --filter @couple-os/server start",
+    "build": "pnpm -r --parallel --filter './packages/*' --filter './apps/server' build",
+    "build:mobile": "pnpm --filter @couple-os/mobile build",
+    "test": "vitest run --config vitest.probe.config.ts",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "eslint .",
+    "db:generate": "pnpm --filter @couple-os/db generate",
+    "db:migrate": "pnpm --filter @couple-os/db migrate",
+    "db:dev": "node scripts/dev-db.mjs",
+    "verify:postgres": "node scripts/postgres-verification.mjs",
+    "test:postgres": "node scripts/postgres-test-run.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.5",
+    "@electric-sql/pglite-socket": "0.2.8",
+    "@types/node": "^26.2.0",
+    "embedded-postgres": "18.4.0-beta.17",
+    "eslint": "^9.39.5",
+    "jose": "^6.2.9",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.67.0",
+    "vitest": "^4.1.11"
+  }
+}
+{
+  "name": "@couple-os/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts --env-file-if-exists=.env",
+    "start": "tsx src/server.ts --env-file-if-exists=.env",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@couple-os/contracts": "workspace:*",
+    "@couple-os/db": "workspace:*",
+    "@couple-os/shared": "workspace:*",
+    "@fastify/cors": "^11.3.0",
+    "fastify": "^5.12.1",
+    "fastify-type-provider-zod": "^7.0.0",
+    "jose": "^6.2.9",
+    "socket.io": "^4.8.3",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.3",
+    "tsx": "^4.23.12",
+    "typescript": "6.0.3",
+    "vitest": "^4.1.11"
+  }
+}{
+  "name": "@couple-os/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "generate": "drizzle-kit generate",
+    "migrate": "drizzle-kit migrate"
+  },
+  "dependencies": {
+    "@couple-os/shared": "workspace:*",
+    "drizzle-orm": "^0.45.2",
+    "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.10",
+    "typescript": "6.0.3",
+    "vitest": "^4.1.11"
+  }
+}{
+  "name": "@couple-os/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@couple-os/shared": "workspace:*",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vitest": "^4.1.11"
+  }
+}{
+  "name": "@couple-os/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vitest": "^4.1.11"
+  }
+}{
+  "name": "@couple-os/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expopackages/shared typecheck: Done
+packages/contracts typecheck: Done
+packages/db typecheck: Done
+apps/mobile typecheck: Done
+apps/server typecheck: Done
+
+=== LINT ===
+$ eslint .
+
+=== TEST ===
+$ vitest run --config vitest.probe.config.ts
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.probe.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/home/phoenix/couple-os[39m
+
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/error.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 260[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-date-realtime.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 583[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/auth.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 989[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mexposes a null identity before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/identity.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 81[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/realtime.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 243[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-dates.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 338[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and [0m→ [0mRead apps/mobile/src/lib/couple.test.tsx
+[0m
+[0m$ [0mcat /home/phoenix/couple-os/automation/verify.sh
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+echo "========================================"
+echo "COUPLE OS VERIFICATION"
+echo "========================================"
+
+echo
+echo "=== TYPECHECK ==="
+pnpm -r --parallel typecheck
+
+echo
+echo "=== LINT ==="
+pnpm lint
+
+echo
+echo "=== TEST ==="
+pnpm test
+
+echo
+echo "=== BUILD ==="
+pnpm -r --parallel \
+  --filter './packages/*' \
+  --filter './apps/server' \
+  build
+
+echo
+echo "=== VERIFICATION PASSED ==="
+[0m
+[0m→ [0mRead apps/server/test/realtime.test.ts
+[0m
+[0m$ [0mcat /home/phoenix/couple-os/vitest.probe.config.ts /home/phoenix/couple-os/packages/db/drizzle.config.ts
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    name: "node",
+    environment: "node",
+
+    include: [
+      "packages/*/test/**/*.test.ts",
+      "apps/server/test/**/*.test.ts",
+      "apps/mobile/src/**/*.test.ts",
+      "apps/mobile/src/**/*.test.tsx",
+    ],
+
+    exclude: [
+      ".checkpoints/**",
+      "**/node_modules/**",
+      "**/dist/**",
+    ],
+  },
+});
+import { defineConfig } from "drizzle-kit";
+
+export default defineConfig({
+  dialect: "postgresql",
+  schema: "./src/schema.ts",
+  out: "./drizzle",
+  dbCredentials: {
+    url: process.env.DATABASE_URL ?? "",
+  },
+});
+[0m
+[0m→ [0mRead apps/mobile/src/lib/api.couple.test.ts
+[0m
+[0m$ [0mcat /home/phoenix/couple-os/packages/contracts/test/contracts.test.ts /home/phoenix/couple-os/packages/shared/test/couple.test.ts
+import { describe, expect, it } from "vitest";
+import { coupleViewSchema, healthResponseSchema, movieDateViewSchema } from "@couple-os/shared";
+import {
+  httpRoutes,
+  createCoupleBodySchema,
+  createMovieDateBodySchema,
+  setMovieDateReadinessBodySchema,
+} from "../src/http";
+import {
+  dateStartedPayloadSchema,
+  pingPayloadSchema,
+  pongPayloadSchema,
+  readinessUpdatedPayloadSchema,
+  roomJoinPayloadSchema,
+  roomJoinResultSchema,
+  type ClientToServerEvents,
+  type ServerToClientEvents,
+} from "../src/events";
+
+// Type-level assertions: any of these keys not present on the declared
+// event map interfaces would fail to compile, making client/server
+// event drift a compile-time error rather than a silent runtime bug.
+const clientToServerKeys: (keyof ClientToServerEvents)[] = ["ping", "room:join"];
+const serverToClientKeys: (keyof ServerToClientEvents)[] = [
+  "pong",
+  "readiness:updated",
+  "date:started",
+];
+
+describe("http route table", () => {
+  it("declares the health route", () => {
+    expect(httpRoutes.health.method).toBe("GET");
+    expect(httpRoutes.health.path).toBe("/health");
+  });
+
+  it("parses a real health payload through the route response schema", () => {
+    const payload = {
+      app: "couple-os",
+      version: "0.1.0",
+      uptimeSeconds: 3,
+      timestamp: new Date().toISOString(),
+      database: "ok" as const,
+    };
+    expect(httpRoutes.health.response.safeParse(payload).success).toBe(true);
+  });
+
+  it("rejects an invalid health payload", () => {
+    expect(httpRoutes.health.response.safeParse({ nonsense: true }).success).toBe(false);
+  });
+
+  it("health route response schema matches the shared schema", () => {
+    expect(httpRoutes.health.response).toBe(healthResponseSchema);
+  });
+
+  it("declares the Movie Date readiness routes", () => {
+    expect(httpRoutes.createMovieDate.path).toBe("/movie-dates");
+    expect(httpRoutes.createMovieDate.method).toBe("POST");
+    expect(httpRoutes.getMovieDate.path).toBe("/movie-dates/:id");
+    expect(httpRoutes.setMovieDateReadiness.path).toBe("/movie-dates/:id/readiness");
+    expect(httpRoutes.setMovieDateReadiness.method).toBe("PATCH");
+    expect(httpRoutes.startMovieDate.path).toBe("/movie-dates/:id/start");
+  });
+
+  it("movie date route responses use the shared view schema", () => {
+    for (const route of [
+      httpRoutes.createMovieDate,
+      httpRoutes.getMovieDate,
+      httpRoutes.setMovieDateReadiness,
+      httpRoutes.startMovieDate,
+    ]) {
+      expect(route.response).toBe(movieDateViewSchema);
+    }
+  });
+
+  it("validates the create Movie Date body", () => {
+    expect(
+      createMovieDateBodySchema.safeParse({
+        name: "Movie Night",
+        partnerAId: "user-alpha-01",
+        partnerBId: "user-bravo-01",
+      }).success,
+    ).toBe(true);
+    expect(createMovieDateBodySchema.safeParse({ name: "Movie Night" }).success).toBe(false);
+  });
+
+  it("validates the readiness body", () => {
+    expect(setMovieDateReadinessBodySchema.safeParse({ ready: true }).success).toBe(true);
+    expect(setMovieDateReadinessBodySchema.safeParse({ ready: "yes" }).success).toBe(false);
+    expect(setMovieDateReadinessBodySchema.safeParse({}).success).toBe(false);
+  });
+
+  it("declares the couple routes", () => {
+    expect(httpRoutes.createCouple.path).toBe("/couples");
+    expect(httpRoutes.createCouple.method).toBe("POST");
+    expect(httpRoutes.getMyCouple.path).toBe("/couple");
+    expect(httpRoutes.getMyCouple.method).toBe("GET");
+  });
+
+  it("couple route responses use the shared couple view schema", () => {
+    expect(httpRoutes.createCouple.response).toBe(coupleViewSchema);
+    expect(httpRoutes.getMyCouple.response).toBe(coupleViewSchema);
+  });
+
+  it("validates the create couple body", () => {
+    expect(
+      createCoupleBodySchema.safeParse({ partnerAId: "user-alpha-01", partnerBId: "user-bravo-01" }).success,
+    ).toBe(true);
+    expect(createCoupleBodySchema.safeParse({ partnerAId: "user-alpha-01" }).success).toBe(false);
+  });
+
+  it("rejects a couple where both partners are the same user", () => {
+    expect(
+      createCoupleBodySchema.safeParse({ partnerAId: "user-alpha-01", partnerBId: "user-alpha-01" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("socket.io event contracts", () => {
+  it("exposes the foundation and readiness events", () => {
+    const allKeys = [...clientToServerKeys, ...serverToClientKeys];
+    expect(allKeys).toEqual(
+      expect.arrayContaining(["ping", "pong", "room:join", "readiness:updated", "date:started"]),
+    );
+  });
+
+  it("validates ping payloads", () => {
+    expect(pingPayloadSchema.safeParse({ clientTime: new Date().toISOString() }).success).toBe(true);
+    expect(pingPayloadSchema.safeParse({ clientTime: "not-a-date" }).success).toBe(false);
+  });
+
+  it("validates pong payloads", () => {
+    expect(pongPayloadSchema.safeParse({ serverTime: new Date().toISOString() }).success).toBe(true);
+    expect(pongPayloadSchema.safeParse({ serverTime: 12345 }).success).toBe(false);
+  });
+
+  it("validates room join payloads", () => {
+    expect(roomJoinPayloadSchema.safeParse({ roomKey: "movie-date-123" }).success).toBe(true);
+    expect(roomJoinPayloadSchema.safeParse({ roomKey: "" }).success).toBe(false);
+  });
+
+  it("validates room join results", () => {
+    expect(roomJoinResultSchema.safeParse({ status: "joined", roomKey: "movie-date-123" }).success).toBe(true);
+    expect(roomJoinResultSchema.safeParse({ status: "rejected", roomKey: "movie-date-123" }).success).toBe(true);
+    expect(roomJoinResultSchema.safeParse({ status: "maybe", roomKey: "movie-date-123" }).success).toBe(false);
+  });
+
+  it("validates readiness:updated payloads", () => {
+    const view = {
+      id: "movie-date-0001",
+      name: "Movie Night",
+      partnerA: { id: "user-alpha-01", ready: true },
+      partnerB: { id: "user-bravo-01", ready: false },
+      status: "PENDING",
+      canStart: false,
+      createdAt: "2026-08-20T00:00:00.000Z",
+      updatedAt: "2026-08-20T00:00:00.000Z",
+    };
+    expect(readinessUpdatedPayloadSchema.safeParse({ movieDateId: view.id, state: view }).success).toBe(true);
+    expect(dateStartedPayloadSchema.safeParse({ movieDateId: view.id, state: { ...view, status: "STARTED" } }).success).toBe(true);
+  });
+});import { describe, expect, it } from "vitest";
+import { coupleViewSchema, toCoupleView, type CoupleRecord } from "../src/couple";
+
+describe("coupleViewSchema", () => {
+  const baseView = {
+    id: "couple-0001",
+    partnerA: { id: "user-alpha-01" },
+    partnerB: { id: "user-bravo-01" },
+    createdAt: "2026-08-20T00:00:00.000Z",
+    updatedAt: "2026-08-20T00:00:00.000Z",
+  };
+
+  it("accepts a valid couple view", () => {
+    expect(coupleViewSchema.safeParse(baseView).success).toBe(true);
+  });
+
+  it("exposes only minimum partner identity (no fabricated presence)", () => {
+    const parsed = coupleViewSchema.parse(baseView);
+    expect(parsed.partnerA).toEqual({ id: "user-alpha-01" });
+    expect(parsed.partnerB).toEqual({ id: "user-bravo-01" });
+  });
+
+  it("rejects a missing partner", () => {
+    const { partnerB: _partnerB, ...withoutPartnerB } = baseView;
+    expect(coupleViewSchema.safeParse(withoutPartnerB).success).toBe(false);
+  });
+
+  it("rejects an invalid couple id", () => {
+    expect(coupleViewSchema.safeParse({ ...baseView, id: "" }).success).toBe(false);
+  });
+
+  it("rejects an invalid timestamp", () => {
+    expect(coupleViewSchema.safeParse({ ...baseView, createdAt: "yesterday" }).success).toBe(false);
+  });
+});
+
+describe("toCoupleView", () => {
+  const record: CoupleRecord = {
+    id: "couple-0001",
+    partnerAId: "user-alpha-01",
+    partnerBId: "user-bravo-01",
+    createdAt: "2026-08-20T00:00:00.000Z",
+    updatedAt: "2026-08-20T00:00:00.000Z",
+  };
+
+  it("maps the record into the shared couple view shape", () => {
+    expect(toCoupleView(record)).toEqual({
+      id: "couple-0001",
+      partnerA: { id: "user-alpha-01" },
+      partnerB: { id: "user-bravo-01" },
+      createdAt: "2026-08-20T00:00:00.000Z",
+      updatedAt: "2026-08-20T00:00:00.000Z",
+    });
+  });
+});
+[0m
+[0m$ [0mcat /home/phoenix/couple-os/packages/db/src/couples/index.ts /home/phoenix/couple-os/apps/server/src/plugins/auth.ts /home/phoenix/couple-os/packages/shared/src/ids.ts
+import type { DatabaseClient } from "../client";
+import { InMemoryCoupleStore } from "./in-memory";
+import { PostgresCoupleStore } from "./postgres";
+import type { CoupleStore } from "./store";
+
+/**
+ * Selects the couple store based on whether a PostgreSQL connection is
+ * configured. Without a database the server explicitly uses the
+ * non-persistent in-memory store; it never fabricates database
+ * connectivity.
+ */
+export function createCoupleStore(database: DatabaseClient): CoupleStore {
+  if (database.pool === null) {
+    return new InMemoryCoupleStore();
+  }
+  return new PostgresCoupleStore(database.pool);
+}
+
+export { UserAlreadyInCoupleError, type CreateCoupleInput, type CoupleStore } from "./store";
+export { InMemoryCoupleStore } from "./in-memory";
+export { PostgresCoupleStore } from "./postgres";import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { idSchema } from "@couple-os/shared";
+import type { AuthConfig } from "../config";
+import { resolveAuthMode } from "../auth/mode";
+import type { AuthenticatedUser, TokenVerifier } from "../auth/types";
+
+export type { AuthenticatedUser } from "../auth/types";
+
+declare module "fastify" {
+  interface FastifyRequest {
+    user?: AuthenticatedUser;
+  }
+}
+
+export interface AuthSeamOptions {
+  auth: AuthConfig;
+  /**
+   * Active token verifier when a managed provider is configured. `null` in
+   * dev or closed modes, where bearer tokens are never verified.
+   */
+  verifier: TokenVerifier | null;
+}
+
+/**
+ * Development-only identity header. Only honored when dev auth is explicitly
+ * enabled (`DEV_AUTH_ENABLED=true`) AND no managed-auth provider is
+ * configured. It is NOT authentication and grants no security: it exists so
+ * the readiness flow can be exercised end-to-end on two devices before the
+ * managed-auth provider is wired.
+ */
+export const DEV_USER_HEADER = "x-couple-os-dev-user";
+
+const BEARER_PREFIX = "Bearer ";
+
+/**
+ * Establishes authenticated user identity in Fastify from managed
+ * authentication.
+ *
+ * Modes (see `resolveAuthMode`):
+ *
+ * - `token` — the `Authorization: Bearer <JWT>` header is verified against
+ *   the configured provider JWKS (issuer + audience enforced). `request.user`
+ *   is populated from the verified `sub` claim. The development header is
+ *   ignored entirely in this mode.
+ * - `dev`   — `request.user` is resolved from the development-only header.
+ *   Only reachable via the explicit `DEV_AUTH_ENABLED=true` opt-in with no
+ *   provider configured. A loud warning is logged.
+ * - `closed`— no identity is ever resolved; protected routes reject with 401.
+ *
+ * Protected routes call `requireUser` to enforce authentication; membership
+ * and couple authorization build on `request.user` without further rewrites.
+ */
+export function registerAuthSeam(app: FastifyInstance, options: AuthSeamOptions): void {
+  const mode = resolveAuthMode(options.auth);
+
+  if (mode === "token") {
+    if (options.verifier === null) {
+      throw new Error("AUTH_JWKS_URL is set but no token verifier was provided");
+    }
+    const verifier = options.verifier;
+    app.log.info(
+      `Managed-auth verification enabled via ${options.auth.jwksUrl}. ` +
+        "Bearer tokens are verified against the provider JWKS; the development identity header is ignored.",
+    );
+    app.addHook("onRequest", async (request) => {
+      request.user = await resolveBearerUser(request.headers.authorization, verifier);
+    });
+    return;
+  }
+
+  if (mode === "dev") {
+    app.log.warn(
+      "Dev auth is ENABLED. `request.user` is resolved from the development-only " +
+        `'${DEV_USER_HEADER}' header. Never enable this outside local development.`,
+    );
+    app.addHook("onRequest", async (request) => {
+      const raw = request.headers[DEV_USER_HEADER];
+      if (typeof raw !== "string" || raw === "") {
+        return;
+      }
+      const parsed = idSchema.safeParse(raw);
+      if (parsed.success) {
+        request.user = { id: parsed.data };
+      }
+    });
+    return;
+  }
+
+  app.log.warn(
+    "No managed-auth provider is configured and dev auth is disabled. " +
+      "Protected routes reject all requests with 401 until AUTH_JWKS_URL (or DEV_AUTH_ENABLED) is configured.",
+  );
+}
+
+async function resolveBearerUser(
+  authorization: string | undefined,
+  verifier: TokenVerifier,
+): Promise<AuthenticatedUser | undefined> {
+  if (authorization === undefined) {
+    return undefined;
+  }
+  if (!authorization.startsWith(BEARER_PREFIX)) {
+    return undefined;
+  }
+  const token = authorization.slice(BEARER_PREFIX.length).trim();
+  if (token === "") {
+    return undefined;
+  }
+  return (await verifier.verify(token)) ?? undefined;
+}
+
+/**
+ * Returns the authenticated user or sends a 401 and returns null.
+ * Auth-gated routes must call this first and bail when it returns null.
+ */
+export function requireUser(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): AuthenticatedUser | null {
+  if (request.user === undefined) {
+    void reply.status(401).send({
+      error: { code: "UNAUTHORIZED", message: "Authentication required" },
+    });
+    return null;
+  }
+  return request.user;
+}import { z } from "zod";
+
+export const idSchema = z.string().regex(/^[a-zA-Z0-9_-]{8,64}$/);
+
+export type Id = z.infer<typeof idSchema>;
+[0m
+[0m→ [0mRead packages/db/test/couple-store.test.ts
+[0m
+[0m$ [0mcat /home/phoenix/couple-os/packages/db/src/movie-dates/store.ts /home/phoenix/couple-os/packages/shared/src/time.ts && grep -rn "useCouple\|CoupleView" /home/phoenix/couple-os/apps/mobile/src /home/phoenix/couple-os/apps/mobile/app --include=*.tsx --include=*.ts -l
+import type { MovieDateRecord } from "@couple-os/shared";
+
+export class MovieDateNotFoundError extends Error {
+  constructor() {
+    super("Movie Date not found");
+    this.name = "MovieDateNotFoundError";
+  }
+}
+
+export class NotAMemberError extends Error {
+  constructor() {
+    super("User is not a member of this Movie Date");
+    this.name = "NotAMemberError";
+  }
+}
+
+export class CannotStartMovieDateError extends Error {
+  constructor() {
+    super("Movie Date cannot start until both partners are ready");
+    this.name = "CannotStartMovieDateError";
+  }
+}
+
+export interface CreateMovieDateInput {
+  id: string;
+  name: string;
+  partnerAId: string;
+  partnerBId: string;
+}
+
+/**
+ * Persistence boundary for Movie Date state. The server is the single
+ * source of truth: every readiness change and start transition is written
+ * here before it is broadcast.
+ *
+ * Implementations:
+ * - `PostgresMovieDateStore` — durable storage (production posture).
+ * - `InMemoryMovieDateStore` — explicit non-persistent dev/test store used
+ *   when no PostgreSQL connection is configured. It never claims to be a
+ *   database.
+ */
+export interface MovieDateStore {
+  create(input: CreateMovieDateInput): Promise<MovieDateRecord>;
+  getById(id: string): Promise<MovieDateRecord | null>;
+  isMember(input: { id: string; userId: string }): Promise<boolean>;
+  setReadiness(input: { id: string; userId: string; ready: boolean }): Promise<MovieDateRecord>;
+  start(input: { id: string; userId: string }): Promise<MovieDateRecord>;
+}import { z } from "zod";
+
+export const isoTimestampSchema = z.string().datetime();
+
+export type IsoTimestamp = z.infer<typeof isoTimestampSchema>;
+
+export function nowIso(): IsoTimestamp {
+  return new Date().toISOString();
+}/home/phoenix/couple-os/apps/mobile/src/screens/CoupleScreen.tsx
+/home/phoenix/couple-os/apps/mobile/src/screens/DashboardScreen.tsx
+/home/phoenix/couple-os/apps/mobile/src/lib/couple.test.tsx
+/home/phoenix/couple-os/apps/mobile/src/lib/api.ts
+/home/phoenix/couple-os/apps/mobile/src/lib/api.couple.test.ts
+/home/phoenix/couple-os/apps/mobile/src/lib/couple.tsx
+[0m
+
+Verification gate after COUPLE-015...
+========================================
+COUPLE OS VERIFICATION
+========================================
+
+=== TYPECHECK ===
+Scope: 5 of 6 workspace projects
+apps/mobile typecheck$ tsc --noEmit
+apps/server typecheck$ tsc --noEmit
+packages/contracts typecheck$ tsc --noEmit
+packages/db typecheck$ tsc --noEmit
+packages/shared typecheck$ tsc --noEmit
+packages/shared typecheck: Done
+packages/contracts typecheck: Done
+packages/db typecheck: Done
+apps/mobile typecheck: Done
+apps/server typecheck: Done
+
+=== LINT ===
+$ eslint .
+
+=== TEST ===
+$ vitest run --config vitest.probe.config.ts
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.probe.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/home/phoenix/couple-os[39m
+
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-dates.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 328[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-date-realtime.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 501[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/auth.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 987[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/realtime.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 294[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/health.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 237[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/error.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 244[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/couple.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 135[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mexposes a null identity before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/identity.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 84[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/contracts/test/contracts.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/movie-date.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/couples.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 246[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/health.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.movie-date.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/areas.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/config.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/movie-date-store.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/navigation-states.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/routes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/rooms.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/AuthGate.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/couple-store.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/config.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-movie-date-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-couple-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+
+[2m Test Files [22m [1m[32m25 passed[39m[22m[2m | [22m[33m2 skipped[39m[90m (27)[39m
+[2m      Tests [22m [1m[32m175 passed[39m[22m[2m | [22m[33m8 skipped[39m[90m (183)[39m
+[2m   Start at [22m 06:50:56
+[2m   Duration [22m 10.83s[2m (transform 1.11s, setup 0ms, import 19.66s, tests 3.40s, environment 8ms)[22m
+
+
+=== BUILD ===
+Scope: 4 of 6 workspace projects
+apps/server build$ tsc --noEmit
+packages/contracts build$ tsc --noEmit
+packages/db build$ tsc --noEmit
+packages/shared build$ tsc --noEmit
+packages/shared build: Done
+packages/contracts build: Done
+packages/db build: Done
+apps/server build: Done
+
+=== VERIFICATION PASSED ===
+
+COUPLE-015 PASSED.
+
+========================================
+STARTING COUPLE-016
+========================================
+Task definition:
+# COUPLE-016 — Date Creation & Persistence
+
+## Identity
+
+Task ID: COUPLE-016
+
+Title: Date Creation & Persistence
+
+Phase: PHASE 4 — DATES
+
+Category: CORE PRODUCT
+
+Priority: P0
+
+Dependency: COUPLE-015
+
+Status: APPROVED_FOR_IMPLEMENTATION
+
+---
+
+## Objective
+
+Allow an authorized couple to create real shared dates and persist them safely.
+
+---
+
+## Scope
+
+Implement:
+
+* date domain model
+* date creation
+* validation
+* authenticated authorization
+* PostgreSQL persistence
+* shared API contracts
+* mobile creation flow
+* loading/error states
+* regression protection
+
+Minimum useful date fields may include:
+
+* title/name
+* date/time
+* type/category where justified
+* notes
+* location where justified
+* status foundation
+
+Do not overbuild the schema.
+
+---
+
+## Authorization
+
+Only members of the authorized couple may create a date for that couple.
+
+Never trust a client-supplied couple ID without server-side membership verification.
+
+---
+
+## Persistence
+
+Use:
+
+* PostgreSQL-compatible database
+* Drizzle ORM
+* migrations
+* shared validation/contracts
+
+No fake persistence.
+
+No in-memory replacement for production database behavior.
+
+---
+
+## UI
+
+The creation experience must fit the existing Couple OS application.
+
+Do not start application-wide visual polish.
+
+Provide clear:
+
+* form
+* validation
+* loading
+* success
+* failure
+* empty/recovery states
+
+---
+
+## Preservation
+
+Preserve all accepted previous functionality, especially:
+
+* Dashboard
+* navigation
+* Couple identity
+* membership
+* Movie Date
+
+---
+
+## Out of Scope
+
+Do NOT implement:
+
+* calendar
+* advanced planning
+* budget system
+* memories
+* movie playback
+* chat
+* reactions
+* recommendations
+* AI features
+
+---
+
+## Testing
+
+Test:
+
+* valid date creation
+* validation failures
+* authorization failures
+* persistence
+* couple isolation
+* duplicate/request edge cases where relevant
+* regression of existing features
+
+Run:
+
+```text
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```
+
+---
+
+## Manual Acceptance
+
+```text
+[ ] Create Date opens
+[ ] Valid date can be created
+[ ] Invalid data is rejected clearly
+[ ] Created date persists after restart
+[ ] Other couples cannot access it
+[ ] Dashboard remains functional
+[ ] Navigation remains functional
+[ ] Movie Date remains functional
+[ ] No crash
+```
+
+---
+
+## Definition of Done
+
+Real shared date creation and persistence work securely, tests pass, and all previously accepted functionality remains intact.
+
+## AI VERIFIED
+
+Must be completed by the development agent.
+
+## HUMAN ACCEPTED
+
+Must remain empty until manual Product Owner testing.
+
+
+Resolving currently available OpenCode model...
+No COUPLE_OS_OPENCODE_MODEL configured.
+Using currently available model: opencode/big-pickle
+Selected OpenCode model: opencode/big-pickle
+Running OpenCode for COUPLE-016...
+[0m
+> build · big-pickle
+[0m
+[0m→ [0mRead docs/ENGINEERING.md
+[0m→ [0mRead docs/DEPENDENCIES.md
+[0m→ [0mRead docs/TESTING.md
+[0m→ [0mRead docs/DEVELOPMENT-RULES.md
+[0m→ [0mRead docs/NEXT-TASK.md
+I'll start by reading the required documentation and task files.
+[0m→ [0mRead tasks/COUPLE-016.md
+Now let me explore the repository structure and the dependency task COUPLE-015.
+[0m
+[0m$ [0mls -la && cat package.json
+total 204512
+drwxrwxr-x  15 phoenix phoenix      4096 Aug 21 20:17 .
+drwxr-x---  32 phoenix phoenix      4096 Aug 20 22:16 ..
+drwxrwxr-x   4 phoenix phoenix      4096 Aug 20 23:57 .checkpoints
+-rw-rw-r--   1 phoenix phoenix      1842 Aug 20 17:51 .env.example
+drwxrwxr-x   7 phoenix phoenix      4096 Aug 22 06:49 .git
+-rw-rw-r--   1 phoenix phoenix       356 Aug 20 21:24 .gitignore
+drwxrwxr-x   5 phoenix phoenix      4096 Aug 20 22:40 .local
+drwxrwxr-x   2 phoenix phoenix      4096 Aug 22 06:49 .night-run
+-rw-rw-r--   1 phoenix phoenix        20 Aug 20 11:55 .npmrc
+-rw-rw-r--   1 phoenix phoenix      4153 Aug 20 20:13 AGENTS.md
+-rw-rw-r--   1 phoenix phoenix 208916626 Aug 20 19:08 Expo-Go-57.0.9.apk
+drwxrwxr-x   4 phoenix phoenix      4096 Aug 20 02:11 apps
+drwxrwxr-x   3 phoenix phoenix      4096 Aug 21 20:47 automation
+drwxrwxr-x   8 phoenix phoenix      4096 Aug 21 20:17 docs
+-rw-rw-r--   1 phoenix phoenix       484 Aug 20 02:21 eslint.config.mjs
+drwxrwxr-x 530 phoenix phoenix     20480 Aug 21 20:09 node_modules
+drwxrwxr-x   3 phoenix phoenix      4096 Aug 20 01:21 orchestrator
+-rw-rw-r--   1 phoenix phoenix      1231 Aug 21 20:09 package.json
+drwxrwxr-x   5 phoenix phoenix      4096 Aug 20 02:06 packages
+-rw-rw-r--   1 phoenix phoenix    365723 Aug 20 20:44 pnpm-lock.yaml
+-rw-rw-r--   1 phoenix phoenix       180 Aug 20 17:53 pnpm-workspace.yaml
+drwxrwxr-x   2 phoenix phoenix      4096 Aug 20 18:15 reports
+drwxrwxr-x   2 phoenix phoenix      4096 Aug 20 19:24 scripts
+drwxrwxr-x   2 phoenix phoenix      4096 Aug 20 22:05 tasks
+-rw-rw-r--   1 phoenix phoenix       846 Aug 21 00:14 tiny-probe.mjs
+-rw-rw-r--   1 phoenix phoenix       500 Aug 20 02:04 tsconfig.base.json
+-rw-rw-r--   1 phoenix phoenix       412 Aug 21 20:09 vitest.probe.config.ts
+-rw-rw-r--   1 phoenix phoenix       421 Aug 20 23:58 vitest.workspace.ts
+{
+  "name": "couple-os",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @couple-os/server dev",
+    "dev:mobile": "pnpm --filter @couple-os/mobile start",
+    "start": "pnpm --filter @couple-os/server start",
+    "build": "pnpm -r --parallel --filter './packages/*' --filter './apps/server' build",
+    "build:mobile": "pnpm --filter @couple-os/mobile build",
+    "test": "vitest run --config vitest.probe.config.ts",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "eslint .",
+    "db:generate": "pnpm --filter @couple-os/db generate",
+    "db:migrate": "pnpm --filter @couple-os/db migrate",
+    "db:dev": "node scripts/dev-db.mjs",
+    "verify:postgres": "node scripts/postgres-verification.mjs",
+    "test:postgres": "node scripts/postgres-test-run.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.5",
+    "@electric-sql/pglite-socket": "0.2.8",
+    "@types/node": "^26.2.0",
+    "embedded-postgres": "18.4.0-beta.17",
+    "eslint": "^9.39.5",
+    "jose": "^6.2.9",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.67.0",
+    "vitest": "^4.1.11"
+  }
+}
+[0m
+[0m→ [0mRead tasks/COUPLE-015.md
+Let me read the COUPLE-015 dependency task and explore the repo layout.
+[0m
+[0m$ [0mls tasks/ docs/ packages/ apps/ apps/server apps/mobile 2>/dev/null
+apps/:
+mobile
+server
+
+apps/mobile:
+app
+app.json
+dist
+metro.config.js
+node_modules
+package.json
+src
+tsconfig.json
+
+apps/server:
+node_modules
+package.json
+src
+test
+tsconfig.json
+
+docs/:
+DEPENDENCIES.md
+DEVELOPMENT-RULES.md
+ENGINEERING.md
+NEXT-TASK.md
+PRODUCT.md
+TESTING.md
+ai
+architecture
+design
+engineering
+product
+roadmap
+
+packages/:
+contracts
+db
+shared
+
+tasks/:
+COUPLE-000.md
+COUPLE-001.md
+COUPLE-010.md
+COUPLE-011.md
+COUPLE-012.md
+COUPLE-013.md
+COUPLE-014.md
+COUPLE-015.md
+COUPLE-016.md
+COUPLE-017.md
+COUPLE-018.md
+Couple-M1-final.md
+M1.1.md
+[0m
+[0m$ [0mgit log --oneline -25 && git status
+f831033 docs: approve Couple OS architecture with product constraints
+2b7169d feat: add orchestrator execution policies
+d3ee6f9 feat: add OpenCode planning bridge
+cc51407 feat: add initial orchestrator context runner
+3065421 feat: establish orchestrator task foundation
+8fb7db9 docs: define AI task contract
+53cc107 docs: define AI development orchestration workflow
+f1606ab docs: define AI development team workflow
+7a1b499 docs: define Couple OS product specification
+e014a8f chore: establish AI engineering contract
+On branch feature/couple-011-auth-postgres
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   .gitignore
+	modified:   AGENTS.md
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	.env.example
+	.night-run/
+	.npmrc
+	Expo-Go-57.0.9.apk
+	apps/
+	automation/
+Verification gate after COUPLE-017...
+========================================
+COUPLE OS VERIFICATION
+========================================
+
+=== TYPECHECK ===
+Scope: 5 of 6 workspace projects
+apps/mobile typecheck$ tsc --noEmit
+apps/server typecheck$ tsc --noEmit
+packages/contracts typecheck$ tsc --noEmit
+packages/db typecheck$ tsc --noEmit
+packages/shared typecheck$ tsc --noEmit
+packages/shared typecheck: Done
+packages/contracts typecheck: Done
+packages/db typecheck: Done
+apps/mobile typecheck: Done
+apps/server typecheck: Done
+
+=== LINT ===
+$ eslint .
+
+=== TEST ===
+$ vitest run --config vitest.probe.config.ts
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.probe.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/home/phoenix/couple-os[39m
+
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-dates.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 285[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-date-realtime.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 527[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/auth.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 660[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/realtime.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 302[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/couples.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 245[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/error.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 210[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/couple.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 108[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mexposes a null identity before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/identity.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 71[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/contracts/test/contracts.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.movie-date.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/movie-date.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/health.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 239[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/health.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/config.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/areas.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/movie-date-store.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/navigation-states.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/AuthGate.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/routes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/config.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/couple-store.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/rooms.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-couple-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-movie-date-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+
+[2m Test Files [22m [1m[32m25 passed[39m[22m[2m | [22m[33m2 skipped[39m[90m (27)[39m
+[2m      Tests [22m [1m[32m175 passed[39m[22m[2m | [22m[33m8 skipped[39m[90m (183)[39m
+[2m   Start at [22m 06:53:27
+[2m   Duration [22m 11.22s[2m (transform 1.10s, setup 0ms, import 20.28s, tests 2.99s, environment 7ms)[22m
+
+
+=== BUILD ===
+Scope: 4 of 6 workspace projects
+apps/server build$ tsc --noEmit
+packages/contracts build$ tsc --noEmit
+packages/db build$ tsc --noEmit
+packages/shared build$ tsc --noEmit
+packages/shared build: Done
+packages/contracts build: Done
+packages/db build: Done
+apps/server build: Done
+
+=== VERIFICATION PASSED ===
+
+COUPLE-017 PASSED.
+
+========================================
+STARTING COUPLE-018
+=======================================[0m
+[0m$ [0mls packages/db/drizzle packages/db/drizzle/meta 2>/dev/null && cat packages/db/drizzle/0001_dapper_cerise.sql packages/db/drizzle/0002_wooden_multiple_man.sql
+packages/db/drizzle:
+0000_uneven_gladiator.sql
+0001_dapper_cerise.sql
+0002_wooden_multiple_man.sql
+meta
+
+packages/db/drizzle/meta:
+0000_snapshot.json
+0001_snapshot.json
+0002_snapshot.json
+_journal.json
+CREATE TABLE "couples" (
+	"id" text PRIMARY KEY NOT NULL,
+	"partner_a_id" text NOT NULL,
+	"partner_b_id" text NOT NULL,
+	"created_at" text NOT NULL,
+	"updated_at" text NOT NULL
+);
+CREATE TYPE "public"."date_status" AS ENUM('PLANNED');--> statement-breakpoint
+CREATE TABLE "dates" (
+	"id" text PRIMARY KEY NOT NULL,
+	"couple_id" text NOT NULL,
+	"title" text NOT NULL,
+	"scheduled_for" text NOT NULL,
+	"notes" text,
+	"status" date_status DEFAULT 'PLANNED' NOT NULL,
+	"created_at" text NOT NULL,
+	"updated_at" text NOT NULL
+);
+[0m
+The server side exists but mobile is still a placeholder and I see no date tests yet. Let me check migrations and the mobile dates lib.
+[0m→ [0mRead apps/mobile/src/lib/dates.ts
+[0m→ [0mRead apps/mobile/src/lib/api.ts
+The mobile lib exists but let me check the API client and how the screen is wired, plus look for any existing dates tests.
+[0m→ [0mRead apps/mobile/app/(tabs)/dates.tsx
+[0m→ [0mRead apps/server/test/movie-dates.test.ts
+Now I understand the state. Let me study existing test patterns and UI patterns before implementing.
+[0m→ [0mRead apps/server/test/helpers/token.ts
+[0m→ [0mRead apps/server/test/couples.test.ts
+[0m→ [0mRead packages/db/test/couple-store.test.ts
+[0m→ [0mRead packages/db/test/postgres-couple-store.test.ts
+[0m→ [0mRead apps/mobile/src/screens/CoupleScreen.tsx
+[0m→ [0mRead apps/server/src/app.ts
+[0m→ [0mRead packages/shared/src/time.ts
+[0m→ [0mRead apps/mobile/src/lib/couple.tsx
+[0m→ [0mRead apps/mobile/src/lib/identity.tsx
+[0m→ [0mRead apps/mobile/src/lib/api.couple.test.ts
+I have a full picture now. Let me run the baseline test suite to confirm current state before making changes.
+[0m
+[0m$ [0mpnpm test 2>&1 | tail -30
+$ vitest run --config vitest.probe.config.ts
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.probe.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.11 /home/phoenix/couple-os
+
+
+ Test Files  25 passed | 2 skipped (27)
+      Tests  175 passed | 8 skipped (183)
+   Start at  06:55:14
+   Duration  12.25s (transform 1.44s, setup 0ms, import 22.61s, tests 3.47s, environment 8ms)
+[0m
+[0m# [0mTodos
+[•] Implement DatesScreen creation flow (form, validation, loading, success, failure, empty states)
+[ ] Add server /dates API tests (creation, validation, authz, isolation, persistence)
+[ ] Add db date store tests (in-memory + live postgres)
+[ ] Add mobile lib/dates.ts + api client date tests
+[ ] Run focused tests, then ./automation/verify.sh
+[ ] Inspect git diff; ensure only task-related changes
+[0m
+Baseline passes: 25 files, 175 tests. Now let me set up the task plan and check remaining UI components.
+[0m→ [0mRead apps/mobile/src/components/EmptyState.tsx
+[0m→ [0mRead apps/mobile/src/constants/theme.ts
+[0m→ [0mRead apps/mobile/src/components/SectionCard.tsx
+Let me check AuthGate before writing the screen.
+[0m→ [0mRead apps/mobile/src/navigation/AuthGate.tsx
+Now I'll implement the DatesScreen creation flow, following the existing screen conventions.
+[0m
+[0m← [0mWrite apps/mobile/src/screens/DatesScreen.tsx
+Wrote file successfully.
+[0m
+DatesScreen done. Now let me look at remaining test patterns before writing tests.
+[0m→ [0mRead packages/db/test/postgres-movie-date-store.test.ts
+
+Verification gate after COUPLE-016...
+========================================
+COUPLE OS VERIFICATION
+========================================
+
+=== TYPECHECK ===
+Scope: 5 of 6 workspace projects
+apps/mobile typecheck$ tsc --noEmit
+apps/server typecheck$ tsc --noEmit
+packages/contracts typecheck$ tsc --noEmit
+packages/db typecheck$ tsc --noEmit
+packages/shared typecheck$ tsc --noEmit
+packages/shared typecheck: Done
+packages/contracts typecheck: Done
+packages/db typecheck: Done
+apps/mobile typecheck: Done
+apps/server typecheck: Done
+
+=== LINT ===
+$ eslint .
+
+=== TEST ===
+$ vitest run --config vitest.probe.config.ts
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.probe.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/home/phoenix/couple-os[39m
+
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-dates.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 268[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-date-realtime.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 524[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/auth.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 790[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/realtime.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 258[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/couples.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 267[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/health.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 212[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/couple.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 113[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mexposes a null identity before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/identity.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 78[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/contracts/test/contracts.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/movie-date.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/areas.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/health.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/config.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/error.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 223[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.movie-date.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/routes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/navigation-states.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/rooms.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/movie-date-store.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/AuthGate.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/config.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/couple-store.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-couple-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-movie-date-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+
+[2m Test Files [22m [1m[32m25 passed[39m[22m[2m | [22m[33m2 skipped[39m[90m (27)[39m
+[2m      Tests [22m [1m[32m175 passed[39m[22m[2m | [22m[33m8 skipped[39m[90m (183)[39m
+[2m   Start at [22m 06:58:43
+[2m   Duration [22m 10.69s[2m (transform 930ms, setup 0ms, import 19.44s, tests 3.09s, environment 7ms)[22m
+
+
+=== BUILD ===
+Scope: 4 of 6 workspace projects
+apps/server build$ tsc --noEmit
+packages/contracts build$ tsc --noEmit
+packages/db build$ tsc --noEmit
+packages/shared build$ tsc --noEmit
+packages/shared build: Done
+packages/contracts build: Done
+packages/db build: Done
+apps/server build: Done
+
+=== VERIFICATION PASSED ===
+
+COUPLE-016 PASSED.
+
+========================================
+STARTING COUPLE-017
+========================================
+Task definition:
+# COUPLE-017 — Date List & Details
+
+## Identity
+
+Task ID: COUPLE-017
+
+Title: Date List & Details
+
+Phase: PHASE 4 — DATES
+
+Category: CORE PRODUCT
+
+Priority: P0
+
+Dependency: COUPLE-016
+
+Status: APPROVED_FOR_IMPLEMENTATION
+
+---
+
+## Objective
+
+Allow couples to securely view their shared dates.
+
+---
+
+## Scope
+
+Implement:
+
+* authenticated date list
+* date details
+* secure couple-scoped queries
+* loading state
+* empty state
+* error state
+* basic navigation between list and details
+
+Do not implement advanced calendar/planning yet.
+
+---
+
+## Authorization
+
+Only dates belonging to the authenticated user's authorized couple may be returned.
+
+Never accept client-supplied ownership as authorization.
+
+---
+
+## UI
+
+The Dates area should feel like a natural Couple OS feature.
+
+The empty state should explain that the couple has no dates yet and provide the appropriate route to create one.
+
+Do not begin final visual-polish phase.
+
+---
+
+## Preservation
+
+Preserve:
+
+* Dashboard
+* navigation
+* Couple identity
+* membership
+* date creation
+* Movie Date
+
+---
+
+## Out of Scope
+
+Do NOT implement:
+
+* calendar
+* timeline
+* advanced planning
+* budget
+* memories
+* movie playback
+* chat
+* reactions
+* AI recommendations
+
+---
+
+## Testing
+
+Test:
+
+* list retrieval
+* details retrieval
+* empty state
+* invalid date access
+* cross-couple isolation
+* loading/error behavior where testable
+* existing regression suite
+
+Run:
+
+```text
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```
+
+---
+
+## Manual Acceptance
+
+```text
+[ ] Dates opens
+[ ] Empty state works
+[ ] Existing dates appear
+[ ] Date details open
+[ ] Correct date information appears
+[ ] Unauthorized date cannot be opened
+[ ] Loading state works
+[ ] Error state works
+[ ] Date creation still works
+[ ] Dashboard/navigation still work
+[ ] Movie Date still works
+```
+
+---
+
+## Definition of Done
+
+Couples can securely list and inspect their dates with correct states and no regression.
+
+## AI VERIFIED
+
+Must be completed by the development agent.
+
+## HUMAN ACCEPTED
+
+Must remain empty until manual Product Owner testing.
+
+
+Resolving currently available OpenCode model...
+No COUPLE_OS_OPENCODE_MODEL configured.
+Using currently available model: opencode/big-pickle
+Selected OpenCode model: opencode/big-pickle
+Running OpenCode for COUPLE-017...
+[0m
+> build · big-pickle
+[0m
+[0m→ [0mRead docs/ENGINEERING.md
+[0m→ [0mRead docs/DEPENDENCIES.md
+[0m→ [0mRead docs/TESTING.md
+[0m→ [0mRead docs/DEVELOPMENT-RULES.md
+[0m→ [0mRead docs/NEXT-TASK.md
+[0m→ [0mRead tasks/COUPLE-017.md
+[0m
+[0m# [0mTodos
+[•] Inspect repo structure, COUPLE-016 task, existing date implementation & tests
+[ ] Implement server-side secure couple-scoped date list/details if missing
+[ ] Implement mobile Dates list screen with loading/empty/error states
+[ ] Implement mobile Date details screen + navigation
+[ ] Add/update tests for list, details, empty, invalid access, cross-couple isolation
+[ ] Run focused tests, then ./automation/verify.sh
+[ ] Inspect git diff; ensure only task-related changes; update task status
+[0m
+Task definition exists and is approved. COUPLE-017 depends on COUPLE-016. Let me set up a task list and inspect the repository.
+[0m$ [0mls && ls tasks apps packages 2>/dev/null
+AGENTS.md
+Expo-Go-57.0.9.apk
+apps
+automation
+docs
+eslint.config.mjs
+node_modules
+orchestrator
+package.json
+packages
+pnpm-lock.yaml
+pnpm-workspace.yaml
+reports
+scripts
+tasks
+tiny-probe.mjs
+tsconfig.base.json
+vitest.probe.config.ts
+vitest.workspace.ts
+apps:
+mobile
+server
+
+packages:
+contracts
+db
+shared
+
+tasks:
+COUPLE-000.md
+COUPLE-001.md
+COUPLE-010.md
+COUPLE-011.md
+COUPLE-012.md
+COUPLE-013.md
+COUPLE-014.md
+COUPLE-015.md
+COUPLE-016.md
+COUPLE-017.md
+COUPLE-018.md
+Couple-M1-final.md
+M1.1.md
+[0m
+[0m→ [0mRead tasks/COUPLE-016.md
+[0m
+[0m$ [0mgit log --oneline -15 && git status --short
+f831033 docs: approve Couple OS architecture with product constraints
+2b7169d feat: add orchestrator execution policies
+d3ee6f9 feat: add OpenCode planning bridge
+cc51407 feat: add initial orchestrator context runner
+3065421 feat: establish orchestrator task foundation
+8fb7db9 docs: define AI task contract
+53cc107 docs: define AI development orchestration workflow
+f1606ab docs: define AI development team workflow
+7a1b499 docs: define Couple OS product specification
+e014a8f chore: establish AI engineering contract
+ M .gitignore
+ M AGENTS.md
+?? .env.example
+?? .night-run/
+?? .npmrc
+?? Expo-Go-57.0.9.apk
+?? apps/
+?? automation/
+?? docs/DEPENDENCIES.md
+?? docs/DEVELOPMENT-RULES.md
+?? docs/ENGINEERING.md
+?? docs/NEXT-TASK.md
+?? docs/TESTING.md
+?? docs/ai/TOOLCHAIN.md
+?? docs/architecture/
+?? docs/design/
+?? docs/engineering/
+?? docs/product/
+?? docs/roadmap/
+?? eslint.config.mjs
+?? orchestrator/implementation_bridge.py
+?? package.json
+?? packages/
+?? pnpm-lock.yaml
+?? pnpm-workspace.yaml
+?? scripts/
+?? tasks/COUPLE-010.md
+?? tasks/COUPLE-011.md
+?? tasks/COUPLE-012.md
+?? tasks/COUPLE-013.md
+?? tasks/COUPLE-014.md
+?? tasks/COUPLE-015.md
+?? tasks/COUPLE-016.md
+?? tasks/COUPLE-017.md
+?? tasks/COUPLE-018.md
+?? tasks/Couple-M1-final.md
+?? tasks/M1.1.md
+?? tiny-probe.mjs
+?? tsconfig.base.json
+?? vitest.probe.config.ts
+?? vitest.workspace.ts
+[0m
+[0m• [0mExplore dates implementation[90m Explore Agent[0m
+[0m✓ [0mExplore dates implementation[90m Explore Agent[0m
+The explore agent returned empty. I'll inspect directly.
+[0m
+[0m$ [0mfind apps packages -type d -name node_modules -prune -o -type f \( -name "*.ts" -o -name "*.tsx" -o -name "*.sql" -o -name "*.json" \) -print | grep -v node_modules | sort
+apps/mobile/app/+not-found.tsx
+apps/mobile/app/couple.tsx
+apps/mobile/app.json
+apps/mobile/app/_layout.tsx
+apps/mobile/app/movie-date.tsx
+apps/mobile/app/(tabs)/cinema.tsx
+apps/mobile/app/(tabs)/dates.tsx
+apps/mobile/app/(tabs)/index.tsx
+apps/mobile/app/(tabs)/_layout.tsx
+apps/mobile/app/(tabs)/memories.tsx
+apps/mobile/app/(tabs)/settings.tsx
+apps/mobile/dist/metadata.json
+apps/mobile/.expo/devices.json
+apps/mobile/package.json
+apps/mobile/src/components/CoupleHeader.tsx
+apps/mobile/src/components/EmptyState.tsx
+apps/mobile/src/components/QuickAction.tsx
+apps/mobile/src/components/SectionCard.tsx
+apps/mobile/src/components/ServerStatus.tsx
+apps/mobile/src/components/ShellHeader.tsx
+apps/mobile/src/constants/theme.ts
+apps/mobile/src/lib/api.couple.test.ts
+apps/mobile/src/lib/api.movie-date.test.ts
+apps/mobile/src/lib/api.test.ts
+apps/mobile/src/lib/api.ts
+apps/mobile/src/lib/config.test.ts
+apps/mobile/src/lib/config.ts
+apps/mobile/src/lib/couple.test.tsx
+apps/mobile/src/lib/couple.tsx
+apps/mobile/src/lib/dates.ts
+apps/mobile/src/lib/identity.test.tsx
+apps/mobile/src/lib/identity.tsx
+apps/mobile/src/lib/realtime.ts
+apps/mobile/src/navigation/areas.test.ts
+apps/mobile/src/navigation/areas.ts
+apps/mobile/src/navigation/AuthGate.test.ts
+apps/mobile/src/navigation/authGate.ts
+apps/mobile/src/navigation/AuthGate.tsx
+apps/mobile/src/navigation/navigation-states.test.ts
+apps/mobile/src/navigation/navigationState.ts
+apps/mobile/src/navigation/RouteErrorScreen.tsx
+apps/mobile/src/navigation/RouteLoadingScreen.tsx
+apps/mobile/src/navigation/routes.test.ts
+apps/mobile/src/navigation/routes.ts
+apps/mobile/src/screens/CinemaScreen.tsx
+apps/mobile/src/screens/CoupleScreen.tsx
+apps/mobile/src/screens/DashboardScreen.tsx
+apps/mobile/src/screens/DatesScreen.tsx
+apps/mobile/src/screens/MemoriesScreen.tsx
+apps/mobile/src/screens/MovieDateReadinessScreen.tsx
+apps/mobile/src/screens/SettingsScreen.tsx
+apps/mobile/tsconfig.json
+apps/server/package.json
+apps/server/src/app.ts
+apps/server/src/auth/index.ts
+apps/server/src/auth/jwt.ts
+apps/server/src/auth/mode.ts
+apps/server/src/auth/types.ts
+apps/server/src/config.ts
+apps/server/src/plugins/auth.ts
+apps/server/src/plugins/error.ts
+apps/server/src/realtime/broadcast.ts
+apps/server/src/realtime/index.ts
+apps/server/src/realtime/rooms.ts
+apps/server/src/routes/couples.ts
+apps/server/src/routes/dates.ts
+apps/server/src/routes/health.ts
+apps/server/src/routes/movie-dates.ts
+apps/server/src/server.ts
+apps/server/test/auth.test.ts
+apps/server/test/couples.test.ts
+apps/server/test/error.test.ts
+apps/server/test/health.test.ts
+apps/server/test/helpers/token.ts
+apps/server/test/movie-date-realtime.test.ts
+apps/server/test/movie-dates.test.ts
+apps/server/test/realtime.test.ts
+apps/server/test/rooms.test.ts
+apps/server/tsconfig.json
+packages/contracts/package.json
+packages/contracts/src/events.ts
+packages/contracts/src/http.ts
+packages/contracts/src/index.ts
+packages/contracts/test/contracts.test.ts
+packages/contracts/tsconfig.json
+packages/db/drizzle/0000_uneven_gladiator.sql
+packages/db/drizzle/0001_dapper_cerise.sql
+packages/db/drizzle/0002_wooden_multiple_man.sql
+packages/db/drizzle.config.ts
+packages/db/drizzle/meta/0000_snapshot.json
+packages/db/drizzle/meta/0001_snapshot.json
+packages/db/drizzle/meta/0002_snapshot.json
+packages/db/drizzle/meta/_journal.json
+packages/db/package.json
+packages/db/src/client.ts
+packages/db/src/config.ts
+packages/db/src/couples/index.ts
+packages/db/src/couples/in-memory.ts
+packages/db/src/couples/postgres.ts
+packages/db/src/couples/store.ts
+packages/db/src/dates/index.ts
+packages/db/src/dates/in-memory.ts
+packages/db/src/dates/postgres.ts
+packages/db/src/dates/store.ts
+packages/db/src/index.ts
+packages/db/src/movie-dates/index.ts
+packages/db/src/movie-dates/in-memory.ts
+packages/db/src/movie-dates/postgres.ts
+packages/db/src/movie-dates/store.ts
+packages/db/src/schema.ts
+packages/db/test/config.test.ts
+packages/db/test/couple-store.test.ts
+packages/db/test/movie-date-store.test.ts
+packages/db/test/postgres-couple-store.test.ts
+packages/db/test/postgres-movie-date-store.test.ts
+packages/db/tsconfig.json
+packages/shared/package.json
+packages/shared/src/couple.ts
+packages/shared/src/date.ts
+packages/shared/src/health.ts
+packages/shared/src/ids.ts
+packages/shared/src/index.ts
+packages/shared/src/movie-date.ts
+packages/shared/src/time.ts
+packages/shared/src/version.ts
+packages/shared/test/couple.test.ts
+packages/shared/test/health.test.ts
+packages/shared/test/movie-date.test.ts
+packages/shared/tsconfig.json
+[0m
+[0m→ [0mRead apps/mobile/src/screens/DatesScreen.tsx
+[0m→ [0mRead apps/mobile/src/lib/dates.ts
+[0m→ [0mRead apps/server/src/routes/dates.ts
+[0m→ [0mRead packages/contracts/src/http.ts
+[0m→ [0mRead packages/db/src/dates/store.ts
+[0m→ [0mRead packages/db/src/dates/postgres.ts
+[0m→ [0mRead packages/shared/src/date.ts
+[0m→ [0mRead apps/mobile/src/lib/api.ts
+[0m✱ [0mGrep "date|Date"[90m in apps/server/test · 100 matches[0m
+
+Verification gate after COUPLE-017...
+========================================
+COUPLE OS VERIFICATION
+========================================
+
+=== TYPECHECK ===
+Scope: 5 of 6 workspace projects
+apps/mobile typecheck$ tsc --noEmit
+apps/server typecheck$ tsc --noEmit
+packages/contracts typecheck$ tsc --noEmit
+packages/db typecheck$ tsc --noEmit
+packages/shared typecheck$ tsc --noEmit
+packages/shared typecheck: Done
+packages/contracts typecheck: Done
+packages/db typecheck: Done
+apps/mobile typecheck: Done
+apps/server typecheck: Done
+
+=== LINT ===
+$ eslint .
+
+=== TEST ===
+$ vitest run --config vitest.probe.config.ts
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.probe.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/home/phoenix/couple-os[39m
+
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-dates.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 291[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-date-realtime.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 459[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/auth.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 745[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/couples.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 231[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/error.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 252[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/realtime.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 245[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mexposes a null identity before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/identity.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 80[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/couple.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 132[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/contracts/test/contracts.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/movie-date.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/health.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 214[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/couple-store.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/health.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.movie-date.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/areas.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/config.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/AuthGate.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/movie-date-store.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/rooms.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/routes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/navigation-states.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/config.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-couple-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-movie-date-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+
+[2m Test Files [22m [1m[32m25 passed[39m[22m[2m | [22m[33m2 skipped[39m[90m (27)[39m
+[2m      Tests [22m [1m[32m175 passed[39m[22m[2m | [22m[33m8 skipped[39m[90m (183)[39m
+[2m   Start at [22m 07:02:01
+[2m   Duration [22m 10.66s[2m (transform 1.13s, setup 0ms, import 19.08s, tests 3.03s, environment 7ms)[22m
+
+
+=== BUILD ===
+Scope: 4 of 6 workspace projects
+apps/server build$ tsc --noEmit
+packages/contracts build$ tsc --noEmit
+packages/db build$ tsc --noEmit
+packages/shared build$ tsc --noEmit
+packages/shared build: Done
+packages/contracts build: Done
+packages/db build: Done
+apps/server build: Done
+
+=== VERIFICATION PASSED ===
+
+COUPLE-017 PASSED.
+
+========================================
+STARTING COUPLE-018
+========================================
+Task definition:
+# COUPLE-018 — Date Status & Planning
+
+## Identity
+
+Task ID: COUPLE-018
+
+Title: Date Status & Planning
+
+Phase: PHASE 4 — DATES
+
+Category: CORE PRODUCT
+
+Priority: P0
+
+Dependency: COUPLE-017
+
+Status: APPROVED_FOR_IMPLEMENTATION
+
+---
+
+## Objective
+
+Make shared dates actionable plans by introducing controlled status and useful planning information.
+
+---
+
+## Scope
+
+Implement the minimum useful planning model:
+
+* date status
+* planned
+* active
+* completed
+* cancelled
+* notes
+* date/time
+* location where appropriate
+* relevant planning metadata
+
+Only include fields that are justified by the existing product specification.
+
+---
+
+## Status Rules
+
+Define explicit server-side status transitions.
+
+Do not allow arbitrary client-supplied status values.
+
+Invalid transitions must be rejected safely.
+
+The state model must remain extensible for future features.
+
+---
+
+## Shared State
+
+Date state belongs to the couple.
+
+Updates must be:
+
+```text
+authenticated
++
+authorized couple member
++
+validated operation
+```
+
+---
+
+## UI
+
+Provide a clear way to:
+
+* view status
+* update status where authorized
+* view planning information
+* understand completed/cancelled dates
+
+Do not implement final visual polish.
+
+---
+
+## Persistence
+
+All changes must use the approved PostgreSQL-compatible Drizzle architecture.
+
+No fake state.
+
+No silent in-memory fallback for production behavior.
+
+---
+
+## Realtime
+
+Do not implement full realtime date synchronization unless required by the existing architecture.
+
+If realtime state is touched, preserve secure couple scoping.
+
+Full Movie Date synchronization remains a separate product milestone.
+
+---
+
+## Preservation
+
+Preserve:
+
+* Dashboard
+* navigation
+* Couple identity
+* membership
+* date creation
+* date list/details
+* Movie Date functionality
+
+Every new task extends the accepted application.
+
+---
+
+## Out of Scope
+
+Do NOT implement:
+
+* calendar/timeline
+* advanced budget
+* memories
+* movie playback
+* playback synchronization
+* chat
+* reactions
+* AI relationship features
+* recommendations
+* subscriptions
+* payments
+
+---
+
+## Testing
+
+Test:
+
+* valid status transitions
+* invalid transitions
+* persistence
+* authorization
+* cross-couple isolation
+* planning data validation
+* regression of existing functionality
+
+Run:
+
+```text
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```
+
+---
+
+## Manual Acceptance
+
+```text
+[ ] Date status is visible
+[ ] Status can be changed correctly
+[ ] Invalid transition is rejected
+[ ] Planning information can be viewed
+[ ] Changes persist after restart
+[ ] Other couples cannot modify the date
+[ ] Date list/details still work
+[ ] Dashboard/navigation still work
+[ ] Couple functionality still works
+[ ] Existing Movie Date flow still works
+[ ] No crash
+```
+
+---
+
+## Definition of Done
+
+Date status and minimum planning functionality are real, persisted, authorized, tested, and integrated into the existing Couple OS without regression.
+
+## AI VERIFIED
+
+Must be completed by the development agent.
+
+## HUMAN ACCEPTED
+
+Must remain empty until manual Product Owner testing.
+
+
+Resolving currently available OpenCode model...
+No COUPLE_OS_OPENCODE_MODEL configured.
+Using currently available model: opencode/big-pickle
+Selected OpenCode model: opencode/big-pickle
+Running OpenCode for COUPLE-018...
+[0m
+> build · big-pickle
+[0m
+[0m→ [0mRead docs/ENGINEERING.md
+[0m→ [0mRead docs/DEPENDENCIES.md
+[0m→ [0mRead docs/TESTING.md
+[0m→ [0mRead docs/DEVELOPMENT-RULES.md
+[0m→ [0mRead docs/NEXT-TASK.md
+[0m→ [0mRead tasks/COUPLE-018.md
+[0m✱ [0mGlob "tasks/COUPLE-01*.md"[90m 9 matches[0m
+[0m
+[0m$ [0mls && ls tasks/ docs/ packages/ apps/
+AGENTS.md
+Expo-Go-57.0.9.apk
+apps
+automation
+docs
+eslint.config.mjs
+node_modules
+orchestrator
+package.json
+packages
+pnpm-lock.yaml
+pnpm-workspace.yaml
+reports
+scripts
+tasks
+tiny-probe.mjs
+tsconfig.base.json
+vitest.probe.config.ts
+vitest.workspace.ts
+apps/:
+mobile
+server
+
+docs/:
+DEPENDENCIES.md
+DEVELOPMENT-RULES.md
+ENGINEERING.md
+NEXT-TASK.md
+PRODUCT.md
+TESTING.md
+ai
+architecture
+design
+engineering
+product
+roadmap
+
+packages/:
+contracts
+db
+shared
+
+tasks/:
+COUPLE-000.md
+COUPLE-001.md
+COUPLE-010.md
+COUPLE-011.md
+COUPLE-012.md
+COUPLE-013.md
+COUPLE-014.md
+COUPLE-015.md
+COUPLE-016.md
+COUPLE-017.md
+COUPLE-018.md
+Couple-M1-final.md
+M1.1.md
+[0m
+[0m→ [0mRead tasks/COUPLE-017.md
+[0m
+[0m$ [0mgit log --oneline -10 && git status
+f831033 docs: approve Couple OS architecture with product constraints
+2b7169d feat: add orchestrator execution policies
+d3ee6f9 feat: add OpenCode planning bridge
+cc51407 feat: add initial orchestrator context runner
+3065421 feat: establish orchestrator task foundation
+8fb7db9 docs: define AI task contract
+53cc107 docs: define AI development orchestration workflow
+f1606ab docs: define AI development team workflow
+7a1b499 docs: define Couple OS product specification
+e014a8f chore: establish AI engineering contract
+On branch feature/couple-011-auth-postgres
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   .gitignore
+	modified:   AGENTS.md
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	.env.example
+	.night-run/
+	.npmrc
+	Expo-Go-57.0.9.apk
+	apps/
+	automation/
+	docs/DEPENDENCIES.md
+	docs/DEVELOPMENT-RULES.md
+	docs/ENGINEERING.md
+	docs/NEXT-TASK.md
+	docs/TESTING.md
+	docs/ai/TOOLCHAIN.md
+	docs/architecture/
+	docs/design/
+	docs/engineering/
+	docs/product/
+	docs/roadmap/
+	eslint.config.mjs
+	orchestrator/implementation_bridge.py
+	package.json
+	packages/
+	pnpm-lock.yaml
+	pnpm-workspace.yaml
+	scripts/
+	tasks/COUPLE-010.md
+	tasks/COUPLE-011.md
+	tasks/COUPLE-012.md
+	tasks/COUPLE-013.md
+	tasks/COUPLE-014.md
+	tasks/COUPLE-015.md
+	tasks/COUPLE-016.md
+	tasks/COUPLE-017.md
+	tasks/COUPLE-018.md
+	tasks/Couple-M1-final.md
+	tasks/M1.1.md
+	tiny-probe.mjs
+	tsconfig.base.json
+	vitest.probe.config.ts
+	vitest.workspace.ts
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0m
+[0m• [0mExplore dates feature implementation[90m Explore Agent[0m
+[0m✓ [0mExplore dates feature implementation[90m Explore Agent[0m
+[0m→ [0mRead packages/db/src/schema.ts
+[0m→ [0mRead packages/db/src/dates/store.ts
+[0m→ [0mRead packages/db/src/dates/postgres.ts
+[0m→ [0mRead packages/contracts/src/http.ts
+[0m→ [0mRead apps/server/src/routes/dates.ts
+[0m
+[0m$ [0mls packages/shared/src/ packages/db/src/dates/ apps/server/test/ apps/mobile/src/screens/ 2>/dev/null
+apps/mobile/src/screens/:
+CinemaScreen.tsx
+CoupleScreen.tsx
+DashboardScreen.tsx
+DatesScreen.tsx
+MemoriesScreen.tsx
+MovieDateReadinessScreen.tsx
+SettingsScreen.tsx
+
+apps/server/test/:
+auth.test.ts
+couples.test.ts
+error.test.ts
+health.test.ts
+helpers
+movie-date-realtime.test.ts
+movie-dates.test.ts
+realtime.test.ts
+rooms.test.ts
+
+packages/db/src/dates/:
+in-memory.ts
+index.ts
+postgres.ts
+store.ts
+
+packages/shared/src/:
+couple.ts
+date.ts
+health.ts
+ids.ts
+index.ts
+movie-date.ts
+time.ts
+version.ts
+[0m
+[0m→ [0mRead packages/db/src/dates/in-memory.ts
+[0m→ [0mRead packages/db/src/dates/index.ts
+[0m→ [0mRead packages/shared/src/movie-date.ts
+[0m→ [0mRead packages/shared/src/date.ts
+[0m→ [0mRead apps/mobile/src/screens/DatesScreen.tsx
+[0m
+[0m$ [0mls packages/db/ packages/db/drizzle 2>/dev/null; ls apps/server/test/helpers
+packages/db/:
+drizzle
+drizzle.config.ts
+node_modules
+package.json
+src
+test
+tsconfig.json
+
+packages/db/drizzle:
+0000_uneven_gladiator.sql
+0001_dapper_cerise.sql
+0002_wooden_multiple_man.sql
+meta
+token.ts
+[0m
+[0m$ [0mls apps/server/test/helpers/ packages/db/test/; cat packages/db/drizzle/0002_wooden_multiple_man.sql
+apps/server/test/helpers/:
+token.ts
+
+packages/db/test/:
+config.test.ts
+couple-store.test.ts
+movie-date-store.test.ts
+postgres-couple-store.test.ts
+postgres-movie-date-store.test.ts
+CREATE TYPE "public"."date_status" AS ENUM('PLANNED');--> statement-breakpoint
+CREATE TABLE "dates" (
+	"id" text PRIMARY KEY NOT NULL,
+	"couple_id" text NOT NULL,
+	"title" text NOT NULL,
+	"scheduled_for" text NOT NULL,
+	"notes" text,
+	"status" date_status DEFAULT 'PLANNED' NOT NULL,
+	"created_at" text NOT NULL,
+	"updated_at" text NOT NULL
+);
+[0m
+[0m→ [0mRead apps/server/src/routes/movie-dates.ts
+[0m→ [0mRead packages/db/src/movie-dates/postgres.ts
+[0m→ [0mRead apps/server/src/app.ts
+[0m→ [0mRead packages/db/test/movie-date-store.test.ts
+[0m✱ [0mGrep "date"[90m in apps/server/test · 68 matches[0m
+[0m
+[0m$ [0mfind packages apps -name "*.test.*" -not -path "*/node_modules/*" | sort; echo ---; ls packages/contracts/test 2>/dev/null; ls packages/shared 2>/dev/null
+apps/mobile/src/lib/api.couple.test.ts
+apps/mobile/src/lib/api.movie-date.test.ts
+apps/mobile/src/lib/api.test.ts
+apps/mobile/src/lib/config.test.ts
+apps/mobile/src/lib/couple.test.tsx
+apps/mobile/src/lib/identity.test.tsx
+apps/mobile/src/navigation/areas.test.ts
+apps/mobile/src/navigation/AuthGate.test.ts
+apps/mobile/src/navigation/navigation-states.test.ts
+apps/mobile/src/navigation/routes.test.ts
+apps/server/test/auth.test.ts
+apps/server/test/couples.test.ts
+apps/server/test/error.test.ts
+apps/server/test/health.test.ts
+apps/server/test/movie-date-realtime.test.ts
+apps/server/test/movie-dates.test.ts
+apps/server/test/realtime.test.ts
+apps/server/test/rooms.test.ts
+packages/contracts/test/contracts.test.ts
+packages/db/test/config.test.ts
+packages/db/test/couple-store.test.ts
+packages/db/test/movie-date-store.test.ts
+packages/db/test/postgres-couple-store.test.ts
+packages/db/test/postgres-movie-date-store.test.ts
+packages/shared/test/couple.test.ts
+packages/shared/test/health.test.ts
+packages/shared/test/movie-date.test.ts
+---
+contracts.test.ts
+node_modules
+package.json
+src
+test
+tsconfig.json
+[0m
+[0m✱ [0mGrep "fetchMyDates|/dates|dateViewSchema|toDateView"[90m in apps · 15 matches[0m
+[0m
+[0m$ [0mrg -l "dates" packages/db/test packages/shared/test packages/contracts/test --glob '!node_modules'
+/bin/bash: line 1: rg: command not found
+[0m
+[0m$ [0mgrep -rl "dates" packages/db/test packages/shared/test packages/contracts/test 2>/dev/null; echo ---; grep -rn "date" packages/shared/test/*.ts | head -20
+packages/db/test/postgres-movie-date-store.test.ts
+packages/db/test/movie-date-store.test.ts
+packages/contracts/test/contracts.test.ts
+---
+packages/shared/test/couple.test.ts:10:    updatedAt: "2026-08-20T00:00:00.000Z",
+packages/shared/test/couple.test.ts:43:    updatedAt: "2026-08-20T00:00:00.000Z",
+packages/shared/test/couple.test.ts:52:      updatedAt: "2026-08-20T00:00:00.000Z",
+packages/shared/test/movie-date.test.ts:9:} from "../src/movie-date";
+packages/shared/test/movie-date.test.ts:29:  it("never downgrades a STARTED date", () => {
+packages/shared/test/movie-date.test.ts:34:  it("never downgrades a COMPLETED date", () => {
+packages/shared/test/movie-date.test.ts:41:  it("allows start only when both partners are ready and the date is not started or completed", () => {
+packages/shared/test/movie-date.test.ts:53:    id: "movie-date-0001",
+packages/shared/test/movie-date.test.ts:60:    updatedAt: "2026-08-20T00:00:00.000Z",
+packages/shared/test/movie-date.test.ts:94:    id: "movie-date-0001",
+packages/shared/test/movie-date.test.ts:102:    updatedAt: "2026-08-20T00:00:00.000Z",
+packages/shared/test/movie-date.test.ts:107:      id: "movie-date-0001",
+packages/shared/test/movie-date.test.ts:114:      updatedAt: "2026-08-20T00:00:00.000Z",
+[0m
+[0m→ [0mRead packages/db/test/postgres-movie-date-store.test.ts
+[0m→ [0mRead apps/mobile/src/lib/api.ts
+[0m→ [0mRead apps/mobile/src/lib/dates.ts
+[0m
+[0m$ [0mcat packages/db/drizzle.config.ts packages/db/package.json automation/verify.sh
+import { defineConfig } from "drizzle-kit";
+
+export default defineConfig({
+  dialect: "postgresql",
+  schema: "./src/schema.ts",
+  out: "./drizzle",
+  dbCredentials: {
+    url: process.env.DATABASE_URL ?? "",
+  },
+});{
+  "name": "@couple-os/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "generate": "drizzle-kit generate",
+    "migrate": "drizzle-kit migrate"
+  },
+  "dependencies": {
+    "@couple-os/shared": "workspace:*",
+    "drizzle-orm": "^0.45.2",
+    "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.10",
+    "typescript": "6.0.3",
+    "vitest": "^4.1.11"
+  }
+}#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+echo "========================================"
+echo "COUPLE OS VERIFICATION"
+echo "========================================"
+
+echo
+echo "=== TYPECHECK ==="
+pnpm -r --parallel typecheck
+
+echo
+echo "=== LINT ==="
+pnpm lint
+
+echo
+echo "=== TEST ==="
+pnpm test
+
+echo
+echo "=== BUILD ==="
+pnpm -r --parallel \
+  --filter './packages/*' \
+  --filter './apps/server' \
+  build
+
+echo
+echo "=== VERIFICATION PASSED ==="
+[0m
+[0m$ [0mcat package.json; ls docs/product docs/architecture docs/engineering
+{
+  "name": "couple-os",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @couple-os/server dev",
+    "dev:mobile": "pnpm --filter @couple-os/mobile start",
+    "start": "pnpm --filter @couple-os/server start",
+    "build": "pnpm -r --parallel --filter './packages/*' --filter './apps/server' build",
+    "build:mobile": "pnpm --filter @couple-os/mobile build",
+    "test": "vitest run --config vitest.probe.config.ts",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "eslint .",
+    "db:generate": "pnpm --filter @couple-os/db generate",
+    "db:migrate": "pnpm --filter @couple-os/db migrate",
+    "db:dev": "node scripts/dev-db.mjs",
+    "verify:postgres": "node scripts/postgres-verification.mjs",
+    "test:postgres": "node scripts/postgres-test-run.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.5",
+    "@electric-sql/pglite-socket": "0.2.8",
+    "@types/node": "^26.2.0",
+    "embedded-postgres": "18.4.0-beta.17",
+    "eslint": "^9.39.5",
+    "jose": "^6.2.9",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.67.0",
+    "vitest": "^4.1.11"
+  }
+}
+docs/architecture:
+ARCHITECTURE.md
+
+docs/engineering:
+DEVELOPMENT_WORKFLOW.md
+TESTING_STRATEGY.md
+
+docs/product:
+FEATURE_MAP.md
+MASTER_SPEC.md
+PRINCIPLES.md
+USER_FLOWS.md
+[0m
+[0m$ [0mgrep -rn -i "date" docs/PRODUCT.md | head -40
+7:Initial product wedge: Movie Date
+65:- Couples who want to plan dates
+73:- date planning
+87:- how to make the experience feel like an actual date
+89:Existing communication platforms provide capabilities such as chat, video, or screen sharing, but they are not designed specifically around the emotional experience of a couple's date.
+93:## Movie Date
+95:Movie Date is the first major product experience.
+99:Two people prepare a movie date, enter the same shared environment, watch together, communicate in real time, react to each other, and feel like they are spending time together.
+101:## Movie Date Flow
+105:Partner A creates a Movie Date.
+110:- date name
+111:- date time
+119:Partner A sends the Movie Date to Partner B.
+130:The Movie Date remains pending until the required preparation is complete.
+158:During the Movie Date:
+177:- date status
+181:When the movie date ends, the shared session becomes completed.
+183:Both partners should be able to see that the Movie Date has been completed.
+185:The completed date becomes part of the couple's relationship history.
+189:Couple characters are part of the emotional identity of Movie Date.
+238:## Date Planning
+240:Date Planning is the second major product system.
+242:Both partners can propose dates such as:
+253:A proposed date becomes a valid shared date only after the required confirmation from both partners.
+255:## Shared Date Ranking
+257:Both partners should be able to contribute to ranking upcoming date ideas.
+317:- premium Movie Date experiences
+321:- useful date, gift, and activity recommendations
+328:- date activities
+350:The first MVP focuses on proving the Movie Date experience.
+358:- Movie Date creation
+359:- Movie Date acceptance
+362:- Movie Date room
+368:- Movie Date completion
+394:2. create a Movie Date
+[0m
+[0m$ [0msed -n '230,270p' docs/PRODUCT.md
+- temporary disconnection
+- reconnection
+- duplicate events
+- stale state
+- conflicting actions
+
+The experience should feel immediate under normal network conditions.
+
+## Date Planning
+
+Date Planning is the second major product system.
+
+Both partners can propose dates such as:
+
+- movie night
+- restaurant
+- gaming
+- video call
+- trip
+- walk
+- shared activity
+- anniversary activity
+
+A proposed date becomes a valid shared date only after the required confirmation from both partners.
+
+## Shared Date Ranking
+
+Both partners should be able to contribute to ranking upcoming date ideas.
+
+Example:
+
+1. Movie night
+2. Dinner
+3. Gaming
+4. Long call
+
+The system should help couples manage limited time, especially in long-distance relationships.
+
+## Shared Decision Model
+
+Default:
+[0m
+[0m$ [0mgrep -n -i -A6 "dates" docs/product/MASTER_SPEC.md | sed -n '1,80p'
+19:* organize dates
+20-* experience special activities together
+21-* preserve memories
+22-* communicate through contextual shared experiences
+23-* personalize their couple space
+24-* eventually receive intelligent assistance without losing the human relationship focus
+25-
+--
+48:  ├── Dates
+49-  ├── Cinema / Movie Date
+50-  ├── Memories
+51-  ├── Couple Profile
+52-  └── Future Couple Features
+53-```
+54-
+--
+65:* couples who regularly plan dates
+66-* couples who want a shared digital relationship space
+67-
+68-### Secondary future users
+69-
+70-* engaged couples
+71-* married couples
+--
+84:* upcoming dates
+85-* pending activities
+86-* recent memories
+87-* useful quick actions
+88-* contextual relationship information
+89-
+90:### Dates
+91-
+92-A shared date-planning system.
+93-
+94-Potential capabilities:
+95-
+96-* create date
+--
+145:* relationship dates
+146-* shared preferences
+147-* personalization
+148-
+149-## 6. Product Differentiator
+150-
+151-Couple OS should not compete by simply providing:
+[0m
+[0m$ [0msed -n '84,130p' docs/product/MASTER_SPEC.md; echo ===; grep -n -i -B2 -A20 "date" docs/product/FEATURE_MAP.md | sed -n '1,100p'
+* upcoming dates
+* pending activities
+* recent memories
+* useful quick actions
+* contextual relationship information
+
+### Dates
+
+A shared date-planning system.
+
+Potential capabilities:
+
+* create date
+* edit date
+* date category
+* priority
+* date/time
+* budget
+* timeline/calendar
+* status
+* shared planning state
+
+### Cinema / Movie Date
+
+The first major product differentiator.
+
+Capabilities evolve through dedicated tasks:
+
+* create Movie Date
+* define movie/date information
+* invite/join partner
+* shared readiness
+* private movie room
+* realtime state
+* local authorized media
+* playback synchronization
+* contextual chat
+* reactions
+* future enhancements
+
+### Memories
+
+A shared place for preserving meaningful experiences.
+
+Future capabilities may include:
+
+* photos
+===
+13-│   └── Couple customization
+14-│
+15:├── Dates
+16:│   ├── Date creation
+17:│   ├── Date planning
+18:│   ├── Date details
+19-│   ├── Calendar/timeline
+20-│   ├── Status
+21-│   └── Budget
+22-│
+23-├── Cinema
+24:│   └── Movie Date
+25-│       ├── Create
+26-│       ├── Join
+27-│       ├── Movie information
+28-│       ├── Shared readiness
+29-│       ├── Private room
+30-│       ├── Realtime state
+31-│       ├── Local authorized media
+32-│       ├── Playback synchronization
+33-│       ├── Chat
+34-│       └── Reactions
+35-│
+36-├── Memories
+37-│   ├── Shared memories
+38-│   ├── Photos/media
+39-│   ├── Notes
+40-│   └── Timeline
+41-│
+42-├── Customization
+43-│   ├── Couple appearance
+44-│   ├── Profile
+--
+77-* [x] Authenticated API identity
+78-* [x] Unauthorized request rejection
+79:* [x] Couple/movie-date membership authorization
+80-* [x] PostgreSQL persistence
+81-* [x] Realtime authenticated access
+82-
+83:## MOVIE DATE — MVP FOUNDATION COMPLETE
+84-
+85:* [x] Movie Date creation foundation
+86-* [x] Join flow
+87-* [x] Shared readiness
+88-* [x] Readiness persistence
+89-* [x] Realtime readiness
+90-* [x] Start gating
+91-* [x] Backend authorization
+92-
+93-## NEXT PRODUCT DEVELOPMENT
+94-
+95-### Application Shell
+96-
+97-* [x] Dashboard
+98-* [x] Navigation (foundation established in COUPLE-012; full navigation system in COUPLE-013)
+99-* [x] Cinema entry
+100:* [x] Dates entry
+101-* [x] Memories entry
+102-* [x] Couple entry
+103-* [x] Settings entry
+104-
+105-### Couple Core
+106-
+107-* [x] Couple identity foundation (COUPLE-014: minimum couple identity, authenticated membership resolution, partner-space representation)
+108-* [ ] Partner relationship (lifecycle: invitations, join, leave)
+109-* [ ] Shared couple state
+110-* [ ] Couple profile
+111-
+112:### Dates
+113-
+114:* [ ] Date creation
+115:* [ ] Date details
+116:* [ ] Date list
+117:* [ ] Date status
+118-* [ ] Calendar/timeline
+119-* [ ] Budget support
+120-
+121:### Movie Date
+122-
+123-* [ ] Product-quality creation flow
+124-* [ ] Movie metadata
+125-* [ ] Product-quality room
+126-* [ ] Authorized local media
+127-* [ ] Playback synchronization
+128-* [ ] Contextual chat
+129-* [ ] Reactions
+130-* [ ] Session lifecycle
+131-
+132-### Memories
+133-
+134-* [ ] Memory creation
+135-* [ ] Memory browsing
+136-* [ ] Media
+137-* [ ] Notes
+138-* [ ] Relationship timeline
+139-
+140-### Customization
+141-
+[0m
+[0m$ [0mgrep -rn -i "location\|place\|venue" docs/product/*.md docs/PRODUCT.md | head; echo ===; ls docs/roadmap; grep -rn -i "018" docs/ tasks/ --include="*.md" | grep -v "tasks/COUPLE-018.md"
+docs/product/MASTER_SPEC.md:126:A shared place for preserving meaningful experiences.
+docs/PRODUCT.md:24:It must never replace the judgment, communication, or responsibility of the people in the relationship.
+docs/PRODUCT.md:308:The purpose is to support communication, not replace it.
+docs/PRODUCT.md:314:Potential future revenue:
+docs/PRODUCT.md:380:- gift marketplace
+docs/PRODUCT.md:381:- local business marketplace
+===
+PRODUCTION_ROADMAP.md
+TASK_DEPENDENCIES.md
+docs/roadmap/PRODUCTION_ROADMAP.md:230:- COUPLE-018 — Date Status / Planning
+[0m
+[0m$ [0mgrep -n -i -B5 -A10 "COUPLE-018" docs/roadmap/TASK_DEPENDENCIES.md; sed -n '200,260p' docs/roadmap/PRODUCTION_ROADMAP.md
+- authorization across shared resources
+
+### Dependency
+
+Requires the accepted application shell and authenticated identity foundation.
+
+---
+
+# Phase 4 — Dates
+
+## Status
+
+**PLANNED**
+
+### Goals
+
+- date creation
+- date persistence
+- date list
+- date details
+- date status
+- date planning
+- calendar / timeline
+- budget
+- shared date state
+
+### Tasks
+
+- COUPLE-016 — Date Creation & Persistence
+- COUPLE-017 — Date List & Details
+- COUPLE-018 — Date Status / Planning
+- COUPLE-019 — Calendar / Timeline
+
+### Constraint
+
+Date functionality must belong to the broader Couple OS experience.
+
+Do not turn the application into a generic calendar application.
+
+---
+
+# Phase 5 — Movie Date Product Experience
+
+## Status
+
+**PLANNED**
+
+### Product Goal
+
+Develop Movie Date into a complete shared experience while keeping it integrated into Couple OS.
+
+### Goals
+
+- polished Movie Date creation flow
+- movie metadata
+- Movie Date room
+- authorized local media
+- playback
+- playback synchronization
+- realtime room state
+- chat
+[0m
+
+Verification gate after COUPLE-018...
+========================================
+COUPLE OS VERIFICATION
+========================================
+
+=== TYPECHECK ===
+Scope: 5 of 6 workspace projects
+apps/mobile typecheck$ tsc --noEmit
+apps/server typecheck$ tsc --noEmit
+packages/contracts typecheck$ tsc --noEmit
+packages/db typecheck$ tsc --noEmit
+packages/shared typecheck$ tsc --noEmit
+packages/shared typecheck: Done
+packages/contracts typecheck: Done
+packages/db typecheck: Done
+apps/mobile typecheck: Done
+apps/server typecheck: Done
+
+=== LINT ===
+$ eslint .
+
+=== TEST ===
+$ vitest run --config vitest.probe.config.ts
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.probe.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/home/phoenix/couple-os[39m
+
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-dates.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 315[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/movie-date-realtime.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 494[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/auth.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 822[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/error.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 171[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/realtime.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 251[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/couples.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 197[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mis unsigned before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports absent when the server honestly reports NO_COUPLE
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mexposes the server-resolved couple when one exists
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mreports an error when the server fails and can recover via refresh
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/couple.test.tsx[2m > [22m[2mCoupleProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/couple.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 112[2mms[22m[39m
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mexposes a null identity before any sign-in
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreflects a signed-in dev identity and trims it
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mreturns to a null identity after sign-out
+[22m[39mThe current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+[90mstderr[2m | apps/mobile/src/lib/identity.test.tsx[2m > [22m[2mIdentityProvider[2m > [22m[2mfails when used outside a provider
+[22m[39mThe current testing environment is not configured to support act(...)
+
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/identity.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 92[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/contracts/test/contracts.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/health.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 275[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/movie-date.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/config.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.movie-date.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/couple-store.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/areas.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/routes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/couple.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/shared/test/health.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/api.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/navigation-states.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/server/test/rooms.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/navigation/AuthGate.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m apps/mobile/src/lib/config.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m packages/db/test/movie-date-store.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-couple-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+ [2m[90m↓[39m[22m [30m[43m node [49m[39m packages/db/test/postgres-movie-date-store.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+
+[2m Test Files [22m [1m[32m25 passed[39m[22m[2m | [22m[33m2 skipped[39m[90m (27)[39m
+[2m      Tests [22m [1m[32m175 passed[39m[22m[2m | [22m[33m8 skipped[39m[90m (183)[39m
+[2m   Start at [22m 07:11:35
+[2m   Duration [22m 10.78s[2m (transform 971ms, setup 0ms, import 19.55s, tests 3.06s, environment 8ms)[22m
+
+
+=== BUILD ===
+Scope: 4 of 6 workspace projects
+apps/server build$ tsc --noEmit
+packages/contracts build$ tsc --noEmit
+packages/db build$ tsc --noEmit
+packages/shared build$ tsc --noEmit
+packages/shared build: Done
+packages/contracts build: Done
+packages/db build: Done
+apps/server build: Done
+
+=== VERIFICATION PASSED ===
+
+COUPLE-018 PASSED.
+
+========================================
+OVERNIGHT RUN COMPLETE
+========================================
+ M .gitignore
+ M AGENTS.md
+?? .env.example
+?? .night-run/
+?? .npmrc
+?? Expo-Go-57.0.9.apk
+?? apps/
+?? automation/
+?? docs/DEPENDENCIES.md
+?? docs/DEVELOPMENT-RULES.md
+?? docs/ENGINEERING.md
+?? docs/NEXT-TASK.md
+?? docs/TESTING.md
+?? docs/ai/TOOLCHAIN.md
+?? docs/architecture/
+?? docs/design/
+?? docs/engineering/
+?? docs/product/
+?? docs/roadmap/
+?? eslint.config.mjs
+?? orchestrator/implementation_bridge.py
+?? package.json
+?? packages/
+?? pnpm-lock.yaml
+?? pnpm-workspace.yaml
+?? scripts/
+?? tasks/COUPLE-010.md
+?? tasks/COUPLE-011.md
+?? tasks/COUPLE-012.md
+?? tasks/COUPLE-013.md
+?? tasks/COUPLE-014.md
+?? tasks/COUPLE-015.md
+?? tasks/COUPLE-016.md
+?? tasks/COUPLE-017.md
+?? tasks/COUPLE-018.md
+?? tasks/Couple-M1-final.md
+?? tasks/M1.1.md
+?? tiny-probe.mjs
+?? tsconfig.base.json
+?? vitest.probe.config.ts
+?? vitest.workspace.ts
+f831033 docs: approve Couple OS architecture with product constraints
+2b7169d feat: add orchestrator execution policies
+d3ee6f9 feat: add OpenCode planning bridge
+cc51407 feat: add initial orchestrator context runner
+3065421 feat: establish orchestrator task foundation

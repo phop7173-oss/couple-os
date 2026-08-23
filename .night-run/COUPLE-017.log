@@ -1,0 +1,263 @@
+[0m
+> build · big-pickle
+[0m
+[0m→ [0mRead docs/ENGINEERING.md
+[0m→ [0mRead docs/DEPENDENCIES.md
+[0m→ [0mRead docs/TESTING.md
+[0m→ [0mRead docs/DEVELOPMENT-RULES.md
+[0m→ [0mRead docs/NEXT-TASK.md
+[0m→ [0mRead tasks/COUPLE-017.md
+[0m
+[0m# [0mTodos
+[•] Inspect repo structure, COUPLE-016 task, existing date implementation & tests
+[ ] Implement server-side secure couple-scoped date list/details if missing
+[ ] Implement mobile Dates list screen with loading/empty/error states
+[ ] Implement mobile Date details screen + navigation
+[ ] Add/update tests for list, details, empty, invalid access, cross-couple isolation
+[ ] Run focused tests, then ./automation/verify.sh
+[ ] Inspect git diff; ensure only task-related changes; update task status
+[0m
+Task definition exists and is approved. COUPLE-017 depends on COUPLE-016. Let me set up a task list and inspect the repository.
+[0m$ [0mls && ls tasks apps packages 2>/dev/null
+AGENTS.md
+Expo-Go-57.0.9.apk
+apps
+automation
+docs
+eslint.config.mjs
+node_modules
+orchestrator
+package.json
+packages
+pnpm-lock.yaml
+pnpm-workspace.yaml
+reports
+scripts
+tasks
+tiny-probe.mjs
+tsconfig.base.json
+vitest.probe.config.ts
+vitest.workspace.ts
+apps:
+mobile
+server
+
+packages:
+contracts
+db
+shared
+
+tasks:
+COUPLE-000.md
+COUPLE-001.md
+COUPLE-010.md
+COUPLE-011.md
+COUPLE-012.md
+COUPLE-013.md
+COUPLE-014.md
+COUPLE-015.md
+COUPLE-016.md
+COUPLE-017.md
+COUPLE-018.md
+Couple-M1-final.md
+M1.1.md
+[0m
+[0m→ [0mRead tasks/COUPLE-016.md
+[0m
+[0m$ [0mgit log --oneline -15 && git status --short
+f831033 docs: approve Couple OS architecture with product constraints
+2b7169d feat: add orchestrator execution policies
+d3ee6f9 feat: add OpenCode planning bridge
+cc51407 feat: add initial orchestrator context runner
+3065421 feat: establish orchestrator task foundation
+8fb7db9 docs: define AI task contract
+53cc107 docs: define AI development orchestration workflow
+f1606ab docs: define AI development team workflow
+7a1b499 docs: define Couple OS product specification
+e014a8f chore: establish AI engineering contract
+ M .gitignore
+ M AGENTS.md
+?? .env.example
+?? .night-run/
+?? .npmrc
+?? Expo-Go-57.0.9.apk
+?? apps/
+?? automation/
+?? docs/DEPENDENCIES.md
+?? docs/DEVELOPMENT-RULES.md
+?? docs/ENGINEERING.md
+?? docs/NEXT-TASK.md
+?? docs/TESTING.md
+?? docs/ai/TOOLCHAIN.md
+?? docs/architecture/
+?? docs/design/
+?? docs/engineering/
+?? docs/product/
+?? docs/roadmap/
+?? eslint.config.mjs
+?? orchestrator/implementation_bridge.py
+?? package.json
+?? packages/
+?? pnpm-lock.yaml
+?? pnpm-workspace.yaml
+?? scripts/
+?? tasks/COUPLE-010.md
+?? tasks/COUPLE-011.md
+?? tasks/COUPLE-012.md
+?? tasks/COUPLE-013.md
+?? tasks/COUPLE-014.md
+?? tasks/COUPLE-015.md
+?? tasks/COUPLE-016.md
+?? tasks/COUPLE-017.md
+?? tasks/COUPLE-018.md
+?? tasks/Couple-M1-final.md
+?? tasks/M1.1.md
+?? tiny-probe.mjs
+?? tsconfig.base.json
+?? vitest.probe.config.ts
+?? vitest.workspace.ts
+[0m
+[0m• [0mExplore dates implementation[90m Explore Agent[0m
+[0m✓ [0mExplore dates implementation[90m Explore Agent[0m
+The explore agent returned empty. I'll inspect directly.
+[0m
+[0m$ [0mfind apps packages -type d -name node_modules -prune -o -type f \( -name "*.ts" -o -name "*.tsx" -o -name "*.sql" -o -name "*.json" \) -print | grep -v node_modules | sort
+apps/mobile/app/+not-found.tsx
+apps/mobile/app/couple.tsx
+apps/mobile/app.json
+apps/mobile/app/_layout.tsx
+apps/mobile/app/movie-date.tsx
+apps/mobile/app/(tabs)/cinema.tsx
+apps/mobile/app/(tabs)/dates.tsx
+apps/mobile/app/(tabs)/index.tsx
+apps/mobile/app/(tabs)/_layout.tsx
+apps/mobile/app/(tabs)/memories.tsx
+apps/mobile/app/(tabs)/settings.tsx
+apps/mobile/dist/metadata.json
+apps/mobile/.expo/devices.json
+apps/mobile/package.json
+apps/mobile/src/components/CoupleHeader.tsx
+apps/mobile/src/components/EmptyState.tsx
+apps/mobile/src/components/QuickAction.tsx
+apps/mobile/src/components/SectionCard.tsx
+apps/mobile/src/components/ServerStatus.tsx
+apps/mobile/src/components/ShellHeader.tsx
+apps/mobile/src/constants/theme.ts
+apps/mobile/src/lib/api.couple.test.ts
+apps/mobile/src/lib/api.movie-date.test.ts
+apps/mobile/src/lib/api.test.ts
+apps/mobile/src/lib/api.ts
+apps/mobile/src/lib/config.test.ts
+apps/mobile/src/lib/config.ts
+apps/mobile/src/lib/couple.test.tsx
+apps/mobile/src/lib/couple.tsx
+apps/mobile/src/lib/dates.ts
+apps/mobile/src/lib/identity.test.tsx
+apps/mobile/src/lib/identity.tsx
+apps/mobile/src/lib/realtime.ts
+apps/mobile/src/navigation/areas.test.ts
+apps/mobile/src/navigation/areas.ts
+apps/mobile/src/navigation/AuthGate.test.ts
+apps/mobile/src/navigation/authGate.ts
+apps/mobile/src/navigation/AuthGate.tsx
+apps/mobile/src/navigation/navigation-states.test.ts
+apps/mobile/src/navigation/navigationState.ts
+apps/mobile/src/navigation/RouteErrorScreen.tsx
+apps/mobile/src/navigation/RouteLoadingScreen.tsx
+apps/mobile/src/navigation/routes.test.ts
+apps/mobile/src/navigation/routes.ts
+apps/mobile/src/screens/CinemaScreen.tsx
+apps/mobile/src/screens/CoupleScreen.tsx
+apps/mobile/src/screens/DashboardScreen.tsx
+apps/mobile/src/screens/DatesScreen.tsx
+apps/mobile/src/screens/MemoriesScreen.tsx
+apps/mobile/src/screens/MovieDateReadinessScreen.tsx
+apps/mobile/src/screens/SettingsScreen.tsx
+apps/mobile/tsconfig.json
+apps/server/package.json
+apps/server/src/app.ts
+apps/server/src/auth/index.ts
+apps/server/src/auth/jwt.ts
+apps/server/src/auth/mode.ts
+apps/server/src/auth/types.ts
+apps/server/src/config.ts
+apps/server/src/plugins/auth.ts
+apps/server/src/plugins/error.ts
+apps/server/src/realtime/broadcast.ts
+apps/server/src/realtime/index.ts
+apps/server/src/realtime/rooms.ts
+apps/server/src/routes/couples.ts
+apps/server/src/routes/dates.ts
+apps/server/src/routes/health.ts
+apps/server/src/routes/movie-dates.ts
+apps/server/src/server.ts
+apps/server/test/auth.test.ts
+apps/server/test/couples.test.ts
+apps/server/test/error.test.ts
+apps/server/test/health.test.ts
+apps/server/test/helpers/token.ts
+apps/server/test/movie-date-realtime.test.ts
+apps/server/test/movie-dates.test.ts
+apps/server/test/realtime.test.ts
+apps/server/test/rooms.test.ts
+apps/server/tsconfig.json
+packages/contracts/package.json
+packages/contracts/src/events.ts
+packages/contracts/src/http.ts
+packages/contracts/src/index.ts
+packages/contracts/test/contracts.test.ts
+packages/contracts/tsconfig.json
+packages/db/drizzle/0000_uneven_gladiator.sql
+packages/db/drizzle/0001_dapper_cerise.sql
+packages/db/drizzle/0002_wooden_multiple_man.sql
+packages/db/drizzle.config.ts
+packages/db/drizzle/meta/0000_snapshot.json
+packages/db/drizzle/meta/0001_snapshot.json
+packages/db/drizzle/meta/0002_snapshot.json
+packages/db/drizzle/meta/_journal.json
+packages/db/package.json
+packages/db/src/client.ts
+packages/db/src/config.ts
+packages/db/src/couples/index.ts
+packages/db/src/couples/in-memory.ts
+packages/db/src/couples/postgres.ts
+packages/db/src/couples/store.ts
+packages/db/src/dates/index.ts
+packages/db/src/dates/in-memory.ts
+packages/db/src/dates/postgres.ts
+packages/db/src/dates/store.ts
+packages/db/src/index.ts
+packages/db/src/movie-dates/index.ts
+packages/db/src/movie-dates/in-memory.ts
+packages/db/src/movie-dates/postgres.ts
+packages/db/src/movie-dates/store.ts
+packages/db/src/schema.ts
+packages/db/test/config.test.ts
+packages/db/test/couple-store.test.ts
+packages/db/test/movie-date-store.test.ts
+packages/db/test/postgres-couple-store.test.ts
+packages/db/test/postgres-movie-date-store.test.ts
+packages/db/tsconfig.json
+packages/shared/package.json
+packages/shared/src/couple.ts
+packages/shared/src/date.ts
+packages/shared/src/health.ts
+packages/shared/src/ids.ts
+packages/shared/src/index.ts
+packages/shared/src/movie-date.ts
+packages/shared/src/time.ts
+packages/shared/src/version.ts
+packages/shared/test/couple.test.ts
+packages/shared/test/health.test.ts
+packages/shared/test/movie-date.test.ts
+packages/shared/tsconfig.json
+[0m
+[0m→ [0mRead apps/mobile/src/screens/DatesScreen.tsx
+[0m→ [0mRead apps/mobile/src/lib/dates.ts
+[0m→ [0mRead apps/server/src/routes/dates.ts
+[0m→ [0mRead packages/contracts/src/http.ts
+[0m→ [0mRead packages/db/src/dates/store.ts
+[0m→ [0mRead packages/db/src/dates/postgres.ts
+[0m→ [0mRead packages/shared/src/date.ts
+[0m→ [0mRead apps/mobile/src/lib/api.ts
+[0m✱ [0mGrep "date|Date"[90m in apps/server/test · 100 matches[0m

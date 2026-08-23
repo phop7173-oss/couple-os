@@ -1,0 +1,186 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { AddressInfo } from "node:net";
+import type { FastifyInstance } from "fastify";
+import { io as createClient, type Socket } from "socket.io-client";
+import type {
+  ClientToServerEvents,
+  ReadinessUpdatedPayload,
+  RoomJoinResult,
+  ServerToClientEvents,
+} from "@couple-os/contracts";
+import { createCoupleStore, createDatabaseClient, createDateStore, createMovieDateStore } from "@couple-os/db";
+import type { MovieDateView } from "@couple-os/shared";
+import { buildApp } from "../src/app";
+import { loadConfig } from "../src/config";
+
+const silentConfig = loadConfig({ LOG_LEVEL: "silent", DEV_AUTH_ENABLED: "true" });
+const DEV_USER_A = "user-alpha-01";
+const DEV_USER_B = "user-bravo-01";
+const DEV_USER_OTHER = "user-other-01";
+
+type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+
+describe("Movie Date readiness realtime", () => {
+  let app: FastifyInstance;
+  let port: number;
+  let socketA: ClientSocket;
+  let socketB: ClientSocket;
+  let socketOther: ClientSocket;
+
+  beforeAll(async () => {
+    app = await buildApp({
+      config: silentConfig,
+      database: createDatabaseClient(undefined),
+      movieDates: createMovieDateStore(createDatabaseClient(undefined)),
+      couples: createCoupleStore(createDatabaseClient(undefined)),
+      dates: createDateStore(createDatabaseClient(undefined)),
+    });
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    port = (app.server.address() as AddressInfo).port;
+
+    socketA = await connect(port, DEV_USER_A);
+    socketB = await connect(port, DEV_USER_B);
+    socketOther = await connect(port, DEV_USER_OTHER);
+  });
+
+  afterAll(async () => {
+    socketA.disconnect();
+    socketB.disconnect();
+    socketOther.disconnect();
+    await app.close();
+  });
+
+  async function createDate(): Promise<string> {
+    const response = await app.inject({
+      method: "POST",
+      url: "/movie-dates",
+      headers: { "x-couple-os-dev-user": DEV_USER_A },
+      payload: { name: "Movie Night", partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+    });
+    expect(response.statusCode).toBe(201);
+    return (response.json() as MovieDateView).id;
+  }
+
+  it("admits both partners to the date room and rejects a non-member", async () => {
+    const id = await createDate();
+
+    expect(await joinRoom(socketA, id)).toEqual({ status: "joined", roomKey: id });
+    expect(await joinRoom(socketB, id)).toEqual({ status: "joined", roomKey: id });
+    expect(await joinRoom(socketOther, id)).toEqual({ status: "rejected", roomKey: id });
+  });
+
+  it("broadcasts readiness updates to both partners in real time", async () => {
+    const id = await createDate();
+    await joinRoom(socketA, id);
+    await joinRoom(socketB, id);
+
+    const updatePromiseA = onceEvent<"readiness:updated">(socketA, "readiness:updated");
+    const updatePromiseB = onceEvent<"readiness:updated">(socketB, "readiness:updated");
+
+    await app.inject({
+      method: "PATCH",
+      url: `/movie-dates/${id}/readiness`,
+      headers: { "x-couple-os-dev-user": DEV_USER_A },
+      payload: { ready: true },
+    });
+
+    const [forA, forB] = await Promise.all([updatePromiseA, updatePromiseB]);
+    expect(forA.movieDateId).toBe(id);
+    expect(forA.state.partnerA.ready).toBe(true);
+    expect(forA.state.canStart).toBe(false);
+    expect(forB.state).toEqual(forA.state);
+  });
+
+  it("broadcasts date:started to both partners once both are ready", async () => {
+    const id = await createDate();
+    await joinRoom(socketA, id);
+    await joinRoom(socketB, id);
+
+    await app.inject({
+      method: "PATCH",
+      url: `/movie-dates/${id}/readiness`,
+      headers: { "x-couple-os-dev-user": DEV_USER_A },
+      payload: { ready: true },
+    });
+    await app.inject({
+      method: "PATCH",
+      url: `/movie-dates/${id}/readiness`,
+      headers: { "x-couple-os-dev-user": DEV_USER_B },
+      payload: { ready: true },
+    });
+
+    const startPromiseA = onceEvent<"date:started">(socketA, "date:started");
+    const startPromiseB = onceEvent<"date:started">(socketB, "date:started");
+
+    await app.inject({
+      method: "POST",
+      url: `/movie-dates/${id}/start`,
+      headers: { "x-couple-os-dev-user": DEV_USER_A },
+    });
+
+    const [forA, forB] = await Promise.all([startPromiseA, startPromiseB]);
+    expect(forA.state.status).toBe("STARTED");
+    expect(forB.state.status).toBe("STARTED");
+  });
+
+  it("does not broadcast to a non-member who failed to join the room", async () => {
+    const id = await createDate();
+    await joinRoom(socketA, id);
+    await joinRoom(socketB, id);
+    expect(await joinRoom(socketOther, id)).toEqual({ status: "rejected", roomKey: id });
+
+    let received = false;
+    socketOther.on("readiness:updated", (_payload: ReadinessUpdatedPayload) => {
+      received = true;
+    });
+
+    await app.inject({
+      method: "PATCH",
+      url: `/movie-dates/${id}/readiness`,
+      headers: { "x-couple-os-dev-user": DEV_USER_A },
+      payload: { ready: true },
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(received).toBe(false);
+  });
+});
+
+function connect(port: number, devUser: string): Promise<ClientSocket> {
+  const socket = createClient(`http://127.0.0.1:${port}`, {
+    transports: ["websocket"],
+    auth: { devUser },
+  });
+  return new Promise((resolve, reject) => {
+    socket.once("connect", () => resolve(socket));
+    socket.once("connect_error", reject);
+  });
+}
+
+function joinRoom(socket: ClientSocket, roomKey: string): Promise<RoomJoinResult> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("room:join ack timed out")), 3000);
+    socket.emit("room:join", { roomKey }, (result) => {
+      clearTimeout(timer);
+      resolve(result);
+    });
+  });
+}
+
+function onceEvent<Event extends keyof ServerToClientEvents>(
+  socket: ClientSocket,
+  event: Event,
+): Promise<Parameters<ServerToClientEvents[Event]>[0]> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${event} timed out`)), 3000);
+    // The Socket emitter's generic listener typing fights the indexed generic
+    // Event key; this cast narrows `once` to the event strings we actually use.
+    const untyped = socket as unknown as {
+      once: (ev: string, cb: (payload: unknown) => void) => void;
+    };
+    untyped.once(event, (payload) => {
+      clearTimeout(timer);
+      resolve(payload as Parameters<ServerToClientEvents[Event]>[0]);
+    });
+  });
+}

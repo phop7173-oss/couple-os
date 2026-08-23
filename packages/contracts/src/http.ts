@@ -1,0 +1,132 @@
+import type { ZodType } from "zod";
+import { z } from "zod";
+import {
+  coupleViewSchema,
+  dateListSchema,
+  dateViewSchema,
+  healthResponseSchema,
+  idSchema,
+  isoTimestampSchema,
+  movieDateViewSchema,
+} from "@couple-os/shared";
+
+export interface HttpRouteDef {
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  path: string;
+  response: ZodType;
+  body?: ZodType;
+}
+
+export const createMovieDateBodySchema = z.object({
+  name: z.string().min(1).max(120),
+  partnerAId: idSchema,
+  partnerBId: idSchema,
+});
+
+export type CreateMovieDateBody = z.infer<typeof createMovieDateBodySchema>;
+
+export const setMovieDateReadinessBodySchema = z.object({
+  ready: z.boolean(),
+});
+
+export type SetMovieDateReadinessBody = z.infer<typeof setMovieDateReadinessBodySchema>;
+
+/**
+ * Establishes the minimum couple identity: two distinct partners. The caller
+ * must be one of the two partners; the server never accepts a client-supplied
+ * couple id as proof of membership.
+ */
+export const createCoupleBodySchema = z
+  .object({
+    partnerAId: idSchema,
+    partnerBId: idSchema,
+  })
+  .refine((body) => body.partnerAId !== body.partnerBId, {
+    message: "A couple requires two different partners",
+  });
+
+export type CreateCoupleBody = z.infer<typeof createCoupleBodySchema>;
+
+/**
+ * Creates a shared date for the authenticated user's couple. The couple is
+ * never part of the body: the server resolves it from membership, so a
+ * client can never create a date for a couple it does not belong to.
+ */
+export const createDateBodySchema = z.object({
+  title: z.string().min(1).max(120),
+  scheduledFor: isoTimestampSchema,
+  notes: z.string().max(1000).optional(),
+});
+
+export type CreateDateBody = z.infer<typeof createDateBodySchema>;
+
+/**
+ * The structured API error body produced by the server's error handling
+ * plugin for all 4xx/5xx responses.
+ */
+export const apiErrorSchema = z.object({
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+  }),
+});
+
+/**
+ * Single source of truth for HTTP routes shared by the server (route
+ * registration + response serialization) and the mobile API client
+ * (URL construction + response parsing). Client and server import the
+ * same object, so routes cannot silently drift.
+ */
+export const httpRoutes = {
+  health: {
+    method: "GET",
+    path: "/health",
+    response: healthResponseSchema,
+  },
+  createMovieDate: {
+    method: "POST",
+    path: "/movie-dates",
+    body: createMovieDateBodySchema,
+    response: movieDateViewSchema,
+  },
+  getMovieDate: {
+    method: "GET",
+    path: "/movie-dates/:id",
+    response: movieDateViewSchema,
+  },
+  setMovieDateReadiness: {
+    method: "PATCH",
+    path: "/movie-dates/:id/readiness",
+    body: setMovieDateReadinessBodySchema,
+    response: movieDateViewSchema,
+  },
+  startMovieDate: {
+    method: "POST",
+    path: "/movie-dates/:id/start",
+    response: movieDateViewSchema,
+  },
+  createCouple: {
+    method: "POST",
+    path: "/couples",
+    body: createCoupleBodySchema,
+    response: coupleViewSchema,
+  },
+  getMyCouple: {
+    method: "GET",
+    path: "/couple",
+    response: coupleViewSchema,
+  },
+  createDate: {
+    method: "POST",
+    path: "/dates",
+    body: createDateBodySchema,
+    response: dateViewSchema,
+  },
+  listDates: {
+    method: "GET",
+    path: "/dates",
+    response: dateListSchema,
+  },
+} as const satisfies Record<string, HttpRouteDef>;
+
+export type HttpRouteName = keyof typeof httpRoutes;

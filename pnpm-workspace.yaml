@@ -1,0 +1,11 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+allowBuilds:
+  esbuild: true
+  embedded-postgres: true
+  "@embedded-postgres/linux-x64": true
+
+minimumReleaseAgeExclude:
+  - fastify@5.12.1

@@ -1,0 +1,30 @@
+{
+  "name": "@couple-os/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts --env-file-if-exists=.env",
+    "start": "tsx src/server.ts --env-file-if-exists=.env",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@couple-os/contracts": "workspace:*",
+    "@couple-os/db": "workspace:*",
+    "@couple-os/shared": "workspace:*",
+    "@fastify/cors": "^11.3.0",
+    "fastify": "^5.12.1",
+    "fastify-type-provider-zod": "^7.0.0",
+    "jose": "^6.2.9",
+    "socket.io": "^4.8.3",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.3",
+    "tsx": "^4.23.12",
+    "typescript": "6.0.3",
+    "vitest": "^4.1.11"
+  }
+}

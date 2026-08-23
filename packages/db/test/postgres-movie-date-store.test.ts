@@ -1,0 +1,110 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { Pool } from "pg";
+import { PostgresMovieDateStore } from "../src/movie-dates/postgres";
+import {
+  CannotStartMovieDateError,
+  MovieDateNotFoundError,
+  NotAMemberError,
+} from "../src/movie-dates/store";
+
+/**
+ * Live PostgreSQL store test. Exercised during local verification and CI
+ * whenever TEST_DATABASE_URL points at a disposable database (e.g.
+ * `couple_os_test`). Skipped when no database is available so the suite
+ * still passes on machines without PostgreSQL.
+ */
+const databaseUrl = process.env.TEST_DATABASE_URL;
+const hasDatabase = databaseUrl !== undefined && databaseUrl !== "";
+
+describe.skipIf(!hasDatabase)("PostgresMovieDateStore (live PostgreSQL)", () => {
+  let pool: Pool;
+  let store: PostgresMovieDateStore;
+
+  beforeAll(async () => {
+    pool = new Pool({ connectionString: databaseUrl });
+    const db = drizzle(pool);
+    await migrate(db, {
+      migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)),
+    });
+    await pool.query("DELETE FROM movie_dates");
+    store = new PostgresMovieDateStore(pool);
+  });
+
+  afterAll(async () => {
+    await pool.query("DELETE FROM movie_dates");
+    await pool.end();
+  });
+
+  it("creates a PENDING date that survives a new store instance (durable persistence)", async () => {
+    const created = await store.create({
+      id: "postgres-date-001",
+      name: "Movie Night",
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+    expect(created.status).toBe("PENDING");
+
+    const freshStore = new PostgresMovieDateStore(pool);
+    const fetched = await freshStore.getById("postgres-date-001");
+    expect(fetched?.status).toBe("PENDING");
+    expect(fetched?.partnerAId).toBe("user-alpha-01");
+  });
+
+  it("persists readiness across store instances and gates start", async () => {
+    await store.create({
+      id: "postgres-date-002",
+      name: "Movie Night",
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+
+    await store.setReadiness({ id: "postgres-date-002", userId: "user-alpha-01", ready: true });
+    await store.setReadiness({ id: "postgres-date-002", userId: "user-bravo-01", ready: true });
+
+    const freshStore = new PostgresMovieDateStore(pool);
+    const ready = await freshStore.getById("postgres-date-002");
+    expect(ready?.aReady).toBe(true);
+    expect(ready?.bReady).toBe(true);
+
+    const started = await freshStore.start({ id: "postgres-date-002", userId: "user-alpha-01" });
+    expect(started.status).toBe("STARTED");
+  });
+
+  it("enforces membership for readiness and start", async () => {
+    await store.create({
+      id: "postgres-date-003",
+      name: "Movie Night",
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+
+    await expect(
+      store.setReadiness({ id: "postgres-date-003", userId: "user-other-01", ready: true }),
+    ).rejects.toBeInstanceOf(NotAMemberError);
+    await expect(
+      store.start({ id: "postgres-date-003", userId: "user-other-01" }),
+    ).rejects.toBeInstanceOf(NotAMemberError);
+    expect(await store.isMember({ id: "postgres-date-003", userId: "user-other-01" })).toBe(false);
+  });
+
+  it("rejects start before both partners are ready and returns null for missing dates", async () => {
+    await store.create({
+      id: "postgres-date-004",
+      name: "Movie Night",
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+    await store.setReadiness({ id: "postgres-date-004", userId: "user-alpha-01", ready: true });
+
+    await expect(
+      store.start({ id: "postgres-date-004", userId: "user-alpha-01" }),
+    ).rejects.toBeInstanceOf(CannotStartMovieDateError);
+    await expect(store.getById("no-such-date-0001")).resolves.toBeNull();
+    await expect(
+      store.setReadiness({ id: "no-such-date-0001", userId: "user-alpha-01", ready: true }),
+    ).rejects.toBeInstanceOf(MovieDateNotFoundError);
+  });
+});

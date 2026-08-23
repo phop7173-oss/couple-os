@@ -1,0 +1,204 @@
+import {
+  coupleViewSchema,
+  dateListSchema,
+  dateViewSchema,
+  healthResponseSchema,
+  movieDateViewSchema,
+  type CoupleView,
+  type DateList,
+  type DateView,
+  type MovieDateView,
+} from "@couple-os/shared";
+import {
+  httpRoutes,
+  type CreateCoupleBody,
+  type CreateDateBody,
+  type CreateMovieDateBody,
+} from "@couple-os/contracts";
+import { apiUrl, devAuthEnabled } from "./config";
+
+/**
+ * Typed API client for the Couple OS backend. URLs and response schemas
+ * come from the shared @couple-os/contracts route table, so the mobile
+ * client cannot silently drift from the server routes.
+ *
+ * The development identity header is only sent when dev auth is enabled
+ * (`EXPO_PUBLIC_DEV_AUTH_ENABLED`); the server in turn only honors it when
+ * `DEV_AUTH_ENABLED=true` and no managed-auth provider is configured.
+ */
+const DEV_USER_HEADER = "x-couple-os-dev-user";
+
+export async function fetchHealth(): Promise<import("@couple-os/shared").HealthResponse> {
+  const route = httpRoutes.health;
+  const response = await fetch(`${apiUrl}${route.path}`);
+  if (!response.ok) {
+    throw new Error(`Backend responded with HTTP ${response.status}`);
+  }
+  const payload: unknown = await response.json();
+  return healthResponseSchema.parse(payload);
+}
+
+export function movieDatePath(id: string): string {
+  return httpRoutes.getMovieDate.path.replace(":id", encodeURIComponent(id));
+}
+
+async function movieDateRequest<T>(
+  path: string,
+  init: RequestInit,
+  devUser: string,
+): Promise<T> {
+  const headers: Record<string, string> = {
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  if (devAuthEnabled) {
+    headers[DEV_USER_HEADER] = devUser;
+  }
+  const response = await fetch(`${apiUrl}${path}`, {
+    ...init,
+    headers,
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response));
+  }
+  const payload: unknown = await response.json();
+  return movieDateViewSchema.parse(payload) as T;
+}
+
+async function errorMessage(response: Response): Promise<string> {
+  try {
+    const body = (await response.json()) as { error?: { message?: string } };
+    if (typeof body.error?.message === "string") {
+      return body.error.message;
+    }
+  } catch {
+    // non-JSON error body; fall through to the status message
+  }
+  return `Backend responded with HTTP ${response.status}`;
+}
+
+export async function createMovieDate(
+  body: CreateMovieDateBody,
+  devUser: string,
+): Promise<MovieDateView> {
+  return movieDateRequest<MovieDateView>(
+    httpRoutes.createMovieDate.path,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    devUser,
+  );
+}
+
+export async function fetchMovieDate(id: string, devUser: string): Promise<MovieDateView> {
+  return movieDateRequest<MovieDateView>(movieDatePath(id), { method: "GET" }, devUser);
+}
+
+export async function setMovieDateReadiness(
+  id: string,
+  devUser: string,
+  ready: boolean,
+): Promise<MovieDateView> {
+  return movieDateRequest<MovieDateView>(
+    `${movieDatePath(id)}/readiness`,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ready }),
+    },
+    devUser,
+  );
+}
+
+export async function startMovieDate(id: string, devUser: string): Promise<MovieDateView> {
+  return movieDateRequest<MovieDateView>(
+    `${movieDatePath(id)}/start`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    },
+    devUser,
+  );
+}
+
+/**
+ * Resolves the authenticated user's couple from their membership. Returns
+ * `null` when the user is not part of a couple yet (the server's honest 404
+ * "NO_COUPLE" state), and throws for every other failure. The couple is
+ * always resolved from the user's membership — never from a couple id.
+ */
+export async function fetchMyCouple(devUser: string): Promise<CoupleView | null> {
+  const headers: Record<string, string> = {};
+  if (devAuthEnabled) {
+    headers[DEV_USER_HEADER] = devUser;
+  }
+  const response = await fetch(`${apiUrl}${httpRoutes.getMyCouple.path}`, { method: "GET", headers });
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(await errorMessage(response));
+  }
+  const payload: unknown = await response.json();
+  return coupleViewSchema.parse(payload);
+}
+
+/** Establishes the minimum couple identity for the authenticated user. */
+export async function createCouple(body: CreateCoupleBody, devUser: string): Promise<CoupleView> {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (devAuthEnabled) {
+    headers[DEV_USER_HEADER] = devUser;
+  }
+  const response = await fetch(`${apiUrl}${httpRoutes.createCouple.path}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response));
+  }
+  const payload: unknown = await response.json();
+  return coupleViewSchema.parse(payload);
+}
+
+async function dateRequest(path: string, init: RequestInit, devUser: string): Promise<Response> {
+  const headers: Record<string, string> = {
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  if (devAuthEnabled) {
+    headers[DEV_USER_HEADER] = devUser;
+  }
+  const response = await fetch(`${apiUrl}${path}`, { ...init, headers });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response));
+  }
+  return response;
+}
+
+/**
+ * Creates a shared date for the authenticated user's couple. The server
+ * resolves the owning couple from membership; the client never sends a
+ * couple id.
+ */
+export async function createDate(body: CreateDateBody, devUser: string): Promise<DateView> {
+  const response = await dateRequest(
+    httpRoutes.createDate.path,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    devUser,
+  );
+  const payload: unknown = await response.json();
+  return dateViewSchema.parse(payload);
+}
+
+/** Lists the authenticated user's couple dates from the server. */
+export async function fetchMyDates(devUser: string): Promise<DateList> {
+  const response = await dateRequest(httpRoutes.listDates.path, { method: "GET" }, devUser);
+  const payload: unknown = await response.json();
+  return dateListSchema.parse(payload);
+}

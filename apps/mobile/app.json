@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Couple OS",
+    "slug": "couple-os",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "coupleos",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#0D0B14"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.coupleos.app"
+    },
+    "android": {
+      "package": "com.coupleos.app"
+    },
+    "plugins": ["expo-router"]
+  }
+}

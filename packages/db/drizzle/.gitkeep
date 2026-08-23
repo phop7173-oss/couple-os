@@ -1,0 +1,3 @@
+This directory holds Drizzle-generated SQL migrations. COUPLE-010
+creates no product tables, so there are no migrations yet. Run
+`pnpm db:generate` after adding schema in packages/db/src/schema.ts.

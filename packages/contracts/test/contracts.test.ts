@@ -1,0 +1,161 @@
+import { describe, expect, it } from "vitest";
+import { coupleViewSchema, healthResponseSchema, movieDateViewSchema } from "@couple-os/shared";
+import {
+  httpRoutes,
+  createCoupleBodySchema,
+  createMovieDateBodySchema,
+  setMovieDateReadinessBodySchema,
+} from "../src/http";
+import {
+  dateStartedPayloadSchema,
+  pingPayloadSchema,
+  pongPayloadSchema,
+  readinessUpdatedPayloadSchema,
+  roomJoinPayloadSchema,
+  roomJoinResultSchema,
+  type ClientToServerEvents,
+  type ServerToClientEvents,
+} from "../src/events";
+
+// Type-level assertions: any of these keys not present on the declared
+// event map interfaces would fail to compile, making client/server
+// event drift a compile-time error rather than a silent runtime bug.
+const clientToServerKeys: (keyof ClientToServerEvents)[] = ["ping", "room:join"];
+const serverToClientKeys: (keyof ServerToClientEvents)[] = [
+  "pong",
+  "readiness:updated",
+  "date:started",
+];
+
+describe("http route table", () => {
+  it("declares the health route", () => {
+    expect(httpRoutes.health.method).toBe("GET");
+    expect(httpRoutes.health.path).toBe("/health");
+  });
+
+  it("parses a real health payload through the route response schema", () => {
+    const payload = {
+      app: "couple-os",
+      version: "0.1.0",
+      uptimeSeconds: 3,
+      timestamp: new Date().toISOString(),
+      database: "ok" as const,
+    };
+    expect(httpRoutes.health.response.safeParse(payload).success).toBe(true);
+  });
+
+  it("rejects an invalid health payload", () => {
+    expect(httpRoutes.health.response.safeParse({ nonsense: true }).success).toBe(false);
+  });
+
+  it("health route response schema matches the shared schema", () => {
+    expect(httpRoutes.health.response).toBe(healthResponseSchema);
+  });
+
+  it("declares the Movie Date readiness routes", () => {
+    expect(httpRoutes.createMovieDate.path).toBe("/movie-dates");
+    expect(httpRoutes.createMovieDate.method).toBe("POST");
+    expect(httpRoutes.getMovieDate.path).toBe("/movie-dates/:id");
+    expect(httpRoutes.setMovieDateReadiness.path).toBe("/movie-dates/:id/readiness");
+    expect(httpRoutes.setMovieDateReadiness.method).toBe("PATCH");
+    expect(httpRoutes.startMovieDate.path).toBe("/movie-dates/:id/start");
+  });
+
+  it("movie date route responses use the shared view schema", () => {
+    for (const route of [
+      httpRoutes.createMovieDate,
+      httpRoutes.getMovieDate,
+      httpRoutes.setMovieDateReadiness,
+      httpRoutes.startMovieDate,
+    ]) {
+      expect(route.response).toBe(movieDateViewSchema);
+    }
+  });
+
+  it("validates the create Movie Date body", () => {
+    expect(
+      createMovieDateBodySchema.safeParse({
+        name: "Movie Night",
+        partnerAId: "user-alpha-01",
+        partnerBId: "user-bravo-01",
+      }).success,
+    ).toBe(true);
+    expect(createMovieDateBodySchema.safeParse({ name: "Movie Night" }).success).toBe(false);
+  });
+
+  it("validates the readiness body", () => {
+    expect(setMovieDateReadinessBodySchema.safeParse({ ready: true }).success).toBe(true);
+    expect(setMovieDateReadinessBodySchema.safeParse({ ready: "yes" }).success).toBe(false);
+    expect(setMovieDateReadinessBodySchema.safeParse({}).success).toBe(false);
+  });
+
+  it("declares the couple routes", () => {
+    expect(httpRoutes.createCouple.path).toBe("/couples");
+    expect(httpRoutes.createCouple.method).toBe("POST");
+    expect(httpRoutes.getMyCouple.path).toBe("/couple");
+    expect(httpRoutes.getMyCouple.method).toBe("GET");
+  });
+
+  it("couple route responses use the shared couple view schema", () => {
+    expect(httpRoutes.createCouple.response).toBe(coupleViewSchema);
+    expect(httpRoutes.getMyCouple.response).toBe(coupleViewSchema);
+  });
+
+  it("validates the create couple body", () => {
+    expect(
+      createCoupleBodySchema.safeParse({ partnerAId: "user-alpha-01", partnerBId: "user-bravo-01" }).success,
+    ).toBe(true);
+    expect(createCoupleBodySchema.safeParse({ partnerAId: "user-alpha-01" }).success).toBe(false);
+  });
+
+  it("rejects a couple where both partners are the same user", () => {
+    expect(
+      createCoupleBodySchema.safeParse({ partnerAId: "user-alpha-01", partnerBId: "user-alpha-01" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("socket.io event contracts", () => {
+  it("exposes the foundation and readiness events", () => {
+    const allKeys = [...clientToServerKeys, ...serverToClientKeys];
+    expect(allKeys).toEqual(
+      expect.arrayContaining(["ping", "pong", "room:join", "readiness:updated", "date:started"]),
+    );
+  });
+
+  it("validates ping payloads", () => {
+    expect(pingPayloadSchema.safeParse({ clientTime: new Date().toISOString() }).success).toBe(true);
+    expect(pingPayloadSchema.safeParse({ clientTime: "not-a-date" }).success).toBe(false);
+  });
+
+  it("validates pong payloads", () => {
+    expect(pongPayloadSchema.safeParse({ serverTime: new Date().toISOString() }).success).toBe(true);
+    expect(pongPayloadSchema.safeParse({ serverTime: 12345 }).success).toBe(false);
+  });
+
+  it("validates room join payloads", () => {
+    expect(roomJoinPayloadSchema.safeParse({ roomKey: "movie-date-123" }).success).toBe(true);
+    expect(roomJoinPayloadSchema.safeParse({ roomKey: "" }).success).toBe(false);
+  });
+
+  it("validates room join results", () => {
+    expect(roomJoinResultSchema.safeParse({ status: "joined", roomKey: "movie-date-123" }).success).toBe(true);
+    expect(roomJoinResultSchema.safeParse({ status: "rejected", roomKey: "movie-date-123" }).success).toBe(true);
+    expect(roomJoinResultSchema.safeParse({ status: "maybe", roomKey: "movie-date-123" }).success).toBe(false);
+  });
+
+  it("validates readiness:updated payloads", () => {
+    const view = {
+      id: "movie-date-0001",
+      name: "Movie Night",
+      partnerA: { id: "user-alpha-01", ready: true },
+      partnerB: { id: "user-bravo-01", ready: false },
+      status: "PENDING",
+      canStart: false,
+      createdAt: "2026-08-20T00:00:00.000Z",
+      updatedAt: "2026-08-20T00:00:00.000Z",
+    };
+    expect(readinessUpdatedPayloadSchema.safeParse({ movieDateId: view.id, state: view }).success).toBe(true);
+    expect(dateStartedPayloadSchema.safeParse({ movieDateId: view.id, state: { ...view, status: "STARTED" } }).success).toBe(true);
+  });
+});
