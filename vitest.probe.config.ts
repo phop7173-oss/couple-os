@@ -1,4 +1,17 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+
+/**
+ * Node test probes for the whole workspace.
+ *
+ * The mobile app ships Flow sources (react-native, and packages that
+ * re-export them such as react-native-safe-area-context and
+ * expo-constants), which a node test runner cannot parse. Under test only,
+ * those exact module specifiers resolve to node-safe passthrough stand-ins in
+ * apps/mobile/src/testing — the Metro app bundle is untouched. Anchored
+ * regexes keep subpath imports failing loudly instead of silently stubbed.
+ */
+const mobileTestStubs = fileURLToPath(new URL("./apps/mobile/src/testing/", import.meta.url));
 
 export default defineConfig({
   test: {
@@ -16,6 +29,17 @@ export default defineConfig({
       ".checkpoints/**",
       "**/node_modules/**",
       "**/dist/**",
+    ],
+  },
+
+  resolve: {
+    alias: [
+      { find: /^react-native$/, replacement: `${mobileTestStubs}react-native.tsx` },
+      {
+        find: /^react-native-safe-area-context$/,
+        replacement: `${mobileTestStubs}react-native-safe-area-context.tsx`,
+      },
+      { find: /^expo-constants$/, replacement: `${mobileTestStubs}expo-constants.ts` },
     ],
   },
 });

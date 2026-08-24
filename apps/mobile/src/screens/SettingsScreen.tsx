@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ServerStatus } from "../components/ServerStatus";
 import { SectionCard } from "../components/SectionCard";
@@ -8,11 +8,12 @@ import { colors, radius, spacing } from "../constants/theme";
 
 /**
  * The Settings area entry point. Only genuinely available settings are shown:
- * the current development identity and backend status. Account, privacy, and
- * security settings arrive in future updates and are shown honestly as such.
+ * the current development identity with a working sign-out, and backend
+ * status. Account, privacy, and security settings arrive in future updates
+ * and are shown honestly as such.
  */
 export function SettingsScreen(): React.JSX.Element {
-  const { userId } = useIdentity();
+  const { userId, signOut } = useIdentity();
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -28,6 +29,15 @@ export function SettingsScreen(): React.JSX.Element {
               Development identity only. A managed sign-in arrives with the production
               authentication provider.
             </Text>
+            {userId !== null && (
+              <Pressable
+                id="sign-out"
+                style={({ pressed }) => [styles.signOutButton, pressed && styles.signOutPressed]}
+                onPress={signOut}
+              >
+                <Text style={styles.signOutLabel}>Sign out</Text>
+              </Pressable>
+            )}
           </View>
         </SectionCard>
 
@@ -85,5 +95,22 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 14,
     lineHeight: 21,
+  },
+  signOutButton: {
+    alignSelf: "flex-start",
+    borderColor: colors.danger,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    marginTop: spacing.md,
+  },
+  signOutPressed: {
+    backgroundColor: colors.surface,
+  },
+  signOutLabel: {
+    color: colors.danger,
+    fontSize: 14,
+    fontWeight: "700",
   },
 });

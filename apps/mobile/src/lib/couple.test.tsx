@@ -9,6 +9,7 @@ const validView: CoupleView = {
   id: "couple-0001",
   partnerA: { id: "user-alpha-01" },
   partnerB: { id: "user-bravo-01" },
+  status: "ACTIVE",
   createdAt: "2026-08-20T00:00:00.000Z",
   updatedAt: "2026-08-20T00:00:00.000Z",
 };

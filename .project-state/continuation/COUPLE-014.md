@@ -1,7 +1,7 @@
 # COUPLE OS — CONTINUATION SESSION
 
 Generated:
-2026-08-23T12:16:37
+2026-08-23T12:45:14
 
 You are joining an existing software project.
 
@@ -2288,16 +2288,16 @@ The Orchestrator uses this contract to move work between agents reliably.
 
 # Couple OS — Current State
 
-Generated: 2026-08-23T12:16:37
+Generated: 2026-08-23T12:45:14
 
 ## Repository
 
 Branch: feature/couple-011-auth-postgres
-HEAD: c42c512
+HEAD: adf0a51
 
 ## Current Task
 
-COUPLE-000
+COUPLE-010
 
 ## Task Matrix
 
@@ -2305,13 +2305,13 @@ COUPLE-000
 |---|---|---|---|
 | COUPLE-000 | PLANNED | - | plan=Y, source=N, tests=N, save=N, completion=N, git=N |
 | COUPLE-001 | PLANNED | - | plan=Y, source=N, tests=N, save=N, completion=N, git=N |
-| COUPLE-010 | PLANNED | - | plan=Y, source=Y, tests=N, save=N, completion=N, git=N |
+| COUPLE-010 | IMPLEMENTED_NEEDS_VERIFICATION | - | plan=Y, source=Y, tests=Y, save=N, completion=N, git=N |
 | COUPLE-011 | PLANNED | - | plan=Y, source=N, tests=N, save=N, completion=N, git=N |
-| COUPLE-012 | NOT_STARTED | - COUPLE-011 | plan=N, source=Y, tests=N, save=N, completion=N, git=N |
+| COUPLE-012 | IMPLEMENTED_NEEDS_VERIFICATION | - COUPLE-011 | plan=N, source=Y, tests=Y, save=N, completion=N, git=N |
 | COUPLE-013 | READY_FOR_IMPLEMENTATION | COUPLE-012 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
-| COUPLE-014 | READY_FOR_IMPLEMENTATION | COUPLE-013 | plan=N, source=Y, tests=N, save=Y, completion=N, git=N |
-| COUPLE-015 | READY_FOR_IMPLEMENTATION | COUPLE-014 | plan=N, source=Y, tests=N, save=N, completion=N, git=N |
-| COUPLE-016 | READY_FOR_IMPLEMENTATION | COUPLE-015 | plan=N, source=Y, tests=N, save=N, completion=N, git=N |
+| COUPLE-014 | COMPLETED | COUPLE-013 | plan=N, source=Y, tests=Y, save=Y, completion=Y, git=N |
+| COUPLE-015 | IMPLEMENTED_NEEDS_VERIFICATION | COUPLE-014 | plan=N, source=Y, tests=Y, save=N, completion=N, git=N |
+| COUPLE-016 | IMPLEMENTED_NEEDS_VERIFICATION | COUPLE-015 | plan=N, source=Y, tests=Y, save=N, completion=N, git=N |
 | COUPLE-017 | READY_FOR_IMPLEMENTATION | COUPLE-016 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
 | COUPLE-018 | READY_FOR_IMPLEMENTATION | COUPLE-017 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
 
@@ -2348,7 +2348,6 @@ READY_FOR_IMPLEMENTATION means the task is approved but implementation evidence 
 M .project-state/CURRENT.md
  M .project-state/continuation/COUPLE-014.md
  M tasks/COUPLE-014.md
-?? orchestrator/.runner.py.swp
 ```
 
 
@@ -2765,7 +2764,9 @@ pnpm test:postgres  → PASS (27 files / 183 tests against embedded PostgreSQL 1
 pnpm build          → PASS
 ```
 
-Re-verification performed on 2026-08-23 (continuation session, HEAD c42c512):
+Re-verification performed on 2026-08-23 (continuation sessions; note: the
+originally cited HEAD c42c512 is not present in git history — evidence was
+re-established at actual HEAD adf0a51, see save-point Session Note 3):
 
 ```text
 pnpm typecheck      → PASS
@@ -2777,7 +2778,7 @@ pnpm test:postgres  → PASS (27 files / 183 tests vs embedded PostgreSQL 18.4,
 ```
 
 Lifecycle artifacts recorded: reports/COUPLE-014-save-point.md,
-reports/COUPLE-014-completion.md.
+reports/COUPLE-014-COMPLETION.md.
 
 ### Implemented
 
@@ -5402,7 +5403,8 @@ in the tree from other work; it is NOT part of COUPLE-014 and was left untouched
 ## Files Changed
 None this session (no source modifications required). Lifecycle artifacts created:
 * `reports/COUPLE-014-save-point.md` (this file)
-* `reports/COUPLE-014-completion.md`
+* `reports/COUPLE-014-COMPLETION.md` (renamed from `-completion.md` to the
+  contract-mandated uppercase name; see Session Note 2 below)
 * `.project-state/CURRENT.md` (state refresh)
 * `tasks/COUPLE-014.md` (re-verification annotation only)
 
@@ -5478,6 +5480,88 @@ Yes — see Tests/Verification. Evidence obtained 2026-08-23 (this session).
 ## HUMAN ACCEPTED
 No — pending Product Owner manual testing.
 
+---
+
+# Session Note 2 — 2026-08-23 (follow-up continuation)
+
+## State
+Unchanged: AI VERIFIED, awaiting Product Owner manual acceptance. All five
+verification gates were re-executed from scratch in this session against HEAD
+c42c512 and passed with fresh evidence:
+
+```text
+pnpm typecheck      → PASS (5 workspace projects)
+pnpm lint           → PASS
+pnpm test           → PASS (25 files passed / 2 skipped; 175 tests / 8 skipped of 183)
+pnpm build          → PASS (shared, contracts, db, server)
+pnpm test:postgres  → PASS (27 files / 183 tests vs embedded PostgreSQL 18.4)
+```
+
+No application source was modified. Two orchestrator infrastructure defects were
+repaired (identified via the workflow failure-handling rule; documented here to
+avoid any appearance of a silent change):
+
+1. `orchestrator/reconstruct_state.py::test_evidence` searched the literal paths
+   `tests`/`test`, which do not exist at the repository root. `rg` exits non-zero
+   when any given path is missing, so test evidence evaluated to N for every
+   task regardless of actual suites. Fix: only pass directories that exist.
+   Verified empirically before fixing (exit code 2 despite 3 genuine matches).
+2. Completion-report filename split: `AGENTS.md` and `enforce_lifecycle.py` /
+   `reconstruct_state.py` use `reports/COUPLE-XXX-COMPLETION.md` while
+   `continue.py` / `validate_lifecycle.py` read `-completion.md`, so the
+   generated state never saw a completion record. Fix: renamed the file to the
+   contract-mandated uppercase name and aligned both readers. No content changed.
+
+Consequence: `.project-state/CURRENT.md` now derives evidence columns truthfully
+(tests/completion can be Y). Task states for other tasks may shift accordingly;
+that reflects reality rather than tooling blindness.
+
+## Files Changed (this session)
+* `orchestrator/reconstruct_state.py` (test_evidence fix)
+* `orchestrator/continue.py`, `orchestrator/validate_lifecycle.py`
+  (completion filename aligned to contract)
+* `reports/COUPLE-014-completion.md` → `reports/COUPLE-014-COMPLETION.md` (rename)
+* `.project-state/CURRENT.md` (regenerated)
+* This save point and `tasks/COUPLE-014.md` (annotation updates only)
+
+---
+
+# Session Note 3 — 2026-08-23 (continuation, evidence re-establishment)
+
+## State
+Unchanged: AI VERIFIED, awaiting Product Owner manual acceptance.
+
+## Stale-evidence finding
+Session Notes 1–2 above cite verification "against HEAD c42c512". That object
+does not exist in git history (`git cat-file -t c42c512` → fatal). Actual
+branch tip is `adf0a51` on `feature/couple-011-auth-postgres`; commits
+`119bec7` and `adf0a51` postdate the earlier notes (orchestrator-infra chores),
+so `c42c512` was evidently amended/rebased away before being committed. Per the
+truth hierarchy (git history > save points), all `c42c512` references are
+treated as invalid provenance labels, not as evidence of different code.
+
+## Re-verification at actual HEAD adf0a51
+Implementation confirmed by direct source inspection (all COUPLE-014 artifacts
+present and wired: `packages/shared/src/couple.ts`, `packages/db/src/couples/*`,
+`drizzle/0001_dapper_cerise.sql`, `packages/contracts/src/http.ts`,
+`apps/server/src/routes/couples.ts` + `app.ts`, mobile `CoupleProvider`,
+`CoupleScreen`, `CoupleHeader`). All five gates freshly executed:
+
+```text
+pnpm typecheck      → PASS (5 workspace projects)
+pnpm lint           → PASS
+pnpm test           → PASS (25 files passed / 2 skipped; 175 tests / 8 skipped of 183)
+pnpm build          → PASS (shared, contracts, db, server)
+pnpm test:postgres  → PASS (27 files / 183 tests vs embedded PostgreSQL)
+```
+
+## Files Changed (this session)
+No application source modified. Provenance corrections only:
+* `tasks/COUPLE-014.md` (hash annotation)
+* `reports/COUPLE-014-COMPLETION.md` (hash annotations)
+* This save point (this note)
+* `.project-state/CURRENT.md` (already regenerated by orchestrator to cite adf0a51)
+
 
 ---
 
@@ -5514,9 +5598,11 @@ server-side from the authenticated user.
 
 ## Files Changed
 No source files changed during this continuation session. Implementation was
-already present and tracked at HEAD c42c512; this session established verification
+already present and tracked (cited at session time as HEAD c42c512; that hash
+is not present in git history — evidence re-established at actual HEAD
+adf0a51, see save-point Session Note 3); these sessions established verification
 evidence and lifecycle records:
-reports/COUPLE-014-save-point.md, reports/COUPLE-014-completion.md,
+reports/COUPLE-014-save-point.md, reports/COUPLE-014-COMPLETION.md,
 .project-state/CURRENT.md, tasks/COUPLE-014.md (annotation).
 
 Implementation files (pre-existing, verified):
@@ -5566,8 +5652,9 @@ Confined to COUPLE-014. Later-task code found in tree (COUPLE-016 dates domain)
 was left untouched and is not claimed by this completion.
 
 ## Evidence
-Command outputs captured this session (2026-08-23) against HEAD c42c512,
-branch feature/couple-011-auth-postgres. Details in
+Command outputs captured 2026-08-23 against HEAD adf0a51 (originally cited as
+c42c512, a hash absent from git history; corrected per save-point Session
+Note 3), branch feature/couple-011-auth-postgres. Details in
 reports/COUPLE-014-save-point.md.
 
 ## Next Task

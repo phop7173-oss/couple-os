@@ -279,7 +279,38 @@ COUPLE-015 is complete when:
 
 ## AI VERIFIED
 
-Must be completed by the development agent after verification.
+Status: VERIFIED — 2026-08-23. Membership lifecycle implemented this session
+(PENDING → ACTIVE via per-partner confirmation flags; join/accept + leave;
+PostgreSQL migration 0003 with backfill; server routes `POST /couple/join`,
+`POST /couple/leave`; mobile accept/leave flows). Evidence: pnpm typecheck,
+lint, test (205 passed / 13 skipped), build, test:postgres (218 passed /
+0 skipped vs embedded PostgreSQL 18.4) — all PASS in one session. Session note:
+CURRENT.md had previously flagged this task as implemented; repository
+inspection disproved that and the lifecycle was genuinely built in this
+continuation. See reports/COUPLE-015-save-point.md and
+reports/COUPLE-015-COMPLETION.md.
+
+Re-verification: an independent continuation session (2026-08-23 ~13:41–13:42,
++06:30) reconstructed state from repository evidence and re-ran all five gates
+with identical results: typecheck PASS, lint PASS, test 205 passed / 13 skipped,
+build PASS, test:postgres 218 passed / 0 skipped (migrations 0000–0003 applied
+live). Implementation evidence re-inspected in source (server join/leave routes,
+store confirmMembership/remove, migration 0003 backfill, mobile accept/leave UI).
+No new work required; task remains AI VERIFIED awaiting human acceptance.
+
+Third verification 2026-08-23 ~14:28–14:31 (+06:30), current tree (HEAD
+f2c8967): typecheck PASS, lint PASS, test 205 passed / 13 skipped, build PASS,
+test:postgres 218 passed / 0 skipped (live PostgreSQL, migrations applied).
+Continuation instruction requested "required source-code fixes"; none exist —
+all gates green, implementation confirmed in source. No changes to app code.
+
+Fourth verification 2026-08-23 ~16:09–16:13 (+06:30) from
+`.project-state/continuation/COUPLE-015.md`: implementation re-inspected in
+source with no drift; all five gates green — typecheck PASS, lint PASS,
+test 231 passed / 13 skipped, build PASS, test:postgres 244 tests / 0 skipped
+(live PostgreSQL, migrations applied). Higher counts reflect pre-existing in-tree
+COUPLE-016-era untracked tests now running; COUPLE-015 behavior fully covered.
+No new work required.
 
 ## HUMAN ACCEPTED
 

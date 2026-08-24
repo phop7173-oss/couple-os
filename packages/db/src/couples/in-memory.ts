@@ -1,5 +1,6 @@
 import { nowIso, type CoupleRecord } from "@couple-os/shared";
 import {
+  NotCoupleMemberError,
   UserAlreadyInCoupleError,
   type CoupleStore,
   type CreateCoupleInput,
@@ -11,8 +12,9 @@ import {
  *
  * This is NOT a database and makes no claim of durability: state lives only
  * in the server process and is lost on restart. It exists so the couple
- * identity flow is fully exercisable without Docker/Postgres (an approved
- * constraint) and so the server reports its true storage mode.
+ * identity and membership lifecycle flows are fully exercisable without
+ * Docker/Postgres (an approved constraint) and so the server reports its
+ * true storage mode.
  */
 export class InMemoryCoupleStore implements CoupleStore {
   private readonly records = new Map<string, CoupleRecord>();
@@ -31,6 +33,8 @@ export class InMemoryCoupleStore implements CoupleStore {
       id: input.id,
       partnerAId: input.partnerAId,
       partnerBId: input.partnerBId,
+      aConfirmed: input.confirmedBy === "A",
+      bConfirmed: input.confirmedBy === "B",
       createdAt: now,
       updatedAt: now,
     };
@@ -57,5 +61,31 @@ export class InMemoryCoupleStore implements CoupleStore {
       return false;
     }
     return record.partnerAId === input.userId || record.partnerBId === input.userId;
+  }
+
+  async confirmMembership(input: { id: string; userId: string }): Promise<CoupleRecord> {
+    const record = this.records.get(input.id);
+    if (record === undefined) {
+      throw new NotCoupleMemberError();
+    }
+    const confirmed =
+      record.partnerAId === input.userId
+        ? "aConfirmed"
+        : record.partnerBId === input.userId
+          ? "bConfirmed"
+          : null;
+    if (confirmed === null) {
+      throw new NotCoupleMemberError();
+    }
+    if (!record[confirmed]) {
+      const updated: CoupleRecord = { ...record, [confirmed]: true, updatedAt: nowIso() };
+      this.records.set(record.id, updated);
+      return updated;
+    }
+    return record;
+  }
+
+  async remove(id: string): Promise<void> {
+    this.records.delete(id);
   }
 }

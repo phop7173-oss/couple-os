@@ -3,8 +3,9 @@ import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
+import { deriveCoupleStatus } from "@couple-os/shared";
 import { PostgresCoupleStore } from "../src/couples/postgres";
-import { UserAlreadyInCoupleError } from "../src/couples/store";
+import { NotCoupleMemberError, UserAlreadyInCoupleError } from "../src/couples/store";
 
 /**
  * Live PostgreSQL couple store test. Exercised during local verification and
@@ -39,6 +40,7 @@ describe.skipIf(!hasDatabase)("PostgresCoupleStore (live PostgreSQL)", () => {
       id: "postgres-couple-001",
       partnerAId: "user-alpha-01",
       partnerBId: "user-bravo-01",
+      confirmedBy: "A",
     });
     expect(created.partnerAId).toBe("user-alpha-01");
 
@@ -46,6 +48,14 @@ describe.skipIf(!hasDatabase)("PostgresCoupleStore (live PostgreSQL)", () => {
     const fetched = await freshStore.getById("postgres-couple-001");
     expect(fetched?.partnerAId).toBe("user-alpha-01");
     expect(fetched?.partnerBId).toBe("user-bravo-01");
+  });
+
+  it("starts PENDING and persists the lifecycle across store instances", async () => {
+    const freshStore = new PostgresCoupleStore(pool);
+    const pending = await freshStore.getById("postgres-couple-001");
+    expect(pending?.aConfirmed).toBe(true);
+    expect(pending?.bConfirmed).toBe(false);
+    expect(deriveCoupleStatus(pending!.aConfirmed, pending!.bConfirmed)).toBe("PENDING");
   });
 
   it("resolves the couple for either member across store instances", async () => {
@@ -61,6 +71,7 @@ describe.skipIf(!hasDatabase)("PostgresCoupleStore (live PostgreSQL)", () => {
         id: "postgres-couple-002",
         partnerAId: "user-alpha-01",
         partnerBId: "user-other-01",
+        confirmedBy: "A",
       }),
     ).rejects.toBeInstanceOf(UserAlreadyInCoupleError);
     await expect(
@@ -68,6 +79,7 @@ describe.skipIf(!hasDatabase)("PostgresCoupleStore (live PostgreSQL)", () => {
         id: "postgres-couple-003",
         partnerAId: "user-other-01",
         partnerBId: "user-bravo-01",
+        confirmedBy: "A",
       }),
     ).rejects.toBeInstanceOf(UserAlreadyInCoupleError);
   });
@@ -77,5 +89,47 @@ describe.skipIf(!hasDatabase)("PostgresCoupleStore (live PostgreSQL)", () => {
     expect(await store.isMember({ id: "postgres-couple-001", userId: "user-bravo-01" })).toBe(true);
     expect(await store.isMember({ id: "postgres-couple-001", userId: "user-other-01" })).toBe(false);
     expect(await store.getById("no-such-couple")).toBeNull();
+  });
+
+  it("activates membership when the invited partner confirms (durable accept)", async () => {
+    const accepted = await store.confirmMembership({
+      id: "postgres-couple-001",
+      userId: "user-bravo-01",
+    });
+    expect(deriveCoupleStatus(accepted.aConfirmed, accepted.bConfirmed)).toBe("ACTIVE");
+
+    // The acceptance survives a brand-new store instance.
+    const freshStore = new PostgresCoupleStore(pool);
+    const fetched = await freshStore.getById("postgres-couple-001");
+    expect(deriveCoupleStatus(fetched!.aConfirmed, fetched!.bConfirmed)).toBe("ACTIVE");
+  });
+
+  it("is idempotent for an already-confirmed member", async () => {
+    const again = await store.confirmMembership({
+      id: "postgres-couple-001",
+      userId: "user-bravo-01",
+    });
+    expect(deriveCoupleStatus(again.aConfirmed, again.bConfirmed)).toBe("ACTIVE");
+  });
+
+  it("rejects confirmation by a non-member", async () => {
+    await expect(
+      store.confirmMembership({ id: "postgres-couple-001", userId: "user-other-01" }),
+    ).rejects.toBeInstanceOf(NotCoupleMemberError);
+  });
+
+  it("dissolves the couple on leave so both partners lose durable access", async () => {
+    await store.remove("postgres-couple-001");
+    expect(await store.getById("postgres-couple-001")).toBeNull();
+    expect(await store.getForUser("user-alpha-01")).toBeNull();
+    expect(await store.getForUser("user-bravo-01")).toBeNull();
+
+    // Re-create so later assertions about one-couple-per-user stay meaningful.
+    await store.create({
+      id: "postgres-couple-001",
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+      confirmedBy: "A",
+    });
   });
 });

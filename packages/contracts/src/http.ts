@@ -32,9 +32,12 @@ export const setMovieDateReadinessBodySchema = z.object({
 export type SetMovieDateReadinessBody = z.infer<typeof setMovieDateReadinessBodySchema>;
 
 /**
- * Establishes the minimum couple identity: two distinct partners. The caller
- * must be one of the two partners; the server never accepts a client-supplied
- * couple id as proof of membership.
+ * Establishes a couple and requests membership for the two partners. The
+ * caller must be one of the two partners; the server never accepts a
+ * client-supplied couple id as proof of membership. The caller's own
+ * membership is confirmed immediately, the other partner must accept
+ * (join) before the couple becomes ACTIVE — no client can bind a
+ * non-consenting user into an active couple.
  */
 export const createCoupleBodySchema = z
   .object({
@@ -46,6 +49,25 @@ export const createCoupleBodySchema = z
   });
 
 export type CreateCoupleBody = z.infer<typeof createCoupleBodySchema>;
+
+/**
+ * Accepts the authenticated user's own pending couple membership. There is
+ * no body and no couple id: the server resolves the target couple from the
+ * authenticated identity, so a user can only ever accept their own
+ * membership.
+ */
+export const joinCoupleResponseSchema = coupleViewSchema;
+
+/**
+ * Leaves (dissolves) the authenticated user's couple. There is no body and
+ * no couple id: the server resolves the couple from membership. Both
+ * partners return to the "no couple" state.
+ */
+export const leaveCoupleResponseSchema = z.object({
+  left: z.literal(true),
+});
+
+export type LeaveCoupleResponse = z.infer<typeof leaveCoupleResponseSchema>;
 
 /**
  * Creates a shared date for the authenticated user's couple. The couple is
@@ -115,6 +137,16 @@ export const httpRoutes = {
     method: "GET",
     path: "/couple",
     response: coupleViewSchema,
+  },
+  joinCouple: {
+    method: "POST",
+    path: "/couple/join",
+    response: coupleViewSchema,
+  },
+  leaveCouple: {
+    method: "POST",
+    path: "/couple/leave",
+    response: leaveCoupleResponseSchema,
   },
   createDate: {
     method: "POST",

@@ -35,10 +35,10 @@ export type MovieDateRow = typeof movieDates.$inferSelect;
 
 /**
  * A couple is the shared domain entity representing two connected partners.
- * COUPLE-014 persists only the minimum identity: a stable couple identifier
- * and the two member user ids. Full membership lifecycle state belongs to a
- * later task (COUPLE-015); this table is the foundation future shared
- * resources attach to.
+ * The minimum identity is a stable couple identifier plus the two member
+ * user ids. COUPLE-015 adds the membership lifecycle: each partner confirms
+ * their own membership, so a couple starts PENDING (creator confirmed) and
+ * becomes ACTIVE only when both partners have accepted.
  *
  * Authorization is enforced at the service boundary against partner_a_id /
  * partner_b_id — a user's couple is always resolved from their membership,
@@ -48,6 +48,8 @@ export const couples = pgTable("couples", {
   id: text("id").primaryKey(),
   partnerAId: text("partner_a_id").notNull(),
   partnerBId: text("partner_b_id").notNull(),
+  aConfirmed: boolean("a_confirmed").notNull().default(false),
+  bConfirmed: boolean("b_confirmed").notNull().default(false),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

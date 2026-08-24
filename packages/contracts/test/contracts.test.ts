@@ -96,9 +96,19 @@ describe("http route table", () => {
     expect(httpRoutes.getMyCouple.method).toBe("GET");
   });
 
+  it("declares the membership lifecycle routes without client-supplied couple ids", () => {
+    expect(httpRoutes.joinCouple.path).toBe("/couple/join");
+    expect(httpRoutes.joinCouple.method).toBe("POST");
+    expect("body" in httpRoutes.joinCouple).toBe(false);
+    expect(httpRoutes.leaveCouple.path).toBe("/couple/leave");
+    expect(httpRoutes.leaveCouple.method).toBe("POST");
+    expect("body" in httpRoutes.leaveCouple).toBe(false);
+  });
+
   it("couple route responses use the shared couple view schema", () => {
     expect(httpRoutes.createCouple.response).toBe(coupleViewSchema);
     expect(httpRoutes.getMyCouple.response).toBe(coupleViewSchema);
+    expect(httpRoutes.joinCouple.response).toBe(coupleViewSchema);
   });
 
   it("validates the create couple body", () => {

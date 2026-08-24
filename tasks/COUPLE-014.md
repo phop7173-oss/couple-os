@@ -293,7 +293,9 @@ pnpm test:postgres  → PASS (27 files / 183 tests against embedded PostgreSQL 1
 pnpm build          → PASS
 ```
 
-Re-verification performed on 2026-08-23 (continuation session, HEAD c42c512):
+Re-verification performed on 2026-08-23 (continuation sessions; note: the
+originally cited HEAD c42c512 is not present in git history — evidence was
+re-established at actual HEAD adf0a51, see save-point Session Note 3):
 
 ```text
 pnpm typecheck      → PASS

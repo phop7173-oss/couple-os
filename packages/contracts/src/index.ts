@@ -4,12 +4,14 @@ export {
   createCoupleBodySchema,
   createDateBodySchema,
   createMovieDateBodySchema,
+  leaveCoupleResponseSchema,
   setMovieDateReadinessBodySchema,
   type CreateCoupleBody,
   type CreateDateBody,
   type CreateMovieDateBody,
   type HttpRouteDef,
   type HttpRouteName,
+  type LeaveCoupleResponse,
   type SetMovieDateReadinessBody,
 } from "./http";
 export {

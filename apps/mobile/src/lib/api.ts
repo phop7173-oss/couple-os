@@ -145,7 +145,7 @@ export async function fetchMyCouple(devUser: string): Promise<CoupleView | null>
   return coupleViewSchema.parse(payload);
 }
 
-/** Establishes the minimum couple identity for the authenticated user. */
+/** Establishes a couple for the authenticated user; the partner must still accept membership. */
 export async function createCouple(body: CreateCoupleBody, devUser: string): Promise<CoupleView> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (devAuthEnabled) {
@@ -161,6 +161,44 @@ export async function createCouple(body: CreateCoupleBody, devUser: string): Pro
   }
   const payload: unknown = await response.json();
   return coupleViewSchema.parse(payload);
+}
+
+/**
+ * Accepts the authenticated user's own pending couple membership. The server
+ * resolves the couple from identity — no couple id is ever sent.
+ */
+export async function joinCouple(devUser: string): Promise<CoupleView> {
+  const headers: Record<string, string> = {};
+  if (devAuthEnabled) {
+    headers[DEV_USER_HEADER] = devUser;
+  }
+  const response = await fetch(`${apiUrl}${httpRoutes.joinCouple.path}`, {
+    method: "POST",
+    headers,
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response));
+  }
+  const payload: unknown = await response.json();
+  return coupleViewSchema.parse(payload);
+}
+
+/**
+ * Leaves (dissolves) the authenticated user's couple. Both partners return
+ * to the no-couple state.
+ */
+export async function leaveCouple(devUser: string): Promise<void> {
+  const headers: Record<string, string> = {};
+  if (devAuthEnabled) {
+    headers[DEV_USER_HEADER] = devUser;
+  }
+  const response = await fetch(`${apiUrl}${httpRoutes.leaveCouple.path}`, {
+    method: "POST",
+    headers,
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response));
+  }
 }
 
 async function dateRequest(path: string, init: RequestInit, devUser: string): Promise<Response> {

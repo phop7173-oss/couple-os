@@ -21,6 +21,7 @@ export {
 } from "./movie-dates";
 export {
   createCoupleStore,
+  NotCoupleMemberError,
   UserAlreadyInCoupleError,
   InMemoryCoupleStore,
   PostgresCoupleStore,

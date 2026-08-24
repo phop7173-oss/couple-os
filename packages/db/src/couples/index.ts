@@ -16,6 +16,11 @@ export function createCoupleStore(database: DatabaseClient): CoupleStore {
   return new PostgresCoupleStore(database.pool);
 }
 
-export { UserAlreadyInCoupleError, type CreateCoupleInput, type CoupleStore } from "./store";
+export {
+  NotCoupleMemberError,
+  UserAlreadyInCoupleError,
+  type CreateCoupleInput,
+  type CoupleStore,
+} from "./store";
 export { InMemoryCoupleStore } from "./in-memory";
 export { PostgresCoupleStore } from "./postgres";

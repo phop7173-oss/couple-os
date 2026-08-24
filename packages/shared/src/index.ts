@@ -19,10 +19,14 @@ export {
 } from "./movie-date";
 export {
   couplePartnerSchema,
+  coupleStatusSchema,
   coupleViewSchema,
+  deriveAwaitingPartnerId,
+  deriveCoupleStatus,
   toCoupleView,
   type CouplePartner,
   type CoupleRecord,
+  type CoupleStatus,
   type CoupleView,
 } from "./couple";
 export {

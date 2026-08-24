@@ -4,6 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { colors } from "../src/constants/theme";
 import { CoupleProvider } from "../src/lib/couple";
 import { IdentityProvider } from "../src/lib/identity";
+import { AuthGate } from "../src/navigation/AuthGate";
 import { RouteErrorScreen } from "../src/navigation/RouteErrorScreen";
 import { RouteLoadingScreen } from "../src/navigation/RouteLoadingScreen";
 
@@ -28,17 +29,19 @@ export default function RootLayout(): React.JSX.Element {
     <IdentityProvider>
       <CoupleProvider>
         <SafeAreaProvider>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.background },
-            }}
-          >
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="couple" />
-            <Stack.Screen name="movie-date" />
-            <Stack.Screen name="+not-found" />
-          </Stack>
+          <AuthGate message="Your couple space is private. Sign in to continue.">
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.background },
+              }}
+            >
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="couple" />
+              <Stack.Screen name="movie-date" />
+              <Stack.Screen name="+not-found" />
+            </Stack>
+          </AuthGate>
           <StatusBar style="light" />
         </SafeAreaProvider>
       </CoupleProvider>
