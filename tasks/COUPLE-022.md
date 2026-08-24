@@ -7,7 +7,7 @@ Title: Authorized Local Media
 Phase: Phase 5 — Movie Date
 Category: Product / Media
 Priority: High
-State: PLANNED
+Status: PLANNED
 Dependency: COUPLE-021
 
 ## Objective

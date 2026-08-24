@@ -1,15 +1,15 @@
 # Couple OS — Current State
 
-Generated: 2026-08-24T21:32:03
+Generated: 2026-08-24T22:05:17
 
 ## Repository
 
 Branch: feature/couple-011-auth-postgres
-HEAD: 7f0f48a
+HEAD: 7f798c6
 
 ## Current Task
 
-COUPLE-010
+COUPLE-019
 
 ## Task Matrix
 
@@ -26,6 +26,11 @@ COUPLE-010
 | COUPLE-016 | COMPLETED | COUPLE-015 | plan=N, source=Y, tests=Y, save=Y, completion=Y, git=N |
 | COUPLE-017 | COMPLETED | COUPLE-016 | plan=Y, source=Y, tests=Y, save=Y, completion=Y, git=N |
 | COUPLE-018 | COMPLETED | COUPLE-017 | plan=Y, source=Y, tests=Y, save=Y, completion=Y, git=N |
+| COUPLE-019 | NOT_STARTED | COUPLE-018 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
+| COUPLE-020 | NOT_STARTED | COUPLE-015 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
+| COUPLE-021 | NOT_STARTED | COUPLE-020 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
+| COUPLE-022 | NOT_STARTED | COUPLE-021 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
+| COUPLE-023 | NOT_STARTED | COUPLE-022 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
 
 ## Truth Hierarchy
 
@@ -58,48 +63,12 @@ READY_FOR_IMPLEMENTATION means the task is approved but implementation evidence 
 
 ```text
 M .project-state/CURRENT.md
- M AGENTS.md
- M apps/mobile/app/_layout.tsx
- M apps/mobile/src/lib/api.ts
- M apps/mobile/src/lib/dates.ts
- M apps/mobile/src/navigation/areas.test.ts
- M apps/mobile/src/navigation/areas.ts
- M apps/mobile/src/navigation/routes.test.ts
- M apps/mobile/src/navigation/routes.ts
- M apps/mobile/src/screens/DatesScreen.tsx
- M apps/server/src/routes/dates.ts
- M packages/contracts/src/http.ts
- M packages/contracts/src/index.ts
- M packages/contracts/test/contracts.test.ts
- M packages/db/drizzle/meta/_journal.json
- M packages/db/src/dates/in-memory.ts
- M packages/db/src/dates/index.ts
- M packages/db/src/dates/postgres.ts
- M packages/db/src/dates/store.ts
- M packages/db/src/index.ts
- M packages/db/src/schema.ts
- M packages/shared/src/date.ts
- M packages/shared/src/index.ts
- M scripts/continue-task.sh
- M tasks/COUPLE-016.md
- M tasks/COUPLE-017.md
- M tasks/COUPLE-018.md
-?? .project-state/continuation/COUPLE-016.md
-?? .project-state/continuation/COUPLE-017.md
-?? .project-state/continuation/COUPLE-018.md
-?? apps/mobile/app/date.tsx
-?? apps/mobile/src/lib/api.dates.test.ts
-?? apps/mobile/src/lib/dates.test.ts
-?? apps/mobile/src/screens/DateDetailScreen.test.tsx
-?? apps/mobile/src/screens/DateDetailScreen.tsx
-?? apps/server/test/dates.test.ts
-?? docs/ai/DEVELOPMENT-PROTOCOL.md
-?? packages/db/drizzle/0004_tired_bloodaxe.sql
-?? packages/db/drizzle/meta/0004_snapshot.json
-?? packages/db/test/date-store.test.ts
-?? packages/db/test/postgres-date-store.test.ts
-?? packages/shared/test/date.test.ts
-?? scripts/dev-cycle.sh
-?? scripts/status.sh
-?? scripts/verify-task.sh
+ M orchestrator/reconstruct_state.py
+ M tasks/COUPLE-019.md
+ M tasks/COUPLE-020.md
+ M tasks/COUPLE-021.md
+ M tasks/COUPLE-022.md
+ M tasks/COUPLE-023.md
+?? .project-state/continuation/COUPLE-019.md
+?? orchestrator/reconstruct_state.py.before-current-task-fix
 ```

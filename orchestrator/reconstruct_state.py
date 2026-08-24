@@ -217,23 +217,66 @@ def build_matrix():
 
 
 def choose_current(matrix):
-    priority = [
-        "IMPLEMENTED_NEEDS_VERIFICATION",
-        "IN_PROGRESS",
-        "PLANNED",
-        "READY_FOR_IMPLEMENTATION",
-        "GIT_EVIDENCE_ONLY",
-        "NOT_STARTED",
+    """
+    Reconstruct the active task from the dependency chain.
+
+    Do not select the first IMPLEMENTED_NEEDS_VERIFICATION task globally.
+    Older unfinished tasks may exist outside the current production chain.
+
+    Selection rule:
+    1. Find the highest-numbered COMPLETED task.
+    2. Select the lowest-numbered task after it whose dependencies are all
+       COMPLETED.
+    3. If no such task exists, fall back to the lowest-numbered non-completed
+       task whose dependencies are satisfied.
+    """
+
+    def task_number(task):
+        match = re.search(r"(\d+)$", task["id"])
+        return int(match.group(1)) if match else -1
+
+    completed = {
+        item["id"]
+        for item in matrix
+        if item["state"] == "COMPLETED"
+    }
+
+    ordered = sorted(matrix, key=task_number)
+
+    completed_numbers = [
+        task_number(item)
+        for item in ordered
+        if item["state"] == "COMPLETED"
     ]
 
-    for state in priority:
-        matches = [
-            item for item in matrix
-            if item["state"] == state
-        ]
+    latest_completed = max(completed_numbers) if completed_numbers else -1
 
-        if matches:
-            return matches[0]["id"]
+    def dependencies_satisfied(item):
+        dependencies = item.get("dependencies", [])
+        return all(dep in completed for dep in dependencies)
+
+    # Primary rule: continue the main numbered production chain.
+    candidates = [
+        item
+        for item in ordered
+        if task_number(item) > latest_completed
+        and item["state"] != "COMPLETED"
+        and dependencies_satisfied(item)
+    ]
+
+    if candidates:
+        return candidates[0]["id"]
+
+    # Fallback: any dependency-satisfied unfinished task.
+    candidates = [
+        item
+        for item in ordered
+        if item["state"] != "COMPLETED"
+        and dependencies_satisfied(item)
+    ]
+
+    if candidates:
+        return candidates[0]["id"]
 
     return "UNKNOWN"
 

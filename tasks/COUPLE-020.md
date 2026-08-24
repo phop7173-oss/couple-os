@@ -7,7 +7,7 @@ Title: Product Movie Date Creation
 Phase: Phase 5 — Movie Date
 Category: Product / Movie Date
 Priority: High
-State: PLANNED
+Status: PLANNED
 Dependency: COUPLE-015
 
 ## Objective

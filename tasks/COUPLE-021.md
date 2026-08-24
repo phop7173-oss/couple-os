@@ -7,7 +7,7 @@ Title: Movie Date Room
 Phase: Phase 5 — Movie Date
 Category: Product / Realtime
 Priority: High
-State: PLANNED
+Status: PLANNED
 Dependency: COUPLE-020
 
 ## Objective

@@ -7,7 +7,7 @@ Title: Playback Synchronization
 Phase: Phase 5 — Movie Date
 Category: Product / Realtime / Media
 Priority: High
-State: PLANNED
+Status: PLANNED
 Dependency: COUPLE-022
 
 ## Objective
