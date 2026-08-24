@@ -34,4 +34,5 @@ export {
   PostgresDateStore,
   type CreateDateInput,
   type DateStore,
+  type UpdateDateStatusInput,
 } from "./dates";

@@ -164,7 +164,16 @@ Real shared date creation and persistence work securely, tests pass, and all pre
 
 ## AI VERIFIED
 
-Must be completed by the development agent.
+Status: VERIFIED — 2026-08-24. Dates-domain implementation found complete
+in-tree (committed earlier, never claimed by a completion record); repository
+inspection disproved the prior tests=Y flag, so this session built the entire
+missing dedicated test suite (shared schema validation, in-memory + live
+PostgreSQL stores, route contracts incl. hostile-coupleId stripping, HTTP
+auth/validation/isolation integration, mobile form-validation + API client).
+No production code required changes. Evidence: pnpm typecheck, lint,
+test (275 passed / 17 skipped), build, test:postgres (292 passed / 0 skipped
+vs embedded PostgreSQL 18.4, migrations applied) — all PASS in one session.
+See reports/COUPLE-016-save-point.md and reports/COUPLE-016-COMPLETION.md.
 
 ## HUMAN ACCEPTED
 

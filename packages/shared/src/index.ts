@@ -30,8 +30,10 @@ export {
   type CoupleView,
 } from "./couple";
 export {
+  canTransitionDateStatus,
   dateListSchema,
   dateStatusSchema,
+  dateStatusTransitions,
   dateViewSchema,
   toDateView,
   type DateList,

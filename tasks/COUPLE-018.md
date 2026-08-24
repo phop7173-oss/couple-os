@@ -184,7 +184,26 @@ Date status and minimum planning functionality are real, persisted, authorized, 
 
 ## AI VERIFIED
 
-Must be completed by the development agent.
+Status: VERIFIED — 2026-08-24. Date status and planning exist end-to-end:
+`dateStatusSchema` extended to PLANNED/ACTIVE/COMPLETED/CANCELLED with an
+explicit server-side transition map (`dateStatusTransitions` +
+`canTransitionDateStatus`, terminal COMPLETED/CANCELLED), optional `location`
+planning field (max 200) on create/view, `updateDateStatus: PATCH
+/dates/:id/status` in the shared contracts, couple-scoped
+`DateStore.updateStatus` in both PostgreSQL and in-memory stores, server route
+enforcing authenticated user → membership → validated transition (arbitrary
+client statuses rejected 400 pre-persistence; illegal moves rejected 409
+INVALID_STATUS_TRANSITION; unknown ≡ foreign 404 DATE_NOT_FOUND — no existence
+leak), Drizzle migration 0004 (enum values + location column), mobile
+`updateDateStatus` client, status on list rows, and DateDetailScreen status
+card deriving actions from the shared transition map with honest error and
+terminal-state notices. Dedicated tests added at every layer (transitions,
+invalid transitions, authorization, cross-couple isolation, planning
+validation, persistence incl. live PostgreSQL). Evidence: pnpm typecheck,
+lint, test (325 passed / 22 skipped of 347), build, test:postgres (39 files /
+347 passed / 0 skipped vs embedded PostgreSQL 18.4, migrations applied live,
+two consecutive clean runs) — all PASS in one session. See
+reports/COUPLE-018-save-point.md and reports/COUPLE-018-COMPLETION.md.
 
 ## HUMAN ACCEPTED
 

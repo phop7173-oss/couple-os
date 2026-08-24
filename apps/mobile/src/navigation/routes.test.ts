@@ -9,6 +9,7 @@ const expectedDestinations: readonly AppRoutePath[] = [
   "/couple",
   "/settings",
   "/movie-date",
+  "/date",
 ];
 
 describe("Couple OS route names", () => {
@@ -24,6 +25,12 @@ describe("Couple OS route names", () => {
     expect(appRoutes.couple).toBe("/couple");
     expect(appRoutes.settings).toBe("/settings");
     expect(appRoutes.movieDate).toBe("/movie-date");
+    expect(appRoutes.dateDetails).toBe("/date");
+  });
+
+  it("keeps Date details reachable as the Dates child destination", () => {
+    expect(appRoutes.dateDetails).toBe("/date");
+    expect(appRoutes.dates).toBe("/dates");
   });
 
   it("uses unique, non-empty, root-anchored path values", () => {

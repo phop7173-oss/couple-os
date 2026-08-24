@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { toDateView } from "@couple-os/shared";
+import { canTransitionDateStatus, toDateView } from "@couple-os/shared";
 import {
   apiErrorSchema,
   createDateBodySchema,
   httpRoutes,
+  updateDateStatusBodySchema,
   type CreateDateBody,
 } from "@couple-os/contracts";
 import type { CoupleStore, DateStore } from "@couple-os/db";
@@ -24,7 +25,7 @@ export interface DateRoutesOptions {
  *
  *   authenticated user → couple membership → authorized couple
  *
- * so one couple can never create or read another couple's dates.
+ * so one couple can never create, read, or change another couple's dates.
  */
 export function registerDates(app: FastifyInstance, options: DateRoutesOptions): void {
   app.post(
@@ -56,6 +57,7 @@ export function registerDates(app: FastifyInstance, options: DateRoutesOptions):
         title: body.title,
         scheduledFor: body.scheduledFor,
         notes: body.notes ?? null,
+        location: body.location ?? null,
       });
       void reply.status(201);
       return toDateView(record);
@@ -85,6 +87,97 @@ export function registerDates(app: FastifyInstance, options: DateRoutesOptions):
       }
       const records = await options.dates.listForCouple(couple.id);
       return records.map(toDateView);
+    },
+  );
+
+  app.get(
+    httpRoutes.getDate.path,
+    {
+      schema: {
+        response: {
+          200: httpRoutes.getDate.response,
+          400: apiErrorSchema,
+          401: apiErrorSchema,
+          404: apiErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = requireUser(request, reply);
+      if (user === null) {
+        return reply;
+      }
+      const couple = await options.couples.getForUser(user.id);
+      if (couple === null) {
+        return noCouple(reply);
+      }
+      const { id } = request.params as { id: string };
+      const record = await options.dates.getForCouple(couple.id, id);
+      // Unknown and foreign dates are deliberately indistinguishable, so a
+      // date's existence is never leaked across couples.
+      if (record === null) {
+        return reply.status(404).send({
+          error: { code: "DATE_NOT_FOUND", message: "This date does not exist in your shared space" },
+        });
+      }
+      return toDateView(record);
+    },
+  );
+
+  app.patch(
+    httpRoutes.updateDateStatus.path,
+    {
+      schema: {
+        body: updateDateStatusBodySchema,
+        response: {
+          200: httpRoutes.updateDateStatus.response,
+          400: apiErrorSchema,
+          401: apiErrorSchema,
+          404: apiErrorSchema,
+          409: apiErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const user = requireUser(request, reply);
+      if (user === null) {
+        return reply;
+      }
+      const couple = await options.couples.getForUser(user.id);
+      if (couple === null) {
+        return noCouple(reply);
+      }
+      const { id } = request.params as { id: string };
+      const record = await options.dates.getForCouple(couple.id, id);
+      // Unknown and foreign dates stay indistinguishable on the write path.
+      if (record === null) {
+        return reply.status(404).send({
+          error: { code: "DATE_NOT_FOUND", message: "This date does not exist in your shared space" },
+        });
+      }
+      const body = updateDateStatusBodySchema.parse(request.body);
+      // The transition map is the only authority: a client may name a real
+      // status that is simply not legal from here (e.g. COMPLETED → ACTIVE),
+      // which is a state conflict rather than malformed input.
+      if (!canTransitionDateStatus(record.status, body.status)) {
+        return reply.status(409).send({
+          error: {
+            code: "INVALID_STATUS_TRANSITION",
+            message: `A date cannot move from ${record.status} to ${body.status}`,
+          },
+        });
+      }
+      const updated = await options.dates.updateStatus({
+        coupleId: couple.id,
+        dateId: id,
+        status: body.status,
+      });
+      if (updated === null) {
+        return reply.status(404).send({
+          error: { code: "DATE_NOT_FOUND", message: "This date does not exist in your shared space" },
+        });
+      }
+      return toDateView(updated);
     },
   );
 }

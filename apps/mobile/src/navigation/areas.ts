@@ -64,8 +64,8 @@ export const shellAreas = {
     id: "dates",
     title: "Dates",
     eyebrow: "DATES",
-    description: "Plan shared dates together. Coming in a future update.",
-    status: "setup",
+    description: "Your shared plans — create dates together and revisit their details.",
+    status: "available",
     route: appRoutes.dates,
     requiresAuth: false,
   },
@@ -106,7 +106,7 @@ export const tabAreas = ["home", "cinema", "dates", "memories", "settings"] as c
 export type TabAreaId = (typeof tabAreas)[number];
 
 /** Areas that are not implemented yet and must render honest setup states. */
-export const setupAreas: ReadonlyArray<ShellAreaId> = ["dates", "memories", "couple"] as const;
+export const setupAreas: ReadonlyArray<ShellAreaId> = ["memories", "couple"] as const;
 
 export function isAreaAvailable(area: ShellAreaId): boolean {
   return shellAreas[area].status === "available";
@@ -138,6 +138,9 @@ export function activeAreaForPath(path: string): ShellAreaId | null {
   const normalized = normalizePath(path);
   if (normalized === appRoutes.movieDate) {
     return "cinema";
+  }
+  if (normalized === appRoutes.dateDetails) {
+    return "dates";
   }
   for (const area of Object.values(shellAreas)) {
     if (area.route === normalized) {

@@ -18,4 +18,4 @@ export function createDateStore(database: DatabaseClient): DateStore {
 
 export { InMemoryDateStore } from "./in-memory";
 export { PostgresDateStore } from "./postgres";
-export type { CreateDateInput, DateStore } from "./store";
+export type { CreateDateInput, DateStore, UpdateDateStatusInput } from "./store";

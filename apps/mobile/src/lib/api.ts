@@ -6,6 +6,7 @@ import {
   movieDateViewSchema,
   type CoupleView,
   type DateList,
+  type DateStatus,
   type DateView,
   type MovieDateView,
 } from "@couple-os/shared";
@@ -16,7 +17,6 @@ import {
   type CreateMovieDateBody,
 } from "@couple-os/contracts";
 import { apiUrl, devAuthEnabled } from "./config";
-
 /**
  * Typed API client for the Couple OS backend. URLs and response schemas
  * come from the shared @couple-os/contracts route table, so the mobile
@@ -239,4 +239,42 @@ export async function fetchMyDates(devUser: string): Promise<DateList> {
   const response = await dateRequest(httpRoutes.listDates.path, { method: "GET" }, devUser);
   const payload: unknown = await response.json();
   return dateListSchema.parse(payload);
+}
+
+export function datePath(id: string): string {
+  return httpRoutes.getDate.path.replace(":id", encodeURIComponent(id));
+}
+
+/**
+ * Fetches one shared date of the authenticated user's couple. The server
+ * resolves ownership from membership; unknown and foreign dates both arrive
+ * as the same honest 404.
+ */
+export async function fetchDate(id: string, devUser: string): Promise<DateView> {
+  const response = await dateRequest(datePath(id), { method: "GET" }, devUser);
+  const payload: unknown = await response.json();
+  return dateViewSchema.parse(payload);
+}
+
+/**
+ * Requests one server-validated status transition for a shared date. The
+ * server decides whether the transition is legal; this client only sends the
+ * requested status and surfaces any rejection honestly.
+ */
+export async function updateDateStatus(
+  id: string,
+  devUser: string,
+  status: DateStatus,
+): Promise<DateView> {
+  const response = await dateRequest(
+    httpRoutes.updateDateStatus.path.replace(":id", encodeURIComponent(id)),
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status }),
+    },
+    devUser,
+  );
+  const payload: unknown = await response.json();
+  return dateViewSchema.parse(payload);
 }

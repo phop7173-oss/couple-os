@@ -6,6 +6,7 @@ export {
   createMovieDateBodySchema,
   leaveCoupleResponseSchema,
   setMovieDateReadinessBodySchema,
+  updateDateStatusBodySchema,
   type CreateCoupleBody,
   type CreateDateBody,
   type CreateMovieDateBody,
@@ -13,6 +14,7 @@ export {
   type HttpRouteName,
   type LeaveCoupleResponse,
   type SetMovieDateReadinessBody,
+  type UpdateDateStatusBody,
 } from "./http";
 export {
   dateStartedPayloadSchema,

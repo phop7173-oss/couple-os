@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { coupleViewSchema, healthResponseSchema, movieDateViewSchema } from "@couple-os/shared";
+import { coupleViewSchema, dateListSchema, dateViewSchema, healthResponseSchema, movieDateViewSchema } from "@couple-os/shared";
 import {
   httpRoutes,
   createCoupleBodySchema,
+  createDateBodySchema,
   createMovieDateBodySchema,
   setMovieDateReadinessBodySchema,
+  updateDateStatusBodySchema,
 } from "../src/http";
 import {
   dateStartedPayloadSchema,
@@ -122,6 +124,85 @@ describe("http route table", () => {
     expect(
       createCoupleBodySchema.safeParse({ partnerAId: "user-alpha-01", partnerBId: "user-alpha-01" }).success,
     ).toBe(false);
+  });
+});
+
+describe("shared date routes", () => {
+  it("declares the date routes", () => {
+    expect(httpRoutes.createDate.path).toBe("/dates");
+    expect(httpRoutes.createDate.method).toBe("POST");
+    expect(httpRoutes.listDates.path).toBe("/dates");
+    expect(httpRoutes.listDates.method).toBe("GET");
+    expect(httpRoutes.getDate.path).toBe("/dates/:id");
+    expect(httpRoutes.getDate.method).toBe("GET");
+    expect(httpRoutes.updateDateStatus.path).toBe("/dates/:id/status");
+    expect(httpRoutes.updateDateStatus.method).toBe("PATCH");
+  });
+
+  it("date route responses use the shared date schemas", () => {
+    expect(httpRoutes.createDate.response).toBe(dateViewSchema);
+    expect(httpRoutes.listDates.response).toBe(dateListSchema);
+    expect(httpRoutes.getDate.response).toBe(dateViewSchema);
+    expect(httpRoutes.updateDateStatus.response).toBe(dateViewSchema);
+  });
+
+  it("strips any client-supplied couple id — membership resolves ownership", () => {
+    expect(
+      createDateBodySchema.safeParse({
+        title: "Anniversary dinner",
+        scheduledFor: "2026-12-31T19:30:00.000Z",
+      }).success,
+    ).toBe(true);
+    const hostile = createDateBodySchema.parse({
+      title: "Anniversary dinner",
+      scheduledFor: "2026-12-31T19:30:00.000Z",
+      coupleId: "couple-0002",
+      status: "COMPLETED",
+    });
+    expect("coupleId" in hostile).toBe(false);
+    expect("status" in hostile).toBe(false);
+  });
+
+  it("validates the create date body", () => {
+    expect(createDateBodySchema.safeParse({ title: "", scheduledFor: "2026-12-31T19:30:00.000Z" }).success)
+      .toBe(false);
+    expect(createDateBodySchema.safeParse({ title: "Dinner", scheduledFor: "2026-12-31 19:30" }).success)
+      .toBe(false);
+    expect(createDateBodySchema.safeParse({ scheduledFor: "2026-12-31T19:30:00.000Z" }).success)
+      .toBe(false);
+    expect(
+      createDateBodySchema.safeParse({
+        title: "Dinner",
+        scheduledFor: "2026-12-31T19:30:00.000Z",
+        notes: "x".repeat(1001),
+      }).success,
+    ).toBe(false);
+    expect(
+      createDateBodySchema.safeParse({
+        title: "Dinner",
+        scheduledFor: "2026-12-31T19:30:00.000Z",
+        notes: "Window seat",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("validates the optional location on the create body", () => {
+    const base = { title: "Dinner", scheduledFor: "2026-12-31T19:30:00.000Z" };
+    expect(createDateBodySchema.safeParse(base).success).toBe(true);
+    expect(createDateBodySchema.safeParse({ ...base, location: "Riverside park" }).success).toBe(true);
+    expect(createDateBodySchema.safeParse({ ...base, location: "" }).success).toBe(false);
+    expect(createDateBodySchema.safeParse({ ...base, location: "x".repeat(201) }).success).toBe(false);
+  });
+
+  it("validates the status transition body against the shared status model", () => {
+    for (const status of ["PLANNED", "ACTIVE", "COMPLETED", "CANCELLED"]) {
+      expect(updateDateStatusBodySchema.safeParse({ status }).success).toBe(true);
+    }
+    // Arbitrary client-supplied statuses never pass schema validation.
+    expect(updateDateStatusBodySchema.safeParse({ status: "STARTED" }).success).toBe(false);
+    expect(updateDateStatusBodySchema.safeParse({ status: "planned" }).success).toBe(false);
+    expect(updateDateStatusBodySchema.safeParse({}).success).toBe(false);
+    expect(updateDateStatusBodySchema.safeParse({ status: 42 }).success).toBe(false);
   });
 });
 

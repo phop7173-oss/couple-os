@@ -35,15 +35,15 @@ describe("Couple OS shell areas", () => {
   it("marks only genuinely implemented areas as available", () => {
     expect(isAreaAvailable("home")).toBe(true);
     expect(isAreaAvailable("cinema")).toBe(true);
+    expect(isAreaAvailable("dates")).toBe(true);
     expect(isAreaAvailable("settings")).toBe(true);
 
-    expect(isAreaAvailable("dates")).toBe(false);
     expect(isAreaAvailable("memories")).toBe(false);
     expect(isAreaAvailable("couple")).toBe(false);
   });
 
   it("treats not-yet-implemented areas as honest setup states", () => {
-    expect(setupAreas).toEqual(["dates", "memories", "couple"]);
+    expect(setupAreas).toEqual(["memories", "couple"]);
   });
 
   it("surfaces exactly the five primary areas in the bottom tabs", () => {
@@ -91,6 +91,11 @@ describe("active navigation state", () => {
 
   it("resolves Movie Date to the Cinema area", () => {
     expect(activeAreaForPath("/movie-date")).toBe("cinema");
+  });
+
+  it("resolves Date details to the Dates area", () => {
+    expect(activeAreaForPath("/date")).toBe("dates");
+    expect(activeAreaForPath("/date?id=date-0001")).toBe("dates");
   });
 
   it("keeps the active area stable regardless of query strings or trailing slashes", () => {

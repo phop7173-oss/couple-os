@@ -3,13 +3,32 @@ import { idSchema } from "./ids";
 import { isoTimestampSchema } from "./time";
 
 /**
- * The status foundation for shared dates. COUPLE-016 only establishes the
- * persisted lifecycle anchor ("PLANNED"); future tasks extend this enum with
- * real transitions instead of inventing state now.
+ * The lifecycle of a shared date (COUPLE-018 — Date Status & Planning):
+ * a date is PLANNED until the couple starts it, then ACTIVE, and ends as
+ * either COMPLETED or CANCELLED. The server owns every transition; clients
+ * can never assert an arbitrary status.
  */
-export const dateStatusSchema = z.enum(["PLANNED"]);
+export const dateStatusSchema = z.enum(["PLANNED", "ACTIVE", "COMPLETED", "CANCELLED"]);
 
 export type DateStatus = z.infer<typeof dateStatusSchema>;
+
+/**
+ * The explicit server-side status model. Kept as data so future product
+ * features extend it without changing callers: a transition is legal only
+ * when the target appears in the current status's list. COMPLETED and
+ * CANCELLED are terminal by design.
+ */
+export const dateStatusTransitions: Readonly<Record<DateStatus, readonly DateStatus[]>> = {
+  PLANNED: ["ACTIVE", "CANCELLED"],
+  ACTIVE: ["COMPLETED", "CANCELLED"],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
+/** Whether one date status may legally follow another. Server-side only. */
+export function canTransitionDateStatus(from: DateStatus, to: DateStatus): boolean {
+  return dateStatusTransitions[from].includes(to);
+}
 
 /**
  * The persisted shape of a shared date as stored by the repository layer.
@@ -23,6 +42,8 @@ export interface DateRecord {
   /** ISO-8601 timestamp of when the date is planned for. */
   scheduledFor: string;
   notes: string | null;
+  /** Where the date happens, when it has one (dinner, trip, walk…). */
+  location: string | null;
   status: DateStatus;
   createdAt: string;
   updatedAt: string;
@@ -38,6 +59,7 @@ export const dateViewSchema = z.object({
   title: z.string().min(1).max(120),
   scheduledFor: isoTimestampSchema,
   notes: z.string().max(1000).nullable(),
+  location: z.string().min(1).max(200).nullable(),
   status: dateStatusSchema,
   createdAt: isoTimestampSchema,
   updatedAt: isoTimestampSchema,
@@ -57,6 +79,7 @@ export function toDateView(record: DateRecord): DateView {
     title: record.title,
     scheduledFor: record.scheduledFor,
     notes: record.notes,
+    location: record.location,
     status: record.status,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,

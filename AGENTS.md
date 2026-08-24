@@ -78,3 +78,18 @@ OpenCode
 other coding agents
 
 must all be able to continue from the repository alone.
+
+## Permanent Development Protocol
+
+The canonical reusable development workflow is:
+
+docs/ai/DEVELOPMENT-PROTOCOL.md
+
+Before implementation, follow the protocol.
+
+Useful commands:
+
+./scripts/status.sh
+./scripts/continue-task.sh COUPLE-XXX
+./scripts/verify-task.sh
+./scripts/dev-cycle.sh COUPLE-XXX

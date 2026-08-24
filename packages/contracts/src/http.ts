@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   coupleViewSchema,
   dateListSchema,
+  dateStatusSchema,
   dateViewSchema,
   healthResponseSchema,
   idSchema,
@@ -78,9 +79,22 @@ export const createDateBodySchema = z.object({
   title: z.string().min(1).max(120),
   scheduledFor: isoTimestampSchema,
   notes: z.string().max(1000).optional(),
+  location: z.string().min(1).max(200).optional(),
 });
 
 export type CreateDateBody = z.infer<typeof createDateBodySchema>;
+
+/**
+ * Requests one explicit status transition for a shared date. The value must
+ * be a known status (anything else is rejected by schema validation before
+ * the server considers the request); whether the transition itself is legal
+ * from the date's current status is decided server-side only.
+ */
+export const updateDateStatusBodySchema = z.object({
+  status: dateStatusSchema,
+});
+
+export type UpdateDateStatusBody = z.infer<typeof updateDateStatusBodySchema>;
 
 /**
  * The structured API error body produced by the server's error handling
@@ -158,6 +172,17 @@ export const httpRoutes = {
     method: "GET",
     path: "/dates",
     response: dateListSchema,
+  },
+  getDate: {
+    method: "GET",
+    path: "/dates/:id",
+    response: dateViewSchema,
+  },
+  updateDateStatus: {
+    method: "PATCH",
+    path: "/dates/:id/status",
+    body: updateDateStatusBodySchema,
+    response: dateViewSchema,
   },
 } as const satisfies Record<string, HttpRouteDef>;
 

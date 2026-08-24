@@ -10,11 +10,13 @@ import type { CreateDateBody } from "@couple-os/contracts";
  */
 export const DATE_TITLE_MAX_LENGTH = 120;
 export const DATE_NOTES_MAX_LENGTH = 1000;
+export const DATE_LOCATION_MAX_LENGTH = 200;
 
 export interface DateFormInput {
   title: string;
   scheduledFor: string;
   notes: string;
+  location: string;
 }
 
 export type DateFormResult =
@@ -72,12 +74,20 @@ export function validateDateForm(input: DateFormInput): DateFormResult {
   if (notes.length > DATE_NOTES_MAX_LENGTH) {
     return { ok: false, message: `Keep notes under ${DATE_NOTES_MAX_LENGTH} characters.` };
   }
+  const location = input.location.trim();
+  if (location.length > DATE_LOCATION_MAX_LENGTH) {
+    return {
+      ok: false,
+      message: `Keep the location under ${DATE_LOCATION_MAX_LENGTH} characters.`,
+    };
+  }
   return {
     ok: true,
     payload: {
       title,
       scheduledFor,
       ...(notes === "" ? {} : { notes }),
+      ...(location === "" ? {} : { location }),
     },
   };
 }

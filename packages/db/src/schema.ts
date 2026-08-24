@@ -56,7 +56,18 @@ export const couples = pgTable("couples", {
 
 export type CoupleRow = typeof couples.$inferSelect;
 
-export const dateStatusEnum = pgEnum("date_status", ["PLANNED"]);
+/**
+ * The shared-date lifecycle (COUPLE-018). A date starts PLANNED, may become
+ * ACTIVE, and ends COMPLETED or CANCELLED. Transitions are validated
+ * server-side via the shared transition map; the enum only constrains what
+ * may ever be stored.
+ */
+export const dateStatusEnum = pgEnum("date_status", [
+  "PLANNED",
+  "ACTIVE",
+  "COMPLETED",
+  "CANCELLED",
+]);
 
 /**
  * A shared date belongs to exactly one couple and is the couple's private
@@ -74,6 +85,7 @@ export const dates = pgTable("dates", {
   title: text("title").notNull(),
   scheduledFor: text("scheduled_for").notNull(),
   notes: text("notes"),
+  location: text("location"),
   status: dateStatusEnum("status").notNull().default("PLANNED"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),

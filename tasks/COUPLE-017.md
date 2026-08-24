@@ -134,7 +134,17 @@ Couples can securely list and inspect their dates with correct states and no reg
 
 ## AI VERIFIED
 
-Must be completed by the development agent.
+Status: VERIFIED — 2026-08-24. Single-date retrieval exists end-to-end:
+`getDate: GET /dates/:id` in the shared contracts, couple-scoped
+`DateStore.getForCouple` in both PostgreSQL and in-memory stores, server route
+resolving ownership from membership only (unknown and foreign ids both answer
+identical 404 DATE_NOT_FOUND — no existence leak), mobile `fetchDate` client,
+pressable list rows, and a new DateDetailScreen with loading/empty/error/retry
+and contract-only data. Full dedicated test suite added at every layer plus
+navigation tests. Evidence: pnpm typecheck, lint, test (294 passed / 19
+skipped), build, test:postgres (313 passed / 0 skipped vs embedded PostgreSQL
+18.4) — all PASS in one session. See reports/COUPLE-017-save-point.md and
+reports/COUPLE-017-COMPLETION.md.
 
 ## HUMAN ACCEPTED
 

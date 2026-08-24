@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Link } from "expo-router";
 import type { DateView } from "@couple-os/shared";
 import { EmptyState } from "../components/EmptyState";
 import { SectionCard } from "../components/SectionCard";
@@ -18,6 +19,7 @@ import { useCouple } from "../lib/couple";
 import { formatScheduledFor, validateDateForm } from "../lib/dates";
 import { useIdentity } from "../lib/identity";
 import { AuthGate } from "../navigation/AuthGate";
+import { appRoutes } from "../navigation/routes";
 import { colors, spacing } from "../constants/theme";
 
 type DatesLoadState =
@@ -97,6 +99,7 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
   const [title, setTitle] = useState("");
   const [scheduledFor, setScheduledFor] = useState("");
   const [notes, setNotes] = useState("");
+  const [location, setLocation] = useState("");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -129,7 +132,7 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
       return;
     }
     setSuccessMessage(null);
-    const validated = validateDateForm({ title, scheduledFor, notes });
+    const validated = validateDateForm({ title, scheduledFor, notes, location });
     if (!validated.ok) {
       setFormError(validated.message);
       return;
@@ -141,6 +144,7 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
       setTitle("");
       setScheduledFor("");
       setNotes("");
+      setLocation("");
       setSuccessMessage(`"${created.title}" is on your shared calendar.`);
       await refresh();
     } catch (error) {
@@ -201,6 +205,12 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
           placeholder="Reserve the corner table…"
           multiline
         />
+        <Field
+          label="Location (optional)"
+          value={location}
+          onChangeText={setLocation}
+          placeholder="The ramen place downtown"
+        />
         {successMessage !== null && (
           <Text style={[styles.muted, styles.leftAligned, { color: colors.success }]}>
             {successMessage}
@@ -221,13 +231,19 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
 
 function DateRow(props: { date: DateView }): React.JSX.Element {
   return (
-    <View style={styles.row}>
-      <Text style={styles.rowTitle}>{props.date.title}</Text>
-      <Text style={styles.rowWhen}>{formatScheduledFor(props.date.scheduledFor)}</Text>
-      {props.date.notes !== null && props.date.notes !== "" && (
-        <Text style={styles.rowNotes}>{props.date.notes}</Text>
-      )}
-    </View>
+    <Link href={{ pathname: appRoutes.dateDetails, params: { id: props.date.id } }} asChild>
+      <Pressable style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+        <Text style={styles.rowTitle}>{props.date.title}</Text>
+        <Text style={styles.rowWhen}>{formatScheduledFor(props.date.scheduledFor)}</Text>
+        <Text style={styles.rowStatus}>{props.date.status}</Text>
+        {props.date.notes !== null && props.date.notes !== "" && (
+          <Text style={styles.rowNotes} numberOfLines={2}>
+            {props.date.notes}
+          </Text>
+        )}
+        <Text style={styles.rowHint}>View details</Text>
+      </Pressable>
+    </Link>
   );
 }
 
@@ -291,6 +307,16 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.xs,
   },
+  rowPressed: {
+    backgroundColor: "#201A31",
+  },
+  rowHint: {
+    color: colors.accent,
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 1,
+    marginTop: spacing.xs / 2,
+  },
   rowTitle: {
     color: colors.text,
     fontSize: 16,
@@ -300,6 +326,12 @@ const styles = StyleSheet.create({
     color: colors.accent,
     fontSize: 13,
     fontWeight: "600",
+  },
+  rowStatus: {
+    color: colors.success,
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1,
   },
   rowNotes: {
     color: colors.textMuted,

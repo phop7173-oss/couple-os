@@ -1,11 +1,11 @@
 # Couple OS — Current State
 
-Generated: 2026-08-23T16:20:42
+Generated: 2026-08-24T21:32:03
 
 ## Repository
 
 Branch: feature/couple-011-auth-postgres
-HEAD: f2c8967
+HEAD: 7f0f48a
 
 ## Current Task
 
@@ -23,9 +23,9 @@ COUPLE-010
 | COUPLE-013 | READY_FOR_IMPLEMENTATION | COUPLE-012 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
 | COUPLE-014 | COMPLETED | COUPLE-013 | plan=N, source=Y, tests=Y, save=Y, completion=Y, git=N |
 | COUPLE-015 | COMPLETED | COUPLE-014 | plan=N, source=Y, tests=Y, save=Y, completion=Y, git=N |
-| COUPLE-016 | IMPLEMENTED_NEEDS_VERIFICATION | COUPLE-015 | plan=N, source=Y, tests=Y, save=N, completion=N, git=N |
-| COUPLE-017 | READY_FOR_IMPLEMENTATION | COUPLE-016 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
-| COUPLE-018 | READY_FOR_IMPLEMENTATION | COUPLE-017 | plan=N, source=N, tests=N, save=N, completion=N, git=N |
+| COUPLE-016 | COMPLETED | COUPLE-015 | plan=N, source=Y, tests=Y, save=Y, completion=Y, git=N |
+| COUPLE-017 | COMPLETED | COUPLE-016 | plan=Y, source=Y, tests=Y, save=Y, completion=Y, git=N |
+| COUPLE-018 | COMPLETED | COUPLE-017 | plan=Y, source=Y, tests=Y, save=Y, completion=Y, git=N |
 
 ## Truth Hierarchy
 
@@ -57,50 +57,49 @@ READY_FOR_IMPLEMENTATION means the task is approved but implementation evidence 
 ## Git Status
 
 ```text
-M .env.example
- M .project-state/CURRENT.md
- M .project-state/continuation/COUPLE-014.md
- M apps/mobile/.env.example
+M .project-state/CURRENT.md
+ M AGENTS.md
  M apps/mobile/app/_layout.tsx
- M apps/mobile/src/lib/api.couple.test.ts
- M apps/mobile/src/lib/api.test.ts
  M apps/mobile/src/lib/api.ts
- M apps/mobile/src/lib/config.test.ts
- M apps/mobile/src/lib/config.ts
- M apps/mobile/src/lib/couple.test.tsx
- M apps/mobile/src/navigation/AuthGate.tsx
- M apps/mobile/src/screens/CoupleScreen.tsx
- M apps/mobile/src/screens/SettingsScreen.tsx
- M apps/server/src/routes/couples.ts
- M apps/server/test/couples.test.ts
+ M apps/mobile/src/lib/dates.ts
+ M apps/mobile/src/navigation/areas.test.ts
+ M apps/mobile/src/navigation/areas.ts
+ M apps/mobile/src/navigation/routes.test.ts
+ M apps/mobile/src/navigation/routes.ts
+ M apps/mobile/src/screens/DatesScreen.tsx
+ M apps/server/src/routes/dates.ts
  M packages/contracts/src/http.ts
  M packages/contracts/src/index.ts
  M packages/contracts/test/contracts.test.ts
  M packages/db/drizzle/meta/_journal.json
- M packages/db/src/couples/in-memory.ts
- M packages/db/src/couples/index.ts
- M packages/db/src/couples/postgres.ts
- M packages/db/src/couples/store.ts
+ M packages/db/src/dates/in-memory.ts
+ M packages/db/src/dates/index.ts
+ M packages/db/src/dates/postgres.ts
+ M packages/db/src/dates/store.ts
  M packages/db/src/index.ts
  M packages/db/src/schema.ts
- M packages/db/test/couple-store.test.ts
- M packages/db/test/postgres-couple-store.test.ts
- M packages/shared/src/couple.ts
+ M packages/shared/src/date.ts
  M packages/shared/src/index.ts
- M packages/shared/test/couple.test.ts
- M tasks/COUPLE-014.md
- M tasks/COUPLE-015.md
- M vitest.probe.config.ts
-?? .project-state/continuation/COUPLE-015.md
-?? apps/mobile/src/lib/apiUrl.test.ts
-?? apps/mobile/src/lib/apiUrl.ts
-?? apps/mobile/src/lib/devPartners.test.ts
-?? apps/mobile/src/lib/devPartners.ts
-?? apps/mobile/src/navigation/AuthGate.test.tsx
-?? apps/mobile/src/screens/DevSignInScreen.test.tsx
-?? apps/mobile/src/screens/DevSignInScreen.tsx
-?? apps/mobile/src/screens/SettingsScreen.test.tsx
-?? apps/mobile/src/testing/
-?? packages/db/drizzle/0003_fearless_kat_farrell.sql
-?? packages/db/drizzle/meta/0003_snapshot.json
+ M scripts/continue-task.sh
+ M tasks/COUPLE-016.md
+ M tasks/COUPLE-017.md
+ M tasks/COUPLE-018.md
+?? .project-state/continuation/COUPLE-016.md
+?? .project-state/continuation/COUPLE-017.md
+?? .project-state/continuation/COUPLE-018.md
+?? apps/mobile/app/date.tsx
+?? apps/mobile/src/lib/api.dates.test.ts
+?? apps/mobile/src/lib/dates.test.ts
+?? apps/mobile/src/screens/DateDetailScreen.test.tsx
+?? apps/mobile/src/screens/DateDetailScreen.tsx
+?? apps/server/test/dates.test.ts
+?? docs/ai/DEVELOPMENT-PROTOCOL.md
+?? packages/db/drizzle/0004_tired_bloodaxe.sql
+?? packages/db/drizzle/meta/0004_snapshot.json
+?? packages/db/test/date-store.test.ts
+?? packages/db/test/postgres-date-store.test.ts
+?? packages/shared/test/date.test.ts
+?? scripts/dev-cycle.sh
+?? scripts/status.sh
+?? scripts/verify-task.sh
 ```

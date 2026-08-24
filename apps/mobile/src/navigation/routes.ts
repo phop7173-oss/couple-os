@@ -14,6 +14,7 @@
  *   couple      → app/couple.tsx            Couple
  *   settings    → app/(tabs)/settings.tsx   Settings
  *   movie-date  → app/movie-date.tsx        Movie Date (inside Cinema)
+ *   dateDetails → app/date.tsx              Date details (inside Dates)
  */
 export const appRoutes = {
   home: "/",
@@ -23,6 +24,7 @@ export const appRoutes = {
   couple: "/couple",
   settings: "/settings",
   movieDate: "/movie-date",
+  dateDetails: "/date",
 } as const;
 
 export type AppRoutePath = (typeof appRoutes)[keyof typeof appRoutes];

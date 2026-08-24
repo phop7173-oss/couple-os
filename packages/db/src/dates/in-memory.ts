@@ -1,5 +1,5 @@
 import { nowIso, type DateRecord } from "@couple-os/shared";
-import type { CreateDateInput, DateStore } from "./store";
+import type { CreateDateInput, DateStore, UpdateDateStatusInput } from "./store";
 
 /**
  * Explicitly non-persistent date store used for development and tests when
@@ -21,6 +21,7 @@ export class InMemoryDateStore implements DateStore {
       title: input.title,
       scheduledFor: input.scheduledFor,
       notes: input.notes ?? null,
+      location: input.location ?? null,
       status: "PLANNED",
       createdAt: now,
       updatedAt: now,
@@ -33,6 +34,28 @@ export class InMemoryDateStore implements DateStore {
     return [...this.records.values()]
       .filter((record) => record.coupleId === coupleId)
       .sort(compareByScheduledFor);
+  }
+
+  async getForCouple(coupleId: string, dateId: string): Promise<DateRecord | null> {
+    const record = this.records.get(dateId);
+    if (record === undefined || record.coupleId !== coupleId) {
+      return null;
+    }
+    return record;
+  }
+
+  async updateStatus(input: UpdateDateStatusInput): Promise<DateRecord | null> {
+    const record = await this.getForCouple(input.coupleId, input.dateId);
+    if (record === null) {
+      return null;
+    }
+    const updated: DateRecord = {
+      ...record,
+      status: input.status,
+      updatedAt: nowIso(),
+    };
+    this.records.set(updated.id, updated);
+    return updated;
   }
 }
 
