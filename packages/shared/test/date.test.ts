@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   canTransitionDateStatus,
   dateListSchema,
+  dateStatusColor,
+  dateStatusLabel,
   dateStatusSchema,
   dateStatusTransitions,
   dateViewSchema,
@@ -165,5 +167,34 @@ describe("toDateView", () => {
       createdAt: "2026-08-20T00:00:00.000Z",
       updatedAt: "2026-08-20T00:00:00.000Z",
     });
+  });
+});
+
+describe("dateStatusLabel", () => {
+  it("provides a human-readable label for every status", () => {
+    expect(dateStatusLabel.PLANNED).toBe("Upcoming");
+    expect(dateStatusLabel.ACTIVE).toBe("In progress");
+    expect(dateStatusLabel.COMPLETED).toBe("Completed");
+    expect(dateStatusLabel.CANCELLED).toBe("Cancelled");
+  });
+
+  it("covers all four statuses", () => {
+    const ALL: DateStatus[] = ["PLANNED", "ACTIVE", "COMPLETED", "CANCELLED"];
+    expect(Object.keys(dateStatusLabel).sort()).toEqual([...ALL].sort());
+  });
+});
+
+describe("dateStatusColor", () => {
+  it("provides a color string for every status", () => {
+    const ALL: DateStatus[] = ["PLANNED", "ACTIVE", "COMPLETED", "CANCELLED"];
+    for (const status of ALL) {
+      expect(typeof dateStatusColor[status]).toBe("string");
+      expect(dateStatusColor[status].length).toBeGreaterThan(0);
+    }
+  });
+
+  it("covers all four statuses", () => {
+    const ALL: DateStatus[] = ["PLANNED", "ACTIVE", "COMPLETED", "CANCELLED"];
+    expect(Object.keys(dateStatusColor).sort()).toEqual([...ALL].sort());
   });
 });

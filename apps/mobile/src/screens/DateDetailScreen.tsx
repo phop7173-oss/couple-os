@@ -9,6 +9,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  dateStatusColor,
+  dateStatusLabel,
   dateStatusTransitions,
   type DateStatus,
   type DateView,
@@ -146,7 +148,9 @@ function DateDetailBody(props: { userId: string | null; dateId: string | null })
           <Text style={styles.where}>at {date.location}</Text>
         )}
         <View style={styles.statusPill}>
-          <Text style={styles.statusLabel}>{date.status}</Text>
+          <Text style={[styles.statusLabel, { color: dateStatusColor[date.status] }]}>
+            {dateStatusLabel[date.status]}
+          </Text>
         </View>
         {date.notes !== null && date.notes !== "" && (
           <Text style={styles.notes}>{date.notes}</Text>
@@ -218,7 +222,9 @@ function StatusCard(props: {
     <SectionCard label="STATUS">
       <View style={styles.statusRow}>
         <View style={styles.statusPill}>
-          <Text style={styles.statusLabel}>{props.date.status}</Text>
+          <Text style={[styles.statusLabel, { color: dateStatusColor[props.date.status] }]}>
+            {dateStatusLabel[props.date.status]}
+          </Text>
         </View>
       </View>
       {nextStatuses.length === 0 && (

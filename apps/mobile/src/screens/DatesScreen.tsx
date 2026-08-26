@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link } from "expo-router";
-import type { DateView } from "@couple-os/shared";
+import { dateStatusColor, dateStatusLabel, type DateView } from "@couple-os/shared";
 import { EmptyState } from "../components/EmptyState";
 import { SectionCard } from "../components/SectionCard";
 import { ShellHeader } from "../components/ShellHeader";
@@ -235,7 +235,9 @@ function DateRow(props: { date: DateView }): React.JSX.Element {
       <Pressable style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
         <Text style={styles.rowTitle}>{props.date.title}</Text>
         <Text style={styles.rowWhen}>{formatScheduledFor(props.date.scheduledFor)}</Text>
-        <Text style={styles.rowStatus}>{props.date.status}</Text>
+        <Text style={[styles.rowStatus, { color: dateStatusColor[props.date.status] }]}>
+          {dateStatusLabel[props.date.status]}
+        </Text>
         {props.date.notes !== null && props.date.notes !== "" && (
           <Text style={styles.rowNotes} numberOfLines={2}>
             {props.date.notes}

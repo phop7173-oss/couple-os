@@ -31,6 +31,7 @@ export const View = makeHost("div");
 export const Text = makeHost("span");
 export const Pressable = makeHost("div");
 export const ScrollView = makeHost("div");
+export const TextInput = makeHost("input");
 export const ActivityIndicator = (): null => null;
 
 export const StyleSheet = {

@@ -1,0 +1,153 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { createRoot } from "test-renderer";
+
+// COUPLE-019-adjacent regression: the dates list must render the
+// human-readable status label (dateStatusLabel) with the semantic color
+// (dateStatusColor), never the raw wire enum ("PLANNED", …).
+import type { DateView } from "@couple-os/shared";
+import { dateStatusColor, dateStatusLabel } from "@couple-os/shared";
+import { IdentityProvider, useIdentity } from "../lib/identity";
+import { CoupleProvider } from "../lib/couple";
+import { DatesScreen } from "./DatesScreen";
+
+// The dates list renders each row inside an expo-router <Link>. The node
+// test runner cannot parse the expo-router package, so we stub it with a
+// pass-through that renders the underlying Pressable child.
+vi.mock("expo-router", () => ({
+  Link: ({ children }: { children: React.ReactNode }) => children,
+}));
+
+const DEV_USER = "user-dates-01";
+
+const plannedDate: DateView = {
+  id: "date-0001",
+  coupleId: "couple-0001",
+  title: "Stargazing walk",
+  scheduledFor: "2027-05-05T21:30:00.000Z",
+  notes: "Bring the good blanket",
+  location: null,
+  status: "PLANNED",
+  createdAt: "2026-08-20T00:00:00.000Z",
+  updatedAt: "2026-08-20T00:00:00.000Z",
+};
+
+const coupleView = {
+  id: "couple-0001",
+  partnerA: { id: "user-dates-01" },
+  partnerB: { id: "user-bravo-01" },
+  status: "ACTIVE",
+  createdAt: "2026-08-20T00:00:00.000Z",
+  updatedAt: "2026-08-20T00:00:00.000Z",
+};
+
+function SignInProbe(): React.JSX.Element {
+  const { signIn } = useIdentity();
+  return <div id="probe-sign-in" onClick={() => signIn(DEV_USER)} />;
+}
+
+function renderDates(): ReturnType<typeof createRoot> {
+  const root = createRoot();
+  act(() => {
+    root.render(
+      <IdentityProvider>
+        <CoupleProvider>
+          <SignInProbe />
+          <DatesScreen />
+        </CoupleProvider>
+      </IdentityProvider>,
+    );
+  });
+  return root;
+}
+
+function findById(root: ReturnType<typeof createRoot>, id: string) {
+  const matches = root.container.queryAll((instance) => instance.props?.id === id);
+  return matches[0];
+}
+
+function collectText(node: unknown, out: string[] = []): string[] {
+  if (typeof node === "string") {
+    out.push(node);
+    return out;
+  }
+  if (Array.isArray(node)) {
+    node.forEach((child) => collectText(child, out));
+    return out;
+  }
+  if (node !== null && typeof node === "object") {
+    const children = (node as { children?: unknown[] }).children ?? [];
+    children.forEach((child) => collectText(child, out));
+  }
+  return out;
+}
+
+function findTextNode(node: unknown, target: string): any {
+  if (typeof node === "string") {
+    return null;
+  }
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findTextNode(child, target);
+      if (found) {
+        return found;
+      }
+    }
+    return null;
+  }
+  if (node !== null && typeof node === "object") {
+    const children = (node as { children?: unknown[] }).children ?? [];
+    if (Array.isArray(children) && children.includes(target)) {
+      return node;
+    }
+    for (const child of children) {
+      const found = findTextNode(child, target);
+      if (found) {
+        return found;
+      }
+    }
+  }
+  return null;
+}
+
+describe("DatesScreen date status rendering", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("renders the localized status label and semantic color, not the raw enum", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        if (typeof url === "string" && url.includes("/couple")) {
+          return { ok: true, status: 200, json: async () => coupleView };
+        }
+        if (typeof url === "string" && url.includes("/dates")) {
+          return { ok: true, status: 200, json: async () => [plannedDate] };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+
+    const root = renderDates();
+    await act(async () => {
+      findById(root, "probe-sign-in").props.onClick();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+
+    const text = collectText(root.container.toJSON());
+    expect(text).toContain(dateStatusLabel.PLANNED);
+    expect(text).not.toContain("PLANNED");
+
+    const statusNode = findTextNode(root.container.toJSON(), dateStatusLabel.PLANNED);
+    expect(statusNode).toBeTruthy();
+    const style = statusNode.props.style;
+    const flat = Array.isArray(style) ? Object.assign({}, ...style) : style;
+    expect(flat.color).toBe(dateStatusColor.PLANNED);
+
+    root.unmount();
+  });
+});

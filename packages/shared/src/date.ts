@@ -85,3 +85,27 @@ export function toDateView(record: DateRecord): DateView {
     updatedAt: record.updatedAt,
   };
 }
+
+/**
+ * Human-readable display labels for date statuses. The raw enum values
+ * ("PLANNED", "ACTIVE", …) are wire identifiers; these labels are what
+ * the user actually sees in the UI.
+ */
+export const dateStatusLabel: Readonly<Record<DateStatus, string>> = {
+  PLANNED: "Upcoming",
+  ACTIVE: "In progress",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+};
+
+/**
+ * Semantic color tokens for each date status. The values are CSS color
+ * strings that the mobile app can use directly via StyleSheet. Kept in
+ * the shared package so both list and detail views stay consistent.
+ */
+export const dateStatusColor: Readonly<Record<DateStatus, string>> = {
+  PLANNED: "#C9A6FF",
+  ACTIVE: "#7BD88F",
+  COMPLETED: "#9A91B2",
+  CANCELLED: "#E56B6F",
+};

@@ -115,7 +115,7 @@ describe("DateDetailScreen", () => {
 
     const text = collectText(root.container.toJSON());
     expect(text).toContain("Stargazing walk");
-    expect(text).toContain("PLANNED");
+    expect(text).toContain("Upcoming");
     expect(text).toContain("Bring the good blanket");
     expect(text).toContain("Scheduled for");
     // The couple id is contract data and is rendered honestly, never invented.
@@ -174,14 +174,14 @@ describe("DateDetailScreen", () => {
     await act(async () => {
       findById(root, "probe-sign-in").props.onClick();
     });
-    expect(collectText(root.container.toJSON())).toContain("PLANNED");
+    expect(collectText(root.container.toJSON())).toContain("Upcoming");
 
     await act(async () => {
       findById(root, "date-status-ACTIVE").props.onPress();
     });
 
     const text = collectText(root.container.toJSON());
-    expect(text).toContain("ACTIVE");
+    expect(text).toContain("In progress");
     // The follow-up actions come from the new status, not the old one.
     expect(findById(root, "date-status-COMPLETED")).toBeTruthy();
     expect(findById(root, "date-status-ACTIVE")).toBeFalsy();
@@ -221,7 +221,7 @@ describe("DateDetailScreen", () => {
     const text = collectText(root.container.toJSON());
     expect(text).toContain("A date cannot move from PLANNED to COMPLETED");
     // The view still shows the server truth.
-    expect(text).toContain("PLANNED");
+    expect(text).toContain("Upcoming");
     expect(findById(root, "date-status-ACTIVE")).toBeTruthy();
     root.unmount();
   });

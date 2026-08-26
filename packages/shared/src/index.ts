@@ -32,6 +32,8 @@ export {
 export {
   canTransitionDateStatus,
   dateListSchema,
+  dateStatusColor,
+  dateStatusLabel,
   dateStatusSchema,
   dateStatusTransitions,
   dateViewSchema,
