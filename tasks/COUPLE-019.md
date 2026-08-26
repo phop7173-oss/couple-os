@@ -7,7 +7,7 @@ Title: Calendar / Timeline
 Phase: Phase 4 — Dates
 Category: Product / Dates
 Priority: High
-Status: PLANNED
+Status: PLANNED (partial preliminary work exists: status labels/colors)
 Dependency: COUPLE-018
 
 ## Objective

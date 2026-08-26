@@ -82,6 +82,7 @@ function collectText(node: unknown, out: string[] = []): string[] {
   return out;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- test helper returns untyped renderer nodes
 function findTextNode(node: unknown, target: string): any {
   if (typeof node === "string") {
     return null;
