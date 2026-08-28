@@ -16,7 +16,12 @@ import { SectionCard } from "../components/SectionCard";
 import { ShellHeader } from "../components/ShellHeader";
 import { createDate, fetchMyDates } from "../lib/api";
 import { useCouple } from "../lib/couple";
-import { formatScheduledFor, validateDateForm } from "../lib/dates";
+import {
+  formatCalendarDateLabel,
+  formatScheduledFor,
+  groupByCalendarDate,
+  validateDateForm,
+} from "../lib/dates";
 import { useIdentity } from "../lib/identity";
 import { AuthGate } from "../navigation/AuthGate";
 import { appRoutes } from "../navigation/routes";
@@ -177,11 +182,7 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
           />
         )}
         {loadState.status === "loaded" && loadState.dates.length > 0 && (
-          <View style={styles.list}>
-            {loadState.dates.map((date) => (
-              <DateRow key={date.id} date={date} />
-            ))}
-          </View>
+          <Timeline dates={loadState.dates} />
         )}
       </SectionCard>
 
@@ -229,7 +230,51 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
   );
 }
 
-function DateRow(props: { date: DateView }): React.JSX.Element {
+function Timeline(props: { dates: DateView[] }): React.JSX.Element {
+  const groups = groupByCalendarDate(props.dates);
+  return (
+    <View style={styles.timeline}>
+      {groups.map((group) => (
+        <View key={group.dateKey} style={styles.timelineGroup}>
+          <DateGroupHeader dateKey={group.dateKey} count={group.dates.length} />
+          {group.dates.map((date, index) => (
+            <TimelineItem
+              key={date.id}
+              date={date}
+              isLast={index === group.dates.length - 1}
+            />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function DateGroupHeader(props: { dateKey: string; count: number }): React.JSX.Element {
+  const label = formatCalendarDateLabel(props.dateKey);
+  return (
+    <View style={styles.groupHeader}>
+      <Text style={styles.groupHeaderLabel}>{label}</Text>
+      <Text style={styles.groupHeaderCount}>
+        {props.count === 1 ? "1 date" : `${props.count} dates`}
+      </Text>
+    </View>
+  );
+}
+
+function TimelineItem(props: { date: DateView; isLast: boolean }): React.JSX.Element {
+  return (
+    <View style={styles.timelineItem}>
+      <View style={styles.timelineConnector}>
+        <View style={[styles.timelineDot, { backgroundColor: dateStatusColor[props.date.status] }]} />
+        {!props.isLast && <View style={styles.timelineLine} />}
+      </View>
+      <TimelineRow date={props.date} />
+    </View>
+  );
+}
+
+function TimelineRow(props: { date: DateView }): React.JSX.Element {
   return (
     <Link href={{ pathname: appRoutes.dateDetails, params: { id: props.date.id } }} asChild>
       <Pressable style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
@@ -238,6 +283,11 @@ function DateRow(props: { date: DateView }): React.JSX.Element {
         <Text style={[styles.rowStatus, { color: dateStatusColor[props.date.status] }]}>
           {dateStatusLabel[props.date.status]}
         </Text>
+        {props.date.location !== null && props.date.location !== "" && (
+          <Text style={styles.rowLocation} numberOfLines={1}>
+            {props.date.location}
+          </Text>
+        )}
         {props.date.notes !== null && props.date.notes !== "" && (
           <Text style={styles.rowNotes} numberOfLines={2}>
             {props.date.notes}
@@ -298,10 +348,50 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.lg,
   },
-  list: {
+  timeline: {
+    gap: spacing.lg,
+  },
+  timelineGroup: {
+    gap: 0,
+  },
+  groupHeader: {
+    flexDirection: "row",
+    alignItems: "baseline",
     gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  groupHeaderLabel: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  groupHeaderCount: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  timelineItem: {
+    flexDirection: "row",
+  },
+  timelineConnector: {
+    width: 20,
+    alignItems: "center",
+  },
+  timelineDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    marginTop: spacing.md + 2,
+  },
+  timelineLine: {
+    width: 2,
+    flex: 1,
+    backgroundColor: colors.border,
+    marginTop: spacing.xs,
+    marginBottom: spacing.xs,
   },
   row: {
+    flex: 1,
     borderColor: colors.border,
     borderRadius: 12,
     borderWidth: 1,
@@ -334,6 +424,12 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 1,
+  },
+  rowLocation: {
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 19,
+    fontStyle: "italic",
   },
   rowNotes: {
     color: colors.textMuted,

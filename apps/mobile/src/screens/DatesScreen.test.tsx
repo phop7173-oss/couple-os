@@ -151,4 +151,123 @@ describe("DatesScreen date status rendering", () => {
 
     root.unmount();
   });
+
+  it("renders a calendar date group header when dates are present", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        if (typeof url === "string" && url.includes("/couple")) {
+          return { ok: true, status: 200, json: async () => coupleView };
+        }
+        if (typeof url === "string" && url.includes("/dates")) {
+          return { ok: true, status: 200, json: async () => [plannedDate] };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+
+    const root = renderDates();
+    await act(async () => {
+      findById(root, "probe-sign-in").props.onClick();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+
+    const text = collectText(root.container.toJSON());
+    expect(text).toContain("1 date");
+
+    root.unmount();
+  });
+
+  it("groups multiple same-day dates under one header", async () => {
+    const d1: DateView = {
+      ...plannedDate,
+      id: "date-group1",
+      title: "Morning brunch",
+      scheduledFor: "2027-05-05T09:00:00.000Z",
+    };
+    const d2: DateView = {
+      ...plannedDate,
+      id: "date-group2",
+      title: "Evening walk",
+      scheduledFor: "2027-05-05T21:00:00.000Z",
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        if (typeof url === "string" && url.includes("/couple")) {
+          return { ok: true, status: 200, json: async () => coupleView };
+        }
+        if (typeof url === "string" && url.includes("/dates")) {
+          return { ok: true, status: 200, json: async () => [d1, d2] };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+
+    const root = renderDates();
+    await act(async () => {
+      findById(root, "probe-sign-in").props.onClick();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+
+    const text = collectText(root.container.toJSON());
+    expect(text).toContain("2 dates");
+    expect(text).toContain("Morning brunch");
+    expect(text).toContain("Evening walk");
+
+    root.unmount();
+  });
+
+  it("shows date titles from multiple groups in chronological order", async () => {
+    const early: DateView = {
+      ...plannedDate,
+      id: "date-early",
+      title: "January brunch",
+      scheduledFor: "2027-01-15T10:00:00.000Z",
+    };
+    const late: DateView = {
+      ...plannedDate,
+      id: "date-late",
+      title: "December dinner",
+      scheduledFor: "2027-12-25T19:00:00.000Z",
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        if (typeof url === "string" && url.includes("/couple")) {
+          return { ok: true, status: 200, json: async () => coupleView };
+        }
+        if (typeof url === "string" && url.includes("/dates")) {
+          return { ok: true, status: 200, json: async () => [early, late] };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+
+    const root = renderDates();
+    await act(async () => {
+      findById(root, "probe-sign-in").props.onClick();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+
+    const text = collectText(root.container.toJSON());
+    const janIdx = text.indexOf("January brunch");
+    const decIdx = text.indexOf("December dinner");
+    expect(janIdx).toBeGreaterThan(-1);
+    expect(decIdx).toBeGreaterThan(-1);
+    expect(janIdx).toBeLessThan(decIdx);
+
+    root.unmount();
+  });
 });

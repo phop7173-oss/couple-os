@@ -1,4 +1,5 @@
 import type { CreateDateBody } from "@couple-os/contracts";
+import type { DateView } from "@couple-os/shared";
 
 /**
  * Pure validation/normalization for the date creation form.
@@ -90,4 +91,65 @@ export function validateDateForm(input: DateFormInput): DateFormResult {
       ...(location === "" ? {} : { location }),
     },
   };
+}
+
+/**
+ * A group of dates sharing the same calendar day, ordered chronologically
+ * within the group. The `dateKey` is a plain `YYYY-MM-DD` string used as
+ * the grouping identity and as a stable React key.
+ */
+export interface DateGroup {
+  dateKey: string;
+  dates: DateView[];
+}
+
+/**
+ * Groups an already-chronologically-sorted list of dates by their calendar
+ * day (year-month-day in UTC). The input array must be sorted ascending by
+ * `scheduledFor`; the output preserves that ordering both between groups
+ * and within each group.
+ */
+export function groupByCalendarDate(dates: readonly DateView[]): DateGroup[] {
+  const groups: DateGroup[] = [];
+  let current: DateGroup | null = null;
+
+  for (const date of dates) {
+    const key = calendarDateKey(date.scheduledFor);
+    if (current !== null && current.dateKey === key) {
+      current.dates.push(date);
+    } else {
+      current = { dateKey: key, dates: [date] };
+      groups.push(current);
+    }
+  }
+
+  return groups;
+}
+
+/**
+ * Extracts a `YYYY-MM-DD` key from an ISO-8601 timestamp using UTC
+ * components so grouping is timezone-independent.
+ */
+function calendarDateKey(iso: string): string {
+  const d = new Date(iso);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Renders a calendar date key (`YYYY-MM-DD`) as a human-readable label
+ * like "5 May 2027". Falls back to the raw key when parsing fails.
+ */
+export function formatCalendarDateLabel(dateKey: string): string {
+  const d = new Date(dateKey + "T00:00:00Z");
+  if (Number.isNaN(d.getTime())) {
+    return dateKey;
+  }
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+  return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
