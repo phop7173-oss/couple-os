@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Pool } from "pg";
 import {
@@ -13,6 +13,7 @@ import {
   MovieDateNotFoundError,
   NotAMemberError,
   type CreateMovieDateInput,
+  type MovieDateCouplePartners,
   type MovieDateStore,
 } from "./store";
 
@@ -56,6 +57,26 @@ export class PostgresMovieDateStore implements MovieDateStore {
     const rows = await this.db.select().from(movieDates).where(eq(movieDates.id, id));
     const row = rows[0];
     return row === undefined ? null : rowToRecord(row);
+  }
+
+  async listForCouple(input: MovieDateCouplePartners): Promise<MovieDateRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(movieDates)
+      .where(
+        or(
+          and(
+            eq(movieDates.partnerAId, input.partnerAId),
+            eq(movieDates.partnerBId, input.partnerBId),
+          ),
+          and(
+            eq(movieDates.partnerAId, input.partnerBId),
+            eq(movieDates.partnerBId, input.partnerAId),
+          ),
+        ),
+      )
+      .orderBy(movieDates.createdAt);
+    return rows.map(rowToRecord);
   }
 
   async isMember(input: { id: string; userId: string }): Promise<boolean> {

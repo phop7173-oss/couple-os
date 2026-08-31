@@ -8,14 +8,18 @@ export { idSchema, type Id } from "./ids";
 export {
   deriveCanStart,
   deriveStatus,
+  movieDateListSchema,
   movieDatePartnerSchema,
   movieDateStatusSchema,
   movieDateViewSchema,
+  roomPresenceSchema,
   toMovieDateView,
+  type MovieDateList,
   type MovieDatePartner,
   type MovieDateRecord,
   type MovieDateStatus,
   type MovieDateView,
+  type RoomPresence,
 } from "./movie-date";
 export {
   couplePartnerSchema,

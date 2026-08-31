@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { idSchema, isoTimestampSchema, movieDateViewSchema } from "@couple-os/shared";
+import {
+  idSchema,
+  isoTimestampSchema,
+  movieDateViewSchema,
+  roomPresenceSchema,
+} from "@couple-os/shared";
 
 export const pingPayloadSchema = z.object({
   clientTime: isoTimestampSchema,
@@ -22,9 +27,24 @@ export type RoomJoinPayload = z.infer<typeof roomJoinPayloadSchema>;
 export const roomJoinResultSchema = z.object({
   status: z.enum(["joined", "rejected"]),
   roomKey: z.string().min(1).max(128),
+  /**
+   * Present only on a successful join. Carries the room's current shared
+   * presence so a joining (or reconnecting) socket can resync room state
+   * immediately instead of waiting for the next presence change.
+   */
+  presence: roomPresenceSchema.optional(),
 });
 
 export type RoomJoinResult = z.infer<typeof roomJoinResultSchema>;
+
+/**
+ * Emitted to every socket in a Movie Date room whenever a partner enters or
+ * leaves the room (join, disconnect). Carries the authoritative presence set
+ * so both partners render the same shared session state.
+ */
+export const roomPresenceUpdatedPayloadSchema = roomPresenceSchema;
+
+export type RoomPresenceUpdatedPayload = z.infer<typeof roomPresenceUpdatedPayloadSchema>;
 
 /**
  * Emitted to every socket in the Movie Date room whenever a partner's
@@ -63,6 +83,7 @@ export interface ServerToClientEvents {
   pong: (payload: PongPayload) => void;
   "readiness:updated": (payload: ReadinessUpdatedPayload) => void;
   "date:started": (payload: DateStartedPayload) => void;
+  "room:presence": (payload: RoomPresenceUpdatedPayload) => void;
 }
 
 export interface InterServerEvents {

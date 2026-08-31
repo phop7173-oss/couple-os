@@ -107,4 +107,35 @@ describe.skipIf(!hasDatabase)("PostgresMovieDateStore (live PostgreSQL)", () => 
       store.setReadiness({ id: "no-such-date-0001", userId: "user-alpha-01", ready: true }),
     ).rejects.toBeInstanceOf(MovieDateNotFoundError);
   });
+
+  it("lists only the Movie Dates shared by the requested couple", async () => {
+    await store.create({
+      id: "postgres-date-list-001",
+      name: "Couple Alpha Night",
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+    await store.create({
+      id: "postgres-date-list-002",
+      name: "Couple Alpha Night 2",
+      partnerAId: "user-bravo-01",
+      partnerBId: "user-alpha-01",
+    });
+    await store.create({
+      id: "postgres-date-list-003",
+      name: "Couple Charlie Night",
+      partnerAId: "user-charlie-01",
+      partnerBId: "user-delta-01",
+    });
+
+    const fresh = new PostgresMovieDateStore(pool);
+    const list = await fresh.listForCouple({
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+    const ids = list.map((record) => record.id);
+    expect(ids).toContain("postgres-date-list-001");
+    expect(ids).toContain("postgres-date-list-002");
+    expect(ids).not.toContain("postgres-date-list-003");
+  });
 });

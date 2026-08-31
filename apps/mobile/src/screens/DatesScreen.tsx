@@ -17,10 +17,16 @@ import { ShellHeader } from "../components/ShellHeader";
 import { createDate, fetchMyDates } from "../lib/api";
 import { useCouple } from "../lib/couple";
 import {
+  DATE_LOCATION_MAX_LENGTH,
+  DATE_NOTES_MAX_LENGTH,
+  DATE_TITLE_MAX_LENGTH,
+  dateTimePartsFromIso,
   formatCalendarDateLabel,
   formatScheduledFor,
   groupByCalendarDate,
-  validateDateForm,
+  validateDateTimeParts,
+  type DateTimeField,
+  type DateTimeParts,
 } from "../lib/dates";
 import { useIdentity } from "../lib/identity";
 import { AuthGate } from "../navigation/AuthGate";
@@ -102,12 +108,24 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
   const userId = props.userId;
   const [loadState, setLoadState] = useState<DatesLoadState>({ status: "loading" });
   const [title, setTitle] = useState("");
-  const [scheduledFor, setScheduledFor] = useState("");
+  const [dateParts, setDateParts] = useState<DateTimeParts>(dateTimePartsFromIso(
+    new Date().toISOString(),
+  ));
   const [notes, setNotes] = useState("");
   const [location, setLocation] = useState("");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<{
+    field: DateTimeField;
+    message: string;
+  } | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const updatePart = useCallback((field: DateTimeField, raw: string) => {
+    const digits = raw.replace(/[^0-9]/g, "").slice(0, 4);
+    setDateParts((prev) => ({ ...prev, [field]: digits }));
+    setDateError((prev) => (prev !== null && prev.field === field ? null : prev));
+  }, []);
 
   const refresh = useCallback(async () => {
     if (userId === null) {
@@ -137,17 +155,49 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
       return;
     }
     setSuccessMessage(null);
-    const validated = validateDateForm({ title, scheduledFor, notes, location });
-    if (!validated.ok) {
-      setFormError(validated.message);
+    setFormError(null);
+    setDateError(null);
+
+    const trimmedTitle = title.trim();
+    if (trimmedTitle === "") {
+      setFormError("Give the date a title.");
       return;
     }
+    if (trimmedTitle.length > DATE_TITLE_MAX_LENGTH) {
+      setFormError(`Keep the title under ${DATE_TITLE_MAX_LENGTH} characters.`);
+      return;
+    }
+
+    const dateResult = validateDateTimeParts(dateParts);
+    if (!dateResult.ok) {
+      setDateError({ field: dateResult.field, message: dateResult.message });
+      return;
+    }
+
+    const trimmedNotes = notes.trim();
+    if (trimmedNotes.length > DATE_NOTES_MAX_LENGTH) {
+      setFormError(`Keep notes under ${DATE_NOTES_MAX_LENGTH} characters.`);
+      return;
+    }
+    const trimmedLocation = location.trim();
+    if (trimmedLocation.length > DATE_LOCATION_MAX_LENGTH) {
+      setFormError(`Keep the location under ${DATE_LOCATION_MAX_LENGTH} characters.`);
+      return;
+    }
+
     setBusy(true);
-    setFormError(null);
     try {
-      const created = await createDate(validated.payload, userId);
+      const created = await createDate(
+        {
+          title: trimmedTitle,
+          scheduledFor: dateResult.iso,
+          ...(trimmedNotes === "" ? {} : { notes: trimmedNotes }),
+          ...(trimmedLocation === "" ? {} : { location: trimmedLocation }),
+        },
+        userId,
+      );
       setTitle("");
-      setScheduledFor("");
+      setDateParts(dateTimePartsFromIso(new Date().toISOString()));
       setNotes("");
       setLocation("");
       setSuccessMessage(`"${created.title}" is on your shared calendar.`);
@@ -188,16 +238,16 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
 
       <SectionCard label="PLAN A DATE">
         <Field
+          id="date-title"
           label="Title"
           value={title}
           onChangeText={setTitle}
           placeholder="Anniversary dinner"
         />
-        <Field
-          label="Date & time"
-          value={scheduledFor}
-          onChangeText={setScheduledFor}
-          placeholder="2026-12-31 19:30"
+        <DateAndTimeFields
+          parts={dateParts}
+          error={dateError}
+          onChangePart={updatePart}
         />
         <Field
           label="Notes (optional)"
@@ -222,7 +272,12 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
             {formError}
           </Text>
         )}
-        <Pressable style={styles.button} onPress={() => void handleCreate()} disabled={busy}>
+        <Pressable
+          id="create-date"
+          style={styles.button}
+          onPress={() => void handleCreate()}
+          disabled={busy}
+        >
           <Text style={styles.buttonLabel}>{busy ? "Creating…" : "Create date"}</Text>
         </Pressable>
       </SectionCard>
@@ -308,7 +363,75 @@ function Loading(props: { label: string }): React.JSX.Element {
   );
 }
 
+const DATE_FIELD_ORDER: DateTimeField[] = ["year", "month", "day", "hour", "minute"];
+const DATE_FIELD_LABELS: Record<DateTimeField, string> = {
+  year: "Year",
+  month: "Month",
+  day: "Day",
+  hour: "Hour",
+  minute: "Minute",
+};
+const DATE_FIELD_PLACEHOLDERS: Record<DateTimeField, string> = {
+  year: "2027",
+  month: "5",
+  day: "15",
+  hour: "19",
+  minute: "30",
+};
+const DATE_FIELD_WIDTHS: Record<DateTimeField, number> = {
+  year: 76,
+  month: 64,
+  day: 56,
+  hour: 56,
+  minute: 60,
+};
+
+function DateAndTimeFields(props: {
+  parts: DateTimeParts;
+  error: { field: DateTimeField; message: string } | null;
+  onChangePart: (field: DateTimeField, raw: string) => void;
+}): React.JSX.Element {
+  const preview = validateDateTimeParts(props.parts);
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>Date & time</Text>
+      <View style={styles.dateFieldRow}>
+        {DATE_FIELD_ORDER.map((field) => (
+          <View key={field} style={[styles.dateField, { width: DATE_FIELD_WIDTHS[field] }]}>
+            <TextInput
+              style={styles.dateInput}
+              value={props.parts[field]}
+              onChangeText={(raw) => props.onChangePart(field, raw)}
+              placeholder={DATE_FIELD_PLACEHOLDERS[field]}
+              placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
+              maxLength={4}
+              accessibilityLabel={DATE_FIELD_LABELS[field]}
+            />
+          </View>
+        ))}
+      </View>
+      <View style={styles.dateCaptionRow}>
+        <Text style={styles.fieldCaption}>
+          Year · Month · Day · Hour · Minute (24-hour)
+        </Text>
+      </View>
+      {preview.ok ? (
+        <Text style={[styles.datePreview, { color: colors.accent }]}>
+          {preview.preview}
+        </Text>
+      ) : null}
+      {props.error !== null && (
+        <Text style={[styles.fieldCaption, { color: colors.danger }]}>
+          {props.error.message}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 function Field(props: {
+  id?: string;
   label: string;
   value: string;
   onChangeText: (value: string) => void;
@@ -319,6 +442,7 @@ function Field(props: {
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{props.label}</Text>
       <TextInput
+        id={props.id}
         style={styles.input}
         value={props.value}
         onChangeText={props.onChangeText}
@@ -443,6 +567,37 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 12,
     letterSpacing: 1,
+    fontWeight: "600",
+  },
+  dateFieldRow: {
+    flexDirection: "row",
+    gap: spacing.xs,
+  },
+  dateField: {
+    flexShrink: 1,
+  },
+  dateInput: {
+    borderColor: colors.border,
+    borderRadius: 12,
+    borderWidth: 1,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    fontSize: 15,
+    textAlign: "center",
+  },
+  dateCaptionRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  fieldCaption: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  datePreview: {
+    fontSize: 14,
     fontWeight: "600",
   },
   input: {

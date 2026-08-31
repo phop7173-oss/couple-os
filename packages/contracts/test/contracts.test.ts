@@ -15,6 +15,7 @@ import {
   readinessUpdatedPayloadSchema,
   roomJoinPayloadSchema,
   roomJoinResultSchema,
+  roomPresenceUpdatedPayloadSchema,
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from "../src/events";
@@ -27,6 +28,7 @@ const serverToClientKeys: (keyof ServerToClientEvents)[] = [
   "pong",
   "readiness:updated",
   "date:started",
+  "room:presence",
 ];
 
 describe("http route table", () => {
@@ -74,15 +76,24 @@ describe("http route table", () => {
     }
   });
 
-  it("validates the create Movie Date body", () => {
-    expect(
-      createMovieDateBodySchema.safeParse({
-        name: "Movie Night",
-        partnerAId: "user-alpha-01",
-        partnerBId: "user-bravo-01",
-      }).success,
-    ).toBe(true);
-    expect(createMovieDateBodySchema.safeParse({ name: "Movie Night" }).success).toBe(false);
+  it("validates the create Movie Date body (name only)", () => {
+    expect(createMovieDateBodySchema.safeParse({ name: "Movie Night" }).success).toBe(true);
+    expect(createMovieDateBodySchema.safeParse({}).success).toBe(false);
+    expect(createMovieDateBodySchema.safeParse({ name: "" }).success).toBe(false);
+    expect(createMovieDateBodySchema.safeParse({ name: "x".repeat(121) }).success).toBe(false);
+  });
+
+  it("strips partner ids and couple ids from the create Movie Date body — membership resolves ownership", () => {
+    const parsed = createMovieDateBodySchema.parse({
+      name: "Movie Night",
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+      coupleId: "couple-0002",
+    });
+    expect(parsed).toEqual({ name: "Movie Night" });
+    expect("partnerAId" in parsed).toBe(false);
+    expect("partnerBId" in parsed).toBe(false);
+    expect("coupleId" in parsed).toBe(false);
   });
 
   it("validates the readiness body", () => {
@@ -233,6 +244,40 @@ describe("socket.io event contracts", () => {
     expect(roomJoinResultSchema.safeParse({ status: "joined", roomKey: "movie-date-123" }).success).toBe(true);
     expect(roomJoinResultSchema.safeParse({ status: "rejected", roomKey: "movie-date-123" }).success).toBe(true);
     expect(roomJoinResultSchema.safeParse({ status: "maybe", roomKey: "movie-date-123" }).success).toBe(false);
+  });
+
+  it("carries the room presence in a successful join result", () => {
+    const ok = roomJoinResultSchema.safeParse({
+      status: "joined",
+      roomKey: "movie-date-123",
+      presence: { movieDateId: "movie-date-123", presentUserIds: ["user-alpha-01", "user-bravo-01"] },
+    });
+    expect(ok.success).toBe(true);
+    if (ok.success) {
+      expect(ok.data.presence).toEqual({
+        movieDateId: "movie-date-123",
+        presentUserIds: ["user-alpha-01", "user-bravo-01"],
+      });
+    }
+
+    // A rejected join need not carry presence (the server never sends it).
+    const rejected = roomJoinResultSchema.safeParse({ status: "rejected", roomKey: "movie-date-123" });
+    expect(rejected.success).toBe(true);
+    if (rejected.success) {
+      expect(rejected.data.presence).toBeUndefined();
+    }
+  });
+
+  it("validates room:presence payloads", () => {
+    const ok = roomPresenceUpdatedPayloadSchema.safeParse({
+      movieDateId: "movie-date-123",
+      presentUserIds: ["user-alpha-01"],
+    });
+    expect(ok.success).toBe(true);
+    expect(
+      roomPresenceUpdatedPayloadSchema.safeParse({ movieDateId: "movie-date-123", presentUserIds: [""] }).success,
+    ).toBe(false);
+    expect(roomPresenceUpdatedPayloadSchema.safeParse({ movieDateId: "movie-date-123" }).success).toBe(false);
   });
 
   it("validates readiness:updated payloads", () => {

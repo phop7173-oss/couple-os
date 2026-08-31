@@ -3,11 +3,13 @@ import {
   dateListSchema,
   dateViewSchema,
   healthResponseSchema,
+  movieDateListSchema,
   movieDateViewSchema,
   type CoupleView,
   type DateList,
   type DateStatus,
   type DateView,
+  type MovieDateList,
   type MovieDateView,
 } from "@couple-os/shared";
 import {
@@ -93,6 +95,31 @@ export async function createMovieDate(
 
 export async function fetchMovieDate(id: string, devUser: string): Promise<MovieDateView> {
   return movieDateRequest<MovieDateView>(movieDatePath(id), { method: "GET" }, devUser);
+}
+
+/**
+ * Lists the authenticated user's couple Movie Dates (both partners' shared
+ * spaces), ordered by creation. The server resolves the couple from
+ * membership; a user without a couple receives the honest NO_COUPLE 404,
+ * which this helper surfaces as `null`.
+ */
+export async function fetchMyMovieDates(devUser: string): Promise<MovieDateList | null> {
+  const headers: Record<string, string> = {};
+  if (devAuthEnabled) {
+    headers[DEV_USER_HEADER] = devUser;
+  }
+  const response = await fetch(`${apiUrl}${httpRoutes.listMovieDates.path}`, {
+    method: "GET",
+    headers,
+  });
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(await errorMessage(response));
+  }
+  const payload: unknown = await response.json();
+  return movieDateListSchema.parse(payload);
 }
 
 export async function setMovieDateReadiness(

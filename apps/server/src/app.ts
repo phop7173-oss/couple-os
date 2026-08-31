@@ -58,6 +58,7 @@ export async function buildApp({ config, database, movieDates, couples, dates, a
 
   registerMovieDates(app, {
     movieDates,
+    couples,
     broadcaster: createMovieDateBroadcaster(realtime),
   });
 

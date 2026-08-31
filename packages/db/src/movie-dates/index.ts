@@ -21,6 +21,7 @@ export {
   MovieDateNotFoundError,
   NotAMemberError,
   type CreateMovieDateInput,
+  type MovieDateCouplePartners,
   type MovieDateStore,
 } from "./store";
 export { InMemoryMovieDateStore } from "./in-memory";

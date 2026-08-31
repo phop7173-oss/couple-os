@@ -3,11 +3,13 @@ import {
   DATE_LOCATION_MAX_LENGTH,
   DATE_NOTES_MAX_LENGTH,
   DATE_TITLE_MAX_LENGTH,
+  dateTimePartsFromIso,
   formatCalendarDateLabel,
   formatScheduledFor,
   groupByCalendarDate,
   toIsoScheduledFor,
   validateDateForm,
+  validateDateTimeParts,
 } from "./dates";
 import type { DateView } from "@couple-os/shared";
 
@@ -101,6 +103,92 @@ describe("validateDateForm", () => {
       location: "x".repeat(DATE_LOCATION_MAX_LENGTH + 1),
     });
     expect(result).toEqual({ ok: false, message: expect.stringContaining("location") });
+  });
+});
+
+describe("validateDateTimeParts", () => {
+  const OK = { year: "2027", month: "5", day: "15", hour: "19", minute: "30" };
+
+  it("accepts a real date/time and returns a UTC ISO timestamp plus a preview", () => {
+    const result = validateDateTimeParts(OK);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.iso).toBe("2027-05-15T19:30:00.000Z");
+      expect(result.preview).toContain("15 May 2027");
+      expect(result.preview).toContain("19:30");
+    }
+  });
+
+  it("rejects an impossible month with a field-specific message", () => {
+    const result = validateDateTimeParts({ ...OK, month: "13" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.field).toBe("month");
+      expect(result.message).toContain("12");
+    }
+  });
+
+  it("rejects February 30 using the real number of days in the month", () => {
+    const result = validateDateTimeParts({ ...OK, month: "2", day: "30" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.field).toBe("day");
+      expect(result.message).toContain("February");
+      expect(result.message).toContain("28");
+    }
+  });
+
+  it("accepts 29 February in a leap year and rejects it in a common year", () => {
+    const leap = validateDateTimeParts({ ...OK, year: "2028", month: "2", day: "29" });
+    expect(leap.ok).toBe(true);
+    const common = validateDateTimeParts({ ...OK, year: "2027", month: "2", day: "29" });
+    expect(common.ok).toBe(false);
+    if (!common.ok) {
+      expect(common.field).toBe("day");
+    }
+  });
+
+  it("rejects an out-of-range hour and minute", () => {
+    const hour = validateDateTimeParts({ ...OK, hour: "24" });
+    expect(hour.ok).toBe(false);
+    if (!hour.ok) {
+      expect(hour.field).toBe("hour");
+    }
+    const minute = validateDateTimeParts({ ...OK, minute: "60" });
+    expect(minute.ok).toBe(false);
+    if (!minute.ok) {
+      expect(minute.field).toBe("minute");
+    }
+  });
+
+  it("rejects a blank field", () => {
+    const result = validateDateTimeParts({ ...OK, day: "" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.field).toBe("day");
+    }
+  });
+});
+
+describe("dateTimePartsFromIso", () => {
+  it("splits a UTC ISO timestamp into year/month/day/hour/minute", () => {
+    expect(dateTimePartsFromIso("2027-05-15T19:30:00.000Z")).toEqual({
+      year: "2027",
+      month: "05",
+      day: "15",
+      hour: "19",
+      minute: "30",
+    });
+  });
+
+  it("preserves leading zeros for single-digit months, days, hours, minutes", () => {
+    expect(dateTimePartsFromIso("2026-01-09T07:05:00.000Z")).toEqual({
+      year: "2026",
+      month: "01",
+      day: "09",
+      hour: "07",
+      minute: "05",
+    });
   });
 });
 

@@ -29,6 +29,17 @@ export interface CreateMovieDateInput {
 }
 
 /**
+ * The two partner ids that identify a couple for a Movie Date list. A Movie
+ * Date has no stored `coupleId`; its couple is implied by the pair of partner
+ * ids on the record, so listing is done by matching the couple's two partners
+ * (in either order).
+ */
+export interface MovieDateCouplePartners {
+  partnerAId: string;
+  partnerBId: string;
+}
+
+/**
  * Persistence boundary for Movie Date state. The server is the single
  * source of truth: every readiness change and start transition is written
  * here before it is broadcast.
@@ -42,6 +53,8 @@ export interface CreateMovieDateInput {
 export interface MovieDateStore {
   create(input: CreateMovieDateInput): Promise<MovieDateRecord>;
   getById(id: string): Promise<MovieDateRecord | null>;
+  /** Lists every Movie Date shared by the given couple's two partners. */
+  listForCouple(input: MovieDateCouplePartners): Promise<MovieDateRecord[]>;
   isMember(input: { id: string; userId: string }): Promise<boolean>;
   setReadiness(input: { id: string; userId: string; ready: boolean }): Promise<MovieDateRecord>;
   start(input: { id: string; userId: string }): Promise<MovieDateRecord>;

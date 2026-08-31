@@ -1,0 +1,440 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { createRoot } from "test-renderer";
+
+// React 19 only enables deterministic act() flushing when this environment
+// flag is set; node has no DOM runner to set it for us.
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// COUPLE-020 — Product Movie Date creation: the screen must create a Movie
+// Date inside the caller's couple with nothing but a name, gate creation
+// honestly behind a couple space, and still join a partner's shared date by id.
+import type { MovieDateView } from "@couple-os/shared";
+import { IdentityProvider, useIdentity } from "../lib/identity";
+import { CoupleProvider } from "../lib/couple";
+import { MovieDateReadinessScreen } from "./MovieDateReadinessScreen";
+
+// Node-safe stand-in for the realtime layer. The socket fires "connect" as
+// soon as it is wired up and acknowledges every room join, so tests exercise
+// the shared-space flow synchronously without a network.
+const realtimeState = vi.hoisted(() => {
+  let joinDecision: "joined" | "rejected" = "joined";
+  const handlers = new Map<string, (payload?: unknown) => void>();
+  return {
+    joinDecision: {
+      get: (): "joined" | "rejected" => joinDecision,
+      set: (value: "joined" | "rejected") => {
+        joinDecision = value;
+      },
+    },
+    emitted: [] as unknown[],
+    /** Emits a room:presence payload to the connected socket listener. */
+    emitPresence: (payload: unknown) => {
+      handlers.get("room:presence")?.(payload);
+    },
+    _handlers: handlers,
+  };
+});
+
+vi.mock("../lib/realtime", () => ({
+  connectMovieDateSocket: () => {
+    const socket = {
+      on(event: string, cb: (payload?: unknown) => void) {
+        realtimeState._handlers.set(event, cb);
+        if (event === "connect") {
+          setTimeout(() => cb(), 0);
+        }
+        return socket;
+      },
+      emit(event: string, payload: unknown, ack?: (result: unknown) => void) {
+        realtimeState.emitted.push({ event, payload });
+        if (event === "room:join") {
+          const roomKey = (payload as { roomKey?: string } | undefined)?.roomKey ?? "";
+          ack?.({
+            status: realtimeState.joinDecision.get(),
+            roomKey,
+            presence: { movieDateId: roomKey, presentUserIds: [DEV_USER] },
+          });
+        }
+        return true;
+      },
+      disconnect() {
+        realtimeState._handlers.get("disconnect")?.(undefined);
+        realtimeState._handlers.clear();
+      },
+    };
+    return socket;
+  },
+}));
+
+const DEV_USER = "user-alpha-01";
+
+const validView: MovieDateView = {
+  id: "movie-date-0001",
+  name: "Movie Night",
+  partnerA: { id: "user-alpha-01", ready: false },
+  partnerB: { id: "user-bravo-01", ready: false },
+  status: "PENDING",
+  canStart: false,
+  createdAt: "2026-08-20T00:00:00.000Z",
+  updatedAt: "2026-08-20T00:00:00.000Z",
+};
+
+const coupleView = {
+  id: "couple-0001",
+  partnerA: { id: "user-alpha-01" },
+  partnerB: { id: "user-bravo-01" },
+  status: "ACTIVE",
+  createdAt: "2026-08-20T00:00:00.000Z",
+  updatedAt: "2026-08-20T00:00:00.000Z",
+};
+
+type CapturedRequest = {
+  url: string;
+  method: string | undefined;
+  headers: Record<string, string>;
+  body: unknown;
+};
+
+const requests: CapturedRequest[] = [];
+
+function okJson(payload: unknown, status = 200) {
+  return { ok: status < 400, status, json: async () => payload };
+}
+
+function stubBackend(config: {
+  couple?: "present" | "absent" | "error";
+  createResponse?: { ok: boolean; status: number; json: () => Promise<unknown> };
+  fetchResponse?: { ok: boolean; status: number; json: () => Promise<unknown> };
+}): void {
+  const couple =
+    config.couple === undefined
+      ? "present"
+      : config.couple === "absent"
+        ? okJson(
+            { error: { code: "NO_COUPLE", message: "You are not part of a couple yet" } },
+            404,
+          )
+        : config.couple === "error"
+          ? okJson(
+              { error: { code: "INTERNAL_ERROR", message: "Internal server error" } },
+              500,
+            )
+          : okJson(coupleView);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.url;
+      const method = init?.method ?? "GET";
+      requests.push({
+        url,
+        method,
+        headers: (init?.headers as Record<string, string> | undefined) ?? {},
+        body: init?.body === undefined ? undefined : JSON.parse(String(init.body)),
+      });
+      if (url.includes("/couple")) {
+        return couple;
+      }
+      if (url.includes("/movie-dates")) {
+        if (method === "POST" && !url.endsWith("/start")) {
+          return config.createResponse ?? okJson(validView, 201);
+        }
+        return config.fetchResponse ?? okJson(validView);
+      }
+      return okJson({});
+    }),
+  );
+}
+
+function SignInProbe(): React.JSX.Element {
+  const { signIn } = useIdentity();
+  return <div id="probe-sign-in" onClick={() => signIn(DEV_USER)} />;
+}
+
+function renderReadiness(movieDateId?: string | null): ReturnType<typeof createRoot> {
+  const root = createRoot();
+  act(() => {
+    root.render(
+      <IdentityProvider>
+        <CoupleProvider>
+          <SignInProbe />
+          <MovieDateReadinessScreen movieDateId={movieDateId ?? undefined} />
+        </CoupleProvider>
+      </IdentityProvider>,
+    );
+  });
+  return root;
+}
+
+function findById(root: ReturnType<typeof createRoot>, id: string) {
+  const matches = root.container.queryAll((instance) => instance.props?.id === id);
+  return matches[0];
+}
+
+function findByPlaceholder(root: ReturnType<typeof createRoot>, placeholder: string) {
+  return root.container.queryAll(
+    (instance) => instance.props?.placeholder === placeholder,
+  )[0];
+}
+
+function findByButton(root: ReturnType<typeof createRoot>, label: string) {
+  return root.container.queryAll(
+    (instance) =>
+      typeof instance.props?.onPress === "function" &&
+      collectText((instance.children as unknown[])).includes(label),
+  )[0];
+}
+
+function collectText(node: unknown, out: string[] = []): string[] {
+  if (typeof node === "string") {
+    out.push(node);
+    return out;
+  }
+  if (Array.isArray(node)) {
+    node.forEach((child) => collectText(child, out));
+    return out;
+  }
+  if (node !== null && typeof node === "object") {
+    const children = (node as { children?: unknown[] }).children ?? [];
+    children.forEach((child) => collectText(child, out));
+  }
+  return out;
+}
+
+function textOf(root: ReturnType<typeof createRoot>): string[] {
+  return collectText(root.container.toJSON());
+}
+
+async function flush(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+}
+
+async function signInAndFlush(root: ReturnType<typeof createRoot>): Promise<void> {
+  await act(async () => {
+    findById(root, "probe-sign-in").props.onClick();
+  });
+  await flush();
+}
+
+describe("MovieDateReadinessScreen product creation", () => {
+  beforeEach(() => {
+    requests.length = 0;
+    realtimeState.emitted.length = 0;
+    realtimeState._handlers.clear();
+    realtimeState.joinDecision.set("joined");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("gates creation honestly until a couple space exists", async () => {
+    stubBackend({ couple: "absent" });
+    const root = renderReadiness();
+    await signInAndFlush(root);
+
+    const text = textOf(root);
+    expect(text).toContain("NO COUPLE YET");
+    expect(text).toContain("Connect your couple space first");
+    // No create form without a couple, and no create request was attempted.
+    expect(findByButton(root, "Create Movie Date")).toBeFalsy();
+    expect(requests.some((r) => r.method === "POST")).toBe(false);
+    // Joining an existing shared date stays available.
+    expect(text).toContain("JOIN A SHARED MOVIE DATE");
+    root.unmount();
+  });
+
+  it("requires a name before creating and never sends an empty create", async () => {
+    stubBackend({ couple: "present" });
+    const root = renderReadiness();
+    await signInAndFlush(root);
+
+    await act(async () => {
+      findByButton(root, "Create Movie Date").props.onPress();
+    });
+
+    expect(textOf(root)).toContain("Give your Movie Date a name.");
+    expect(requests.some((r) => r.method === "POST" && r.url.includes("/movie-dates"))).toBe(false);
+    root.unmount();
+  });
+
+  it("creates a Movie Date with only a name and enters the caller's couple's shared space", async () => {
+    stubBackend({ couple: "present" });
+    const root = renderReadiness();
+    await signInAndFlush(root);
+
+    await act(async () => {
+      findByPlaceholder(root, "Movie Night").props.onChangeText("Movie Night");
+    });
+    await act(async () => {
+      findByButton(root, "Create Movie Date").props.onPress();
+    });
+    await flush();
+
+    // The client never chooses or sends partners — just the name.
+    const create = requests.find((r) => r.method === "POST" && !r.url.endsWith("/start"));
+    expect(create).toBeTruthy();
+    expect(create?.body).toEqual({ name: "Movie Night" });
+    expect(create?.headers["x-couple-os-dev-user"]).toBe(DEV_USER);
+
+    // The created date is entered as the shared readiness space.
+    const text = textOf(root);
+    expect(text).toContain("Movie Night");
+    expect(text).toContain("PREPARING");
+    expect(text).toContain("user-alpha-01");
+    expect(text).toContain("user-bravo-01");
+    expect(findByButton(root, "I'm ready")).toBeTruthy();
+    root.unmount();
+  });
+
+  it("surfaces a server rejection while creating without leaving the form", async () => {
+    stubBackend({
+      couple: "present",
+      createResponse: okJson(
+        { error: { code: "NO_COUPLE", message: "You are not part of a couple yet" } },
+        404,
+      ),
+    });
+    const root = renderReadiness();
+    await signInAndFlush(root);
+
+    await act(async () => {
+      findByPlaceholder(root, "Movie Night").props.onChangeText("Movie Night");
+    });
+    await act(async () => {
+      findByButton(root, "Create Movie Date").props.onPress();
+    });
+    await flush();
+
+    const text = textOf(root);
+    expect(text).toContain("You are not part of a couple yet");
+    // The form is still here — the rejection is inline, not a dead end.
+    expect(findByButton(root, "Create Movie Date")).toBeTruthy();
+    root.unmount();
+  });
+
+  it("joins a partner's shared Movie Date by its id", async () => {
+    stubBackend({ couple: "present" });
+    const root = renderReadiness();
+    await signInAndFlush(root);
+
+    await act(async () => {
+      findByPlaceholder(root, "e.g. a1b2c3d4-e5f6…").props.onChangeText("movie-date-0001");
+    });
+    await act(async () => {
+      findByButton(root, "Join Movie Date").props.onPress();
+    });
+    await flush();
+
+    const joined = requests.find(
+      (r) => r.method === "GET" && r.url.includes("/movie-dates/movie-date-0001"),
+    );
+    expect(joined).toBeTruthy();
+    const text = textOf(root);
+    expect(text).toContain("PREPARING");
+    expect(text).toContain("user-alpha-01");
+    expect(findByButton(root, "I'm ready")).toBeTruthy();
+    root.unmount();
+  });
+
+  it("enters directly from a deep link by id without the setup form", async () => {
+    stubBackend({ couple: "present" });
+    const root = renderReadiness("movie-date-deeplink-01");
+    await signInAndFlush(root);
+    await flush();
+
+    const text = textOf(root);
+    expect(text).toContain("PREPARING");
+    expect(text).not.toContain("JOIN A SHARED MOVIE DATE");
+    const fetched = requests.find(
+      (r) => r.method === "GET" && r.url.includes("/movie-dates/movie-date-deeplink-01"),
+    );
+    expect(fetched).toBeTruthy();
+    root.unmount();
+  });
+
+  it("renders the shared room presence for each partner on join", async () => {
+    stubBackend({ couple: "present" });
+    const root = renderReadiness();
+    await signInAndFlush(root);
+
+    await act(async () => {
+      findByPlaceholder(root, "e.g. a1b2c3d4-e5f6…").props.onChangeText("movie-date-0001");
+    });
+    await act(async () => {
+      findByButton(root, "Join Movie Date").props.onPress();
+    });
+    await flush();
+
+    // The join ack carries the server's presence; this screen's own user is
+    // present in the room and the shared room is reflected honestly.
+    const text = textOf(root);
+    expect(text).toContain("THE ROOM");
+    expect(text).toContain("user-alpha-01");
+    root.unmount();
+  });
+
+  it("updates partner presence live from a room:presence event", async () => {
+    stubBackend({ couple: "present" });
+    const root = renderReadiness();
+    await signInAndFlush(root);
+
+    await act(async () => {
+      findByPlaceholder(root, "e.g. a1b2c3d4-e5f6…").props.onChangeText("movie-date-0001");
+    });
+    await act(async () => {
+      findByButton(root, "Join Movie Date").props.onPress();
+    });
+    await flush();
+
+    await act(async () => {
+      realtimeState.emitPresence({
+        movieDateId: "movie-date-0001",
+        presentUserIds: ["user-alpha-01", "user-bravo-01"],
+      });
+    });
+    await flush();
+
+    const text = textOf(root);
+    expect(text).toContain("Both of you are in the room");
+    expect(text.filter((t) => t === "In the room").length).toBeGreaterThanOrEqual(2);
+    root.unmount();
+  });
+
+  it("shows the created Movie Date ID right after creation so it can be shared", async () => {
+    stubBackend({ couple: "present" });
+    const root = renderReadiness();
+    await signInAndFlush(root);
+
+    await act(async () => {
+      findByPlaceholder(root, "Movie Night").props.onChangeText("Movie Night");
+    });
+    await act(async () => {
+      findByButton(root, "Create Movie Date").props.onPress();
+    });
+    await flush();
+
+    const joined = textOf(root).join(" ").replace(/\s+/g, " ");
+    expect(joined).toContain("Movie Date created");
+    expect(joined).toContain("share this Movie Date ID");
+    expect(joined).toContain("movie-date-0001");
+    root.unmount();
+  });
+
+  it("explains where to get the ID when the join step is submitted empty", async () => {
+    stubBackend({ couple: "present" });
+    const root = renderReadiness();
+    await signInAndFlush(root);
+
+    await act(async () => {
+      findByButton(root, "Join Movie Date").props.onPress();
+    });
+
+    const joined = textOf(root).join(" ").replace(/\s+/g, " ");
+    expect(joined).toContain("Ask your partner for the Movie Date ID");
+    expect(requests.some((r) => r.method === "GET" && r.url.includes("/movie-dates/"))).toBe(false);
+    root.unmount();
+  });
+});

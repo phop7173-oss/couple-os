@@ -17,6 +17,7 @@ export {
   InMemoryMovieDateStore,
   PostgresMovieDateStore,
   type CreateMovieDateInput,
+  type MovieDateCouplePartners,
   type MovieDateStore,
 } from "./movie-dates";
 export {

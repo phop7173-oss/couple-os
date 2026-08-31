@@ -19,6 +19,22 @@ function bearer(token: string): Record<string, string> {
   return { authorization: `Bearer ${token}` };
 }
 
+/**
+ * Movie Date creation is couple-authorized (COUPLE-020): a Movie Date is
+ * created for the authenticated user's couple, never for client-supplied
+ * partner ids. Establishing the couple first lets auth-mode tests create a
+ * Movie Date the way the product now requires.
+ */
+async function establishCouple(app: FastifyInstance, headers: Record<string, string>): Promise<void> {
+  const response = await app.inject({
+    method: "POST",
+    url: "/couples",
+    headers,
+    payload: { partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+  });
+  expect(response.statusCode).toBe(201);
+}
+
 function makeApp(config: Parameters<typeof loadConfig>[0] = {}, authVerifier?: TestTokenIssuer["verifier"]) {
   return buildApp({
     config: loadConfig({ LOG_LEVEL: "silent", ...config }),
@@ -66,11 +82,13 @@ describe("authentication modes", () => {
       const app = await makeApp({ DEV_AUTH_ENABLED: "true" });
       await app.ready();
 
+      await establishCouple(app, devHeaders(DEV_USER_A));
+
       const created = await app.inject({
         method: "POST",
         url: "/movie-dates",
         headers: devHeaders(DEV_USER_A),
-        payload: { name: "Movie Night", partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+        payload: { name: "Movie Night" },
       });
       expect(created.statusCode).toBe(201);
       await app.close();
@@ -110,6 +128,8 @@ describe("authentication modes", () => {
         issuer.verifier,
       );
       await app.ready();
+      const token = await issuer.sign(DEV_USER_A);
+      await establishCouple(app, bearer(token));
     });
 
     afterAll(async () => {
@@ -123,7 +143,7 @@ describe("authentication modes", () => {
         method: "POST",
         url: "/movie-dates",
         headers: bearer(token),
-        payload: { name: "Movie Night", partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+        payload: { name: "Movie Night" },
       });
       expect(created.statusCode).toBe(201);
       const id = (created.json() as { id: string }).id;
@@ -187,7 +207,7 @@ describe("authentication modes", () => {
         method: "POST",
         url: "/movie-dates",
         headers: bearer(tokenA),
-        payload: { name: "Movie Night", partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+        payload: { name: "Movie Night" },
       });
       const id = (created.json() as { id: string }).id;
 
@@ -211,6 +231,8 @@ describe("realtime authentication", () => {
     );
     await app.listen({ host: "127.0.0.1", port: 0 });
     port = (app.server.address() as AddressInfo).port;
+    const token = await issuer.sign(DEV_USER_A);
+    await establishCouple(app, bearer(token));
   });
 
   afterAll(async () => {
@@ -252,7 +274,7 @@ describe("realtime authentication", () => {
       method: "POST",
       url: "/movie-dates",
       headers: bearer(tokenA),
-      payload: { name: "Movie Night", partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+      payload: { name: "Movie Night" },
     });
     const id = (created.json() as { id: string }).id;
 

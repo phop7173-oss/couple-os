@@ -1,23 +1,30 @@
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Link } from "expo-router";
+import { dateStatusColor, dateStatusLabel, type DateView, type MovieDateView } from "@couple-os/shared";
 import { CoupleHeader } from "../components/CoupleHeader";
-import { EmptyState } from "../components/EmptyState";
 import { QuickAction } from "../components/QuickAction";
 import { SectionCard } from "../components/SectionCard";
 import { ServerStatus } from "../components/ServerStatus";
 import { ShellHeader } from "../components/ShellHeader";
+import { fetchMyDates, fetchMyMovieDates } from "../lib/api";
 import { useCouple } from "../lib/couple";
+import { formatScheduledFor } from "../lib/dates";
 import { useIdentity } from "../lib/identity";
 import { appRoutes } from "../navigation/routes";
 import { colors, spacing } from "../constants/theme";
 
 /**
- * The Couple OS Home/Dashboard. This is the default application entry point.
+ * The Couple OS Home/Dashboard — the default application entry point.
  *
- * Every section is honest about what is actually implemented:
+ * It communicates the user's current shared-space state honestly:
  * - The couple header shows the authenticated user's genuine couple when one
  *   exists, and an honest setup state otherwise (nothing is fabricated).
- * - Upcoming shows an empty state because dates are not implemented yet.
+ * - UPCOMING surfaces the next shared Date from the server when one exists,
+ *   and an actionable empty state otherwise.
+ * - MOVIE DATE surfaces the couple's most recent shared Movie Date when one
+ *   exists, and an actionable empty state otherwise.
  * - Quick actions lead to real screens; future areas show setup states.
  */
 export function DashboardScreen(): React.JSX.Element {
@@ -43,13 +50,7 @@ export function DashboardScreen(): React.JSX.Element {
 
         <CoupleHeader couple={couple} signedInUserId={userId} />
 
-        <SectionCard label="UPCOMING">
-          <EmptyState
-            badge="COMING SOON"
-            title="No upcoming dates yet"
-            body="Date planning arrives in a future update. When it does, your shared plans and pending activities will appear here."
-          />
-        </SectionCard>
+        <DashboardSections coupleStatus={state.status} userId={userId} />
 
         <SectionCard label="QUICK ACTIONS">
           <View style={styles.grid}>
@@ -88,6 +89,218 @@ export function DashboardScreen(): React.JSX.Element {
   );
 }
 
+type CoupleStatus = ReturnType<typeof useCouple>["state"]["status"];
+
+function DashboardSections(props: { coupleStatus: CoupleStatus; userId: string | null }): React.JSX.Element {
+  const hasCouple = props.coupleStatus === "present";
+  const [dates, setDates] = useState<DateView[] | null>(null);
+  const [datesError, setDatesError] = useState(false);
+  const [movieDates, setMovieDates] = useState<MovieDateView[] | null>(null);
+  const [movieDatesError, setMovieDatesError] = useState(false);
+
+  const userId = props.userId;
+  const load = useCallback(async () => {
+    if (userId === null || !hasCouple) {
+      return;
+    }
+    try {
+      const list = await fetchMyDates(userId);
+      setDates(list);
+      setDatesError(false);
+    } catch {
+      setDatesError(true);
+    }
+    try {
+      const list = await fetchMyMovieDates(userId);
+      setMovieDates(list);
+      setMovieDatesError(false);
+    } catch {
+      setMovieDatesError(true);
+    }
+  }, [userId, hasCouple]);
+
+  useEffect(() => {
+    setDates(null);
+    setMovieDates(null);
+    setDatesError(false);
+    setMovieDatesError(false);
+    void load();
+  }, [load, hasCouple]);
+
+  if (props.coupleStatus === "loading") {
+    return (
+      <SectionCard label="UPCOMING DATE">
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.accent} />
+          <Text style={styles.muted}>Loading your shared space…</Text>
+        </View>
+      </SectionCard>
+    );
+  }
+
+  if (props.coupleStatus === "error") {
+    return (
+      <SectionCard label="UPCOMING DATE">
+        <View style={styles.center}>
+          <Text style={[styles.muted, { color: colors.danger }]}>
+            Could not reach your couple space just now.
+          </Text>
+          <Pressable style={styles.ghostButton} onPress={() => void load()} accessibilityRole="button">
+            <Text style={styles.ghostButtonLabel}>Try again</Text>
+          </Pressable>
+        </View>
+      </SectionCard>
+    );
+  }
+
+  if (!hasCouple) {
+    return (
+      <>
+        <SectionCard label="UPCOMING DATE">
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>Connect your couple to plan dates</Text>
+            <Text style={styles.emptyBody}>
+              Shared dates belong to a couple. Establish your couple space first, then your plans
+              and Movie Dates will appear here.
+            </Text>
+            <Link href={appRoutes.couple} asChild>
+              <Pressable style={styles.primaryButton} accessibilityRole="button">
+                <Text style={styles.primaryButtonLabel}>Connect your couple</Text>
+              </Pressable>
+            </Link>
+          </View>
+        </SectionCard>
+        <SectionCard label="MOVIE DATE">
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>Plan a Movie Date together</Text>
+            <Text style={styles.emptyBody}>
+              Connect your couple, then create or join a shared Movie Date with your partner.
+            </Text>
+            <Link href={appRoutes.cinema} asChild>
+              <Pressable style={styles.ghostButton} accessibilityRole="button">
+                <Text style={styles.ghostButtonLabel}>Open Movie Date</Text>
+              </Pressable>
+            </Link>
+          </View>
+        </SectionCard>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <SectionCard label="UPCOMING DATE">
+        {datesError ? (
+          <Text style={styles.errorLine}>Could not load your dates.</Text>
+        ) : dates === null ? (
+          <Loading label="Loading your dates…" />
+        ) : dates.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>No dates planned yet</Text>
+            <Text style={styles.emptyBody}>
+              Plan your first shared date so something special shows up here for the two of you.
+            </Text>
+            <Link href={appRoutes.dates} asChild>
+              <Pressable style={styles.primaryButton} accessibilityRole="button">
+                <Text style={styles.primaryButtonLabel}>Plan a date</Text>
+              </Pressable>
+            </Link>
+          </View>
+        ) : (
+          <UpcomingDateCard upcoming={nextUpcoming(dates)} link={appRoutes.dates} />
+        )}
+      </SectionCard>
+
+      <SectionCard label="MOVIE DATE">
+        {movieDatesError ? (
+          <Text style={styles.errorLine}>Could not load your Movie Dates.</Text>
+        ) : movieDates === null ? (
+          <Loading label="Loading your Movie Dates…" />
+        ) : movieDates.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>No Movie Date yet</Text>
+            <Text style={styles.emptyBody}>
+              Create a Movie Date and share its ID with your partner, or join theirs, to watch
+              together.
+            </Text>
+            <Link href={appRoutes.cinema} asChild>
+              <Pressable style={styles.primaryButton} accessibilityRole="button">
+                <Text style={styles.primaryButtonLabel}>Create or join a Movie Date</Text>
+              </Pressable>
+            </Link>
+          </View>
+        ) : (
+          <MovieDateCard latest={movieDates[movieDates.length - 1]} />
+        )}
+      </SectionCard>
+    </>
+  );
+}
+
+function Loading(props: { label: string }): React.JSX.Element {
+  return (
+    <View style={styles.center}>
+      <ActivityIndicator color={colors.accent} />
+      <Text style={styles.muted}>{props.label}</Text>
+    </View>
+  );
+}
+
+/** The next upcoming (not yet completed/cancelled) date, else the nearest one. */
+function nextUpcoming(dates: DateView[]): DateView {
+  const active = dates.find((d) => d.status === "PLANNED" || d.status === "ACTIVE");
+  return active ?? dates[dates.length - 1];
+}
+
+function UpcomingDateCard(props: { upcoming: DateView; link: string }): React.JSX.Element {
+  const d = props.upcoming;
+  return (
+    <Link href={{ pathname: props.link }} asChild>
+      <Pressable style={({ pressed }) => [styles.featureCard, pressed && styles.pressed]} accessibilityRole="button">
+        <Text style={styles.featureTitle}>{d.title}</Text>
+        <Text style={styles.featureWhen}>{formatScheduledFor(d.scheduledFor)}</Text>
+        <View style={styles.labelRow}>
+          <Text style={[styles.featureStatus, { color: dateStatusColor[d.status] }]}>
+            {dateStatusLabel[d.status]}
+          </Text>
+          <Text style={styles.featureHint}>View all dates</Text>
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
+function MovieDateCard(props: { latest: MovieDateView }): React.JSX.Element {
+  const view = props.latest;
+  return (
+    <Link href={{ pathname: appRoutes.movieDate, params: { id: view.id } }} asChild>
+      <Pressable style={({ pressed }) => [styles.featureCard, pressed && styles.pressed]} accessibilityRole="button">
+        <Text style={styles.featureTitle}>{view.name}</Text>
+        <Text style={styles.featureWhen}>Shared Movie Date · ID {view.id}</Text>
+        <View style={styles.labelRow}>
+          <Text style={styles.featureStatus}>{movieDateStatusLabel(view.status)}</Text>
+          <Text style={styles.featureHint}>Open Movie Date</Text>
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
+function movieDateStatusLabel(status: MovieDateView["status"]): string {
+  switch (status) {
+    case "PENDING":
+      return "Preparing";
+    case "READY":
+      return "Ready to start";
+    case "STARTED":
+      return "Watching";
+    case "COMPLETED":
+      return "Completed";
+    default:
+      return status;
+  }
+}
+
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
@@ -103,6 +316,102 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: spacing.sm,
+  },
+  center: {
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.lg,
+  },
+  muted: {
+    color: colors.textMuted,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+  },
+  featureCard: {
+    borderColor: colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    backgroundColor: colors.surface,
+    padding: spacing.lg,
+    gap: spacing.xs,
+  },
+  pressed: {
+    backgroundColor: "#201A31",
+  },
+  featureTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  featureWhen: {
+    color: colors.textMuted,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: spacing.xs,
+  },
+  featureStatus: {
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 1,
+  },
+  featureHint: {
+    color: colors.accent,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  emptyCard: {
+    borderColor: colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    backgroundColor: colors.surface,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  emptyTitle: {
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: "700",
+  },
+  emptyBody: {
+    color: colors.textMuted,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  primaryButton: {
+    backgroundColor: colors.accent,
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: "center",
+    marginTop: spacing.xs,
+  },
+  primaryButtonLabel: {
+    color: colors.background,
+    fontSize: 15,
+    fontWeight: "800",
+  },
+  ghostButton: {
+    borderColor: colors.accent,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingVertical: 14,
+    alignItems: "center",
+    marginTop: spacing.xs,
+  },
+  ghostButtonLabel: {
+    color: colors.accent,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  errorLine: {
+    color: colors.danger,
+    fontSize: 14,
+    lineHeight: 20,
   },
 });
 

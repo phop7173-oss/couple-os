@@ -31,6 +31,21 @@ export const movieDatePartnerSchema = z.object({
 export type MovieDatePartner = z.infer<typeof movieDatePartnerSchema>;
 
 /**
+ * The room's shared session presence: the ids of the partners currently
+ * connected inside a Movie Date room (the server is the source of truth).
+ * A partner is "present" only while their authenticated socket has joined
+ * and remains connected to the room; the set is re-derived by the server on
+ * every join and disconnect, so both clients always see the same state even
+ * across a reconnect.
+ */
+export const roomPresenceSchema = z.object({
+  movieDateId: idSchema,
+  presentUserIds: z.array(idSchema),
+});
+
+export type RoomPresence = z.infer<typeof roomPresenceSchema>;
+
+/**
  * The authoritative view of a Movie Date shared with both clients over HTTP
  * and realtime events.
  */
@@ -46,6 +61,11 @@ export const movieDateViewSchema = z.object({
 });
 
 export type MovieDateView = z.infer<typeof movieDateViewSchema>;
+
+/** All Movie Dates of one couple, ordered by their creation time. */
+export const movieDateListSchema = z.array(movieDateViewSchema);
+
+export type MovieDateList = z.infer<typeof movieDateListSchema>;
 
 /**
  * Derives the shared status from the two readiness flags and the current

@@ -8,6 +8,7 @@ import {
   healthResponseSchema,
   idSchema,
   isoTimestampSchema,
+  movieDateListSchema,
   movieDateViewSchema,
 } from "@couple-os/shared";
 
@@ -18,10 +19,14 @@ export interface HttpRouteDef {
   body?: ZodType;
 }
 
+/**
+ * Creates a Movie Date for the authenticated user's couple. The two partners
+ * are never part of the body: the server resolves them from the caller's
+ * couple membership, so a client can never create a Movie Date for people it
+ * does not share a couple with.
+ */
 export const createMovieDateBodySchema = z.object({
   name: z.string().min(1).max(120),
-  partnerAId: idSchema,
-  partnerBId: idSchema,
 });
 
 export type CreateMovieDateBody = z.infer<typeof createMovieDateBodySchema>;
@@ -129,6 +134,11 @@ export const httpRoutes = {
     method: "GET",
     path: "/movie-dates/:id",
     response: movieDateViewSchema,
+  },
+  listMovieDates: {
+    method: "GET",
+    path: "/movie-dates",
+    response: movieDateListSchema,
   },
   setMovieDateReadiness: {
     method: "PATCH",

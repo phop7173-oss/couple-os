@@ -176,4 +176,57 @@ describe("InMemoryMovieDateStore (selected when no database is configured)", () 
       store.start({ id: "movie-date-0001", userId: "user-other-01" }),
     ).rejects.toBeInstanceOf(NotAMemberError);
   });
+
+  it("lists every Movie Date shared by a couple's two partners", async () => {
+    const store = createStore();
+    await store.create({
+      id: "movie-date-0001",
+      name: "Movie Night",
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+    await store.create({
+      id: "movie-date-0002",
+      name: "Another Night",
+      partnerAId: "user-bravo-01",
+      partnerBId: "user-alpha-01",
+    });
+
+    const list = await store.listForCouple({
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+    expect(list.map((record) => record.id).sort()).toEqual(["movie-date-0001", "movie-date-0002"]);
+  });
+
+  it("does not list a Movie Date belonging to another couple", async () => {
+    const store = createStore();
+    await store.create({
+      id: "movie-date-0001",
+      name: "Movie Night",
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+    await store.create({
+      id: "movie-date-other",
+      name: "Their Night",
+      partnerAId: "user-charlie-01",
+      partnerBId: "user-delta-01",
+    });
+
+    const list = await store.listForCouple({
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+    expect(list.map((record) => record.id)).toEqual(["movie-date-0001"]);
+  });
+
+  it("returns an empty list for a couple with no Movie Dates", async () => {
+    const store = createStore();
+    const list = await store.listForCouple({
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+    expect(list).toEqual([]);
+  });
 });

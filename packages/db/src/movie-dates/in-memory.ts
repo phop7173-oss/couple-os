@@ -4,6 +4,7 @@ import {
   MovieDateNotFoundError,
   NotAMemberError,
   type CreateMovieDateInput,
+  type MovieDateCouplePartners,
   type MovieDateStore,
 } from "./store";
 
@@ -38,6 +39,16 @@ export class InMemoryMovieDateStore implements MovieDateStore {
 
   async getById(id: string): Promise<MovieDateRecord | null> {
     return this.records.get(id) ?? null;
+  }
+
+  async listForCouple(input: MovieDateCouplePartners): Promise<MovieDateRecord[]> {
+    return [...this.records.values()]
+      .filter(
+        (record) =>
+          (record.partnerAId === input.partnerAId && record.partnerBId === input.partnerBId) ||
+          (record.partnerAId === input.partnerBId && record.partnerBId === input.partnerAId),
+      )
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
   async isMember(input: { id: string; userId: string }): Promise<boolean> {

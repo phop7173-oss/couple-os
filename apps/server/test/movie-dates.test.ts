@@ -8,12 +8,28 @@ import { loadConfig } from "../src/config";
 const silentConfig = loadConfig({ LOG_LEVEL: "silent", DEV_AUTH_ENABLED: "true" });
 const DEV_USER_A = "user-alpha-01";
 const DEV_USER_B = "user-bravo-01";
+const DEV_USER_C = "user-charlie-01";
+const DEV_USER_D = "user-delta-01";
 
 function devHeaders(userId: string): Record<string, string> {
   return { "x-couple-os-dev-user": userId };
 }
 
-describe("Movie Date readiness HTTP API", () => {
+async function establishCouple(
+  app: FastifyInstance,
+  creator: string,
+  partner: string,
+): Promise<void> {
+  const response = await app.inject({
+    method: "POST",
+    url: "/couples",
+    headers: devHeaders(creator),
+    payload: { partnerAId: creator, partnerBId: partner },
+  });
+  expect(response.statusCode).toBe(201);
+}
+
+describe("Movie Date creation & readiness HTTP API", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -25,6 +41,7 @@ describe("Movie Date readiness HTTP API", () => {
       dates: createDateStore(createDatabaseClient(undefined)),
     });
     await app.ready();
+    await establishCouple(app, DEV_USER_A, DEV_USER_B);
   });
 
   afterAll(async () => {
@@ -36,19 +53,19 @@ describe("Movie Date readiness HTTP API", () => {
       method: "POST",
       url: "/movie-dates",
       headers: devHeaders(DEV_USER_A),
-      payload: { name: "Movie Night", partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+      payload: { name: "Movie Night" },
     });
     expect(response.statusCode).toBe(201);
     const body = response.json() as MovieDateView;
     return { id: body.id };
   }
 
-  it("creates a Movie Date with no partner ready", async () => {
+  it("creates a Movie Date owned by the caller's couple with no partner ready", async () => {
     const response = await app.inject({
       method: "POST",
       url: "/movie-dates",
       headers: devHeaders(DEV_USER_A),
-      payload: { name: "Movie Night", partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+      payload: { name: "Movie Night" },
     });
 
     expect(response.statusCode).toBe(201);
@@ -57,45 +74,108 @@ describe("Movie Date readiness HTTP API", () => {
     expect(body.canStart).toBe(false);
     expect(body.partnerA.ready).toBe(false);
     expect(body.partnerB.ready).toBe(false);
+    // The two partners are resolved from the caller's couple membership.
+    expect(body.partnerA.id).toBe(DEV_USER_A);
+    expect(body.partnerB.id).toBe(DEV_USER_B);
+  });
+
+  it("derives the same partners from either member of the couple", async () => {
+    const byB = await app.inject({
+      method: "POST",
+      url: "/movie-dates",
+      headers: devHeaders(DEV_USER_B),
+      payload: { name: "Their Night" },
+    });
+    expect(byB.statusCode).toBe(201);
+    const body = byB.json() as MovieDateView;
+    expect(body.partnerA.id).toBe(DEV_USER_A);
+    expect(body.partnerB.id).toBe(DEV_USER_B);
   });
 
   it("requires an identity to create a Movie Date", async () => {
     const response = await app.inject({
       method: "POST",
       url: "/movie-dates",
-      payload: { name: "Movie Night", partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+      payload: { name: "Movie Night" },
     });
     expect(response.statusCode).toBe(401);
   });
 
-  it("rejects creating a Movie Date the caller is not part of", async () => {
+  it("rejects creation for a user without a couple (honest NO_COUPLE)", async () => {
     const response = await app.inject({
       method: "POST",
       url: "/movie-dates",
       headers: devHeaders("user-other-01"),
-      payload: { name: "Movie Night", partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+      payload: { name: "Movie Night" },
     });
-    expect(response.statusCode).toBe(403);
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: { code: "NO_COUPLE", message: expect.stringContaining("not part of a couple") },
+    });
   });
 
-  it("fails closed and ignores the dev header when a provider is configured without a JWKS URL", async () => {
-    const providerApp = await buildApp({
-      config: loadConfig({ LOG_LEVEL: "silent", AUTH_PROVIDER: "clerk", DEV_AUTH_ENABLED: "true" }),
-      database: createDatabaseClient(undefined),
-      movieDates: createMovieDateStore(createDatabaseClient(undefined)),
-      couples: createCoupleStore(createDatabaseClient(undefined)),
-      dates: createDateStore(createDatabaseClient(undefined)),
-    });
-    await providerApp.ready();
+  it("rejects invalid names with a structured 400 before any persistence", async () => {
+    for (const body of [{}, { name: "" }, { name: "x".repeat(121) }]) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/movie-dates",
+        headers: devHeaders(DEV_USER_A),
+        payload: body,
+      });
+      expect(response.statusCode, `expected 400 for ${JSON.stringify(body)}`).toBe(400);
+      expect(response.json().error.code).toBeTruthy();
+    }
+  });
 
-    const response = await providerApp.inject({
+  it("ignores client-supplied partner ids — partners always come from membership", async () => {
+    const response = await app.inject({
       method: "POST",
       url: "/movie-dates",
       headers: devHeaders(DEV_USER_A),
-      payload: { name: "Movie Night", partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+      // A hostile client names other users as the partners.
+      payload: {
+        name: "Sneaky Night",
+        partnerAId: "user-other-01",
+        partnerBId: "user-other-02",
+      },
     });
-    expect(response.statusCode).toBe(401);
-    await providerApp.close();
+    expect(response.statusCode).toBe(201);
+    const body = response.json() as MovieDateView;
+    expect(body.partnerA.id).toBe(DEV_USER_A);
+    expect(body.partnerB.id).toBe(DEV_USER_B);
+  });
+
+  it("keeps couples isolated: a second couple creates Movie Dates only for itself", async () => {
+    await establishCouple(app, DEV_USER_C, DEV_USER_D);
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/movie-dates",
+      headers: devHeaders(DEV_USER_C),
+      payload: { name: "Their Own Night" },
+    });
+    expect(created.statusCode).toBe(201);
+    const theirs = created.json() as MovieDateView;
+    expect(theirs.partnerA.id).toBe(DEV_USER_C);
+    expect(theirs.partnerB.id).toBe(DEV_USER_D);
+
+    // The other couple cannot read it.
+    const foreign = await app.inject({
+      method: "GET",
+      url: `/movie-dates/${theirs.id}`,
+      headers: devHeaders(DEV_USER_A),
+    });
+    expect(foreign.statusCode).toBe(403);
+
+    // Both partners of the owning couple can.
+    for (const partner of [DEV_USER_C, DEV_USER_D]) {
+      const own = await app.inject({
+        method: "GET",
+        url: `/movie-dates/${theirs.id}`,
+        headers: devHeaders(partner),
+      });
+      expect(own.statusCode, `expected success for ${partner}`).toBe(200);
+    }
   });
 
   it("fetches the authoritative state for a member and the creator", async () => {
@@ -129,6 +209,26 @@ describe("Movie Date readiness HTTP API", () => {
       headers: devHeaders(DEV_USER_A),
     });
     expect(response.statusCode).toBe(404);
+  });
+
+  it("fails closed and ignores the dev header when a provider is configured without a JWKS URL", async () => {
+    const providerApp = await buildApp({
+      config: loadConfig({ LOG_LEVEL: "silent", AUTH_PROVIDER: "clerk", DEV_AUTH_ENABLED: "true" }),
+      database: createDatabaseClient(undefined),
+      movieDates: createMovieDateStore(createDatabaseClient(undefined)),
+      couples: createCoupleStore(createDatabaseClient(undefined)),
+      dates: createDateStore(createDatabaseClient(undefined)),
+    });
+    await providerApp.ready();
+
+    const response = await providerApp.inject({
+      method: "POST",
+      url: "/movie-dates",
+      headers: devHeaders(DEV_USER_A),
+      payload: { name: "Movie Night" },
+    });
+    expect(response.statusCode).toBe(401);
+    await providerApp.close();
   });
 
   it("lets each partner set their own readiness and gates start until both are ready", async () => {
@@ -213,5 +313,70 @@ describe("Movie Date readiness HTTP API", () => {
       payload: {},
     });
     expect(response.statusCode).toBe(400);
+  });
+
+  it("lists a couple's own Movie Dates for either partner, but never a foreign couple's", async () => {
+    const before = await app.inject({
+      method: "GET",
+      url: "/movie-dates",
+      headers: devHeaders(DEV_USER_A),
+    });
+    expect(before.statusCode).toBe(200);
+    const baseCount = (before.json() as MovieDateView[]).length;
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/movie-dates",
+      headers: devHeaders(DEV_USER_B),
+      payload: { name: "Listable Night" },
+    });
+    expect(created.statusCode).toBe(201);
+    const createdId = (created.json() as MovieDateView).id;
+
+    // Both partners of the owning couple see the same list, including it.
+    for (const partner of [DEV_USER_A, DEV_USER_B]) {
+      const response = await app.inject({
+        method: "GET",
+        url: "/movie-dates",
+        headers: devHeaders(partner),
+      });
+      expect(response.statusCode).toBe(200);
+      const list = response.json() as MovieDateView[];
+      expect(list.length).toBe(baseCount + 1);
+      expect(list.some((view) => view.id === createdId)).toBe(true);
+      // Creation ordering is preserved (newest last).
+      const newest = list[list.length - 1];
+      expect(newest?.id).toBe(createdId);
+    }
+
+    // A user from a different couple must not see this couple's Movie Dates.
+    const foreign = await app.inject({
+      method: "GET",
+      url: "/movie-dates",
+      headers: devHeaders(DEV_USER_C),
+    });
+    expect(foreign.statusCode).toBe(200);
+    const foreignList = foreign.json() as MovieDateView[];
+    expect(foreignList.some((view) => view.id === createdId)).toBe(false);
+  });
+
+  it("returns an honest NO_COUPLE for a user without a couple when listing", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movie-dates",
+      headers: devHeaders("user-solo-01"),
+    });
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: { code: "NO_COUPLE", message: expect.stringContaining("not part of a couple") },
+    });
+  });
+
+  it("requires an identity to list Movie Dates", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/movie-dates",
+    });
+    expect(response.statusCode).toBe(401);
   });
 });

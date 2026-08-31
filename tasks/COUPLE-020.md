@@ -7,7 +7,7 @@ Title: Product Movie Date Creation
 Phase: Phase 5 — Movie Date
 Category: Product / Movie Date
 Priority: High
-Status: PLANNED
+Status: AI VERIFIED (awaiting human acceptance)
 Dependency: COUPLE-015
 
 ## Objective
@@ -104,37 +104,57 @@ PENDING
 
 ### Agent
 
-PENDING
+OpenCode (implementation + verification)
 
 ### Work Performed
 
-PENDING
+Implemented and verified the production Movie Date creation flow as
+couple-authorized creation: the create body is name-only, the server resolves
+the owning couple from the authenticated user's membership and derives both
+partners, users without a couple receive an honest 404 NO_COUPLE, and
+invalid/unauthorized creation is rejected safely. Mobile provides a name-only
+create flow gated by couple state, join-by-id, deep-link entry, inline server
+rejection, and readiness/start. Fixed two verification blockers:
+`MovieDateReadinessScreen.test.tsx` `findByButton` traversed
+`instance.props.children` instead of rendered `instance.children`; and
+`apps/server/test/auth.test.ts` was not updated for the new couple requirement
+so it regressed and now establishes the couple before creating.
 
 ### Files Changed
 
-PENDING
+apps/mobile/app/movie-date.tsx; apps/mobile/src/screens/MovieDateReadinessScreen.tsx;
+apps/mobile/src/screens/MovieDateReadinessScreen.test.tsx (new); apps/server/src/app.ts;
+apps/server/src/routes/movie-dates.ts; apps/server/test/auth.test.ts;
+apps/server/test/movie-dates.test.ts; apps/server/test/movie-date-realtime.test.ts;
+apps/mobile/src/lib/api.movie-date.test.ts; packages/contracts/src/http.ts;
+packages/contracts/test/contracts.test.ts; reports/COUPLE-020-*.md (new);
+.project-state/CURRENT.md.
 
 ### Tests
 
-PENDING
+pnpm typecheck · pnpm lint · pnpm test · pnpm build · pnpm test:postgres — all PASS.
 
 ### Evidence
 
-PENDING
+All five verification gates green in one session: typecheck PASS, lint PASS,
+test 354 passed / 22 skipped, build PASS, test:postgres 376 passed / 0 skipped
+vs embedded PostgreSQL 18.4. Details in reports/COUPLE-020-save-point.md.
 
 ### Problems
 
-PENDING
+Two test defects found and fixed (see Work Performed). No remaining problems.
 
 ### Decisions
 
-PENDING
+Kept existing architecture; couple-authorized creation is the single ownership
+source of truth, never accepting partner/couple ids from the client. No schema
+change, no new dependencies, no fake persistence.
 
 ### Next Step
 
-PENDING
+Product Owner manual acceptance of the Movie Date creation flow, then COUPLE-021.
 
 ## Final Status
 
-AI VERIFIED:
-HUMAN ACCEPTED:
+AI VERIFIED: YES
+HUMAN ACCEPTED: PENDING

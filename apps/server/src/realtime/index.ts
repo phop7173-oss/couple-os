@@ -13,7 +13,8 @@ import { resolveAuthMode } from "../auth/mode";
 import type { TokenVerifier } from "../auth/types";
 import type { AuthConfig } from "../config";
 import { DEV_USER_HEADER } from "../plugins/auth";
-import { movieDateRoom } from "./rooms";
+import { movieDateRoom, type RoomKey } from "./rooms";
+import { RoomPresenceTracker } from "./presence";
 
 export interface RealtimeOptions {
   auth: AuthConfig;
@@ -66,6 +67,7 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
   );
 
   const mode = resolveAuthMode(options.auth);
+  const presence = new RoomPresenceTracker();
 
   if (mode === "token") {
     if (options.verifier === null) {
@@ -119,7 +121,22 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
       });
 
       socket.on("room:join", async (payload, ack) => {
-        ack(await joinMovieDateRoom(socket, options.movieDates, payload.roomKey));
+        const result = await joinMovieDateRoom(socket, options.movieDates, presence, payload.roomKey);
+        ack(result);
+        // When the join succeeded, broadcast the updated presence so every
+        // socket in the room (including the new one) shares the same view.
+        if (result.status === "joined" && result.presence !== undefined) {
+          socket.to(movieDateRoom(payload.roomKey)).emit("room:presence", result.presence);
+        }
+      });
+
+      socket.on("disconnect", () => {
+        for (const { roomKey, presentUserIds } of presence.removeSocket(socket.id)) {
+          const movieDateId = movieDateIdOf(roomKey);
+          if (movieDateId !== null) {
+            io.to(roomKey).emit("room:presence", { movieDateId, presentUserIds });
+          }
+        }
       });
     },
   );
@@ -134,6 +151,7 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
 async function joinMovieDateRoom(
   socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>,
   movieDates: MovieDateStore,
+  presence: RoomPresenceTracker,
   movieDateId: string,
 ): Promise<RoomJoinResult> {
   const userId = socket.data.user?.id;
@@ -143,6 +161,25 @@ async function joinMovieDateRoom(
   const allowed = await movieDates.isMember({ id: movieDateId, userId });
   if (allowed) {
     await socket.join(movieDateRoom(movieDateId));
+    presence.join(socket.id, movieDateRoom(movieDateId), userId);
+    return {
+      status: "joined",
+      roomKey: movieDateId,
+      presence: { movieDateId, presentUserIds: presence.snapshot(movieDateRoom(movieDateId)) },
+    };
   }
-  return { status: allowed ? "joined" : "rejected", roomKey: movieDateId };
+  return { status: "rejected", roomKey: movieDateId };
+}
+
+/**
+ * Extracts the Movie Date id from a room key of the form
+ * `movie-date:<id>`. Returns null for any other room shape.
+ */
+function movieDateIdOf(roomKey: RoomKey): string | null {
+  const prefix = "movie-date:";
+  if (!roomKey.startsWith(prefix)) {
+    return null;
+  }
+  const id = roomKey.slice(prefix.length);
+  return id === "" ? null : id;
 }

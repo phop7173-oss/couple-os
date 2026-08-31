@@ -66,6 +66,13 @@ function findById(root: ReturnType<typeof createRoot>, id: string) {
   return matches[0];
 }
 
+function findByAccessibilityLabel(root: ReturnType<typeof createRoot>, label: string) {
+  const matches = root.container.queryAll(
+    (instance) => instance.props?.accessibilityLabel === label,
+  );
+  return matches[0];
+}
+
 function collectText(node: unknown, out: string[] = []): string[] {
   if (typeof node === "string") {
     out.push(node);
@@ -221,6 +228,54 @@ describe("DatesScreen date status rendering", () => {
     expect(text).toContain("2 dates");
     expect(text).toContain("Morning brunch");
     expect(text).toContain("Evening walk");
+
+    root.unmount();
+  });
+
+  it("shows a field-specific error for an impossible date instead of submitting", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        if (typeof url === "string" && url.includes("/couple")) {
+          return { ok: true, status: 200, json: async () => coupleView };
+        }
+        if (typeof url === "string" && url.includes("/dates")) {
+          return { ok: true, status: 200, json: async () => [plannedDate] };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+
+    const root = renderDates();
+    await act(async () => {
+      findById(root, "probe-sign-in").props.onClick();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+
+    const titleInput = findById(root, "date-title");
+    const monthInput = findByAccessibilityLabel(root, "Month");
+    const dayInput = findByAccessibilityLabel(root, "Day");
+    expect(monthInput).toBeTruthy();
+    expect(dayInput).toBeTruthy();
+    act(() => {
+      titleInput.props.onChangeText("Winter picnic");
+      monthInput.props.onChangeText("2");
+      dayInput.props.onChangeText("31");
+    });
+
+    const createButton = findById(root, "create-date");
+    act(() => {
+      createButton.props.onPress();
+    });
+
+    const joined = collectText(root.container.toJSON()).join(" ").replace(/\s+/g, " ");
+    expect(joined).toContain("February");
+    expect(joined).toContain("28");
+    // Nothing was posted: an impossible date is blocked locally.
+    expect(joined).not.toContain("is on your shared calendar.");
 
     root.unmount();
   });

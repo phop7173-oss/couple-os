@@ -4,6 +4,7 @@ import {
   deriveStatus,
   movieDateStatusSchema,
   movieDateViewSchema,
+  roomPresenceSchema,
   toMovieDateView,
   type MovieDateRecord,
 } from "../src/movie-date";
@@ -125,5 +126,29 @@ describe("toMovieDateView", () => {
     const view = toMovieDateView({ ...record, status: "STARTED", aReady: true, bReady: true });
     expect(view.status).toBe("STARTED");
     expect(view.canStart).toBe(false);
+  });
+});
+
+describe("roomPresenceSchema", () => {
+  it("accepts a valid presence payload", () => {
+    expect(
+      roomPresenceSchema.safeParse({
+        movieDateId: "movie-date-0001",
+        presentUserIds: ["user-alpha-01", "user-bravo-01"],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("accepts an empty presence set", () => {
+    expect(
+      roomPresenceSchema.safeParse({ movieDateId: "movie-date-0001", presentUserIds: [] }).success,
+    ).toBe(true);
+  });
+
+  it("rejects an invalid user id or a missing set", () => {
+    expect(
+      roomPresenceSchema.safeParse({ movieDateId: "movie-date-0001", presentUserIds: [""] }).success,
+    ).toBe(false);
+    expect(roomPresenceSchema.safeParse({ movieDateId: "movie-date-0001" }).success).toBe(false);
   });
 });
