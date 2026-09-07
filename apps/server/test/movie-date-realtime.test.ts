@@ -74,15 +74,23 @@ describe("Movie Date readiness realtime", () => {
   it("admits both partners to the date room and rejects a non-member", async () => {
     const id = await createDate();
 
+    const defaultPlayback = {
+      status: "paused",
+      position: 0,
+      revision: 0,
+      updatedAt: "1970-01-01T00:00:00.000Z",
+    };
     expect(await joinRoom(socketA, id)).toEqual({
       status: "joined",
       roomKey: id,
       presence: { movieDateId: id, presentUserIds: [DEV_USER_A] },
+      playbackState: defaultPlayback,
     });
     expect(await joinRoom(socketB, id)).toEqual({
       status: "joined",
       roomKey: id,
       presence: { movieDateId: id, presentUserIds: [DEV_USER_A, DEV_USER_B] },
+      playbackState: defaultPlayback,
     });
     expect(await joinRoom(socketOther, id)).toEqual({ status: "rejected", roomKey: id });
   });
@@ -109,16 +117,23 @@ describe("Movie Date readiness realtime", () => {
     expect(forB.state).toEqual(forA.state);
   });
 
-  it("broadcasts date:started to both partners once both are ready", async () => {
+  it("broadcasts date:started to both partners once the movie is fixed and both are ready", async () => {
     const id = await createDate();
     await joinRoom(socketA, id);
     await joinRoom(socketB, id);
 
+    // The creator fixes the movie — making the creator ready server-side.
     await app.inject({
       method: "PATCH",
-      url: `/movie-dates/${id}/readiness`,
+      url: `/movie-dates/${id}/media`,
       headers: { "x-couple-os-dev-user": DEV_USER_A },
-      payload: { ready: true },
+      payload: {
+        id: "fp-abc123",
+        filename: "movie.mp4",
+        mimeType: "video/mp4",
+        duration: 5400,
+        size: 100,
+      },
     });
     await app.inject({
       method: "PATCH",

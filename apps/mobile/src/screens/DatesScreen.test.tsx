@@ -280,6 +280,78 @@ describe("DatesScreen date status rendering", () => {
     root.unmount();
   });
 
+  it("shows a per-field title error under the title instead of a bottom-only message", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        if (typeof url === "string" && url.includes("/couple")) {
+          return { ok: true, status: 200, json: async () => coupleView };
+        }
+        if (typeof url === "string" && url.includes("/dates")) {
+          return { ok: true, status: 200, json: async () => [plannedDate] };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+
+    const root = renderDates();
+    await act(async () => {
+      findById(root, "probe-sign-in").props.onClick();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+
+    // Submitting with an empty title shows an actionable per-field message.
+    const createButton = findById(root, "create-date");
+    act(() => {
+      createButton.props.onPress();
+    });
+
+    const joined = collectText(root.container.toJSON()).join(" ").replace(/\s+/g, " ");
+    expect(joined).toContain("Please give your date a title.");
+    expect(joined).not.toContain("Give the date a title.");
+    // Nothing was posted for an empty title.
+    const posted = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+      (call: unknown[]) => (call[1] as { method?: string })?.method === "POST",
+    );
+    expect(posted).toHaveLength(0);
+
+    root.unmount();
+  });
+
+  it("shows a human-readable date preview, never a raw ISO timestamp, while entering a date", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        if (typeof url === "string" && url.includes("/couple")) {
+          return { ok: true, status: 200, json: async () => coupleView };
+        }
+        if (typeof url === "string" && url.includes("/dates")) {
+          return { ok: true, status: 200, json: async () => [plannedDate] };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+
+    const root = renderDates();
+    await act(async () => {
+      findById(root, "probe-sign-in").props.onClick();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+
+    const joined = collectText(root.container.toJSON()).join(" ").replace(/\s+/g, " ");
+    // A spoken preview like "5 May 2027 · 19:30", never "2027-05-05 19:30".
+    expect(joined).toMatch(/\d{1,2} [A-Z][a-z]+ \d{4} · \d{2}:\d{2}/);
+    expect(joined).not.toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
+
+    root.unmount();
+  });
+
   it("shows date titles from multiple groups in chronological order", async () => {
     const early: DateView = {
       ...plannedDate,

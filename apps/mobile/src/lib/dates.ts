@@ -41,8 +41,9 @@ export function toIsoScheduledFor(input: string): string | null {
 }
 
 /**
- * Renders a stored ISO timestamp as a compact local date/time label.
- * Falls back to the raw value when it cannot be interpreted.
+ * Renders a stored ISO timestamp as a compact local date/time label, e.g.
+ * "31 December 2026 · 19:30". Falls back to the raw value when it cannot be
+ * interpreted. Preserves the stored wall-clock time for the device's zone.
  */
 export function formatScheduledFor(scheduledFor: string): string {
   const parsed = new Date(scheduledFor);
@@ -51,7 +52,7 @@ export function formatScheduledFor(scheduledFor: string): string {
   }
   const pad = (value: number): string => String(value).padStart(2, "0");
   return (
-    `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())} ` +
+    `${parsed.getDate()} ${monthName(parsed.getMonth() + 1)} ${parsed.getFullYear()} · ` +
     `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`
   );
 }

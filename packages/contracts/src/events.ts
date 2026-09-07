@@ -2,8 +2,15 @@ import { z } from "zod";
 import {
   idSchema,
   isoTimestampSchema,
+  mediaTransferAcceptSchema,
+  mediaTransferRequestSchema,
+  mediaTransferStateBroadcastSchema,
+  mediaTransferStateUpdateSchema,
   movieDateViewSchema,
+  playbackStateSchema,
   roomPresenceSchema,
+  webrtcSignalRelaySchema,
+  webrtcSignalSchema,
 } from "@couple-os/shared";
 
 export const pingPayloadSchema = z.object({
@@ -33,6 +40,12 @@ export const roomJoinResultSchema = z.object({
    * immediately instead of waiting for the next presence change.
    */
   presence: roomPresenceSchema.optional(),
+  /**
+   * Present only on a successful join. Carries the room's current
+   * authoritative playback state so a reconnecting client can resync
+   * playback immediately without waiting for the next playback:state event.
+   */
+  playbackState: playbackStateSchema.optional(),
 });
 
 export type RoomJoinResult = z.infer<typeof roomJoinResultSchema>;
@@ -69,6 +82,91 @@ export const dateStartedPayloadSchema = z.object({
 export type DateStartedPayload = z.infer<typeof dateStartedPayloadSchema>;
 
 /**
+ * Emitted to every socket in the Movie Date room when the fixed media source
+ * is established (creator selected media). Carries the full authoritative
+ * view so the partner learns the fixed media identity/metadata immediately,
+ * including via realtime.
+ */
+export const mediaSourceUpdatedPayloadSchema = z.object({
+  movieDateId: idSchema,
+  state: movieDateViewSchema,
+});
+
+export type MediaSourceUpdatedPayload = z.infer<typeof mediaSourceUpdatedPayloadSchema>;
+
+/**
+ * A client emits this when the local user performs a playback action
+ * (play, pause, seek). The server validates membership, merges it into the
+ * authoritative room state, and broadcasts the result.
+ */
+export const playbackUpdatePayloadSchema = z.object({
+  movieDateId: idSchema,
+  status: z.enum(["playing", "paused"]),
+  position: z.number().min(0),
+});
+
+export type PlaybackUpdatePayload = z.infer<typeof playbackUpdatePayloadSchema>;
+
+/**
+ * Emitted to every socket in the Movie Date room whenever the authoritative
+ * playback state changes. The payload carries the full state so clients can
+ * render idempotently regardless of event order.
+ */
+export const playbackStateUpdatedPayloadSchema = z.object({
+  movieDateId: idSchema,
+  state: playbackStateSchema,
+});
+
+export type PlaybackStateUpdatedPayload = z.infer<typeof playbackStateUpdatedPayloadSchema>;
+
+/**
+ * Media-transfer (COUPLE-023B) realtime payloads.
+ *
+ * WebRTC signaling (offer/answer/ICE) and transfer-control state flow over the
+ * existing authenticated Socket.IO infrastructure, but movie BYTES do not. The
+ * server relays signaling and transfer state to the correct authorized partner;
+ * the actual media payload moves over a peer WebRTC DataChannel.
+ */
+export const mediaTransferRequestPayloadSchema = mediaTransferRequestSchema;
+export type MediaTransferRequestPayload = z.infer<typeof mediaTransferRequestPayloadSchema>;
+
+export const mediaTransferAcceptPayloadSchema = mediaTransferAcceptSchema;
+export type MediaTransferAcceptPayload = z.infer<typeof mediaTransferAcceptPayloadSchema>;
+
+export const mediaTransferStateUpdatePayloadSchema = mediaTransferStateUpdateSchema;
+export type MediaTransferStateUpdatePayload = z.infer<typeof mediaTransferStateUpdatePayloadSchema>;
+
+export const mediaTransferStateBroadcastPayloadSchema = mediaTransferStateBroadcastSchema;
+export type MediaTransferStateBroadcastPayload = z.infer<
+  typeof mediaTransferStateBroadcastPayloadSchema
+>;
+
+/**
+ * Server → client: the creator accepted a media-transfer request and supplies
+ * the real client-side file metadata (size/totalChunks/filename/mimeType) the
+ * receiver uses for progress, completion, resume and verification. Carries no
+ * movie bytes or local paths.
+ */
+export const mediaTransferAcceptedPayloadSchema = z.object({
+  movieDateId: idSchema,
+  transferId: idSchema,
+  mediaId: idSchema,
+  metadata: z.object({
+    filename: z.string().min(1).max(255),
+    mimeType: z.string().min(1).max(120),
+    size: z.number().int().min(0),
+    totalChunks: z.number().int().min(1),
+  }),
+});
+export type MediaTransferAcceptedPayload = z.infer<typeof mediaTransferAcceptedPayloadSchema>;
+
+export const webrtcSignalPayloadSchema = webrtcSignalSchema;
+export type WebRtcSignalPayload = z.infer<typeof webrtcSignalPayloadSchema>;
+
+export const webrtcSignalRelayPayloadSchema = webrtcSignalRelaySchema;
+export type WebRtcSignalRelayPayload = z.infer<typeof webrtcSignalRelayPayloadSchema>;
+
+/**
  * The type-safe Socket.IO event maps used by both the server
  * (`new Server<ClientToServerEvents, ServerToClientEvents, ...>`) and the
  * mobile client (`io<ClientToServerEvents, ServerToClientEvents>(...)`).
@@ -77,13 +175,23 @@ export type DateStartedPayload = z.infer<typeof dateStartedPayloadSchema>;
 export interface ClientToServerEvents {
   ping: (payload: PingPayload, ack: (result: PongPayload) => void) => void;
   "room:join": (payload: RoomJoinPayload, ack: (result: RoomJoinResult) => void) => void;
+  "playback:update": (payload: PlaybackUpdatePayload) => void;
+  "transfer:request": (payload: MediaTransferRequestPayload) => void;
+  "transfer:accept": (payload: MediaTransferAcceptPayload) => void;
+  "transfer:state": (payload: MediaTransferStateUpdatePayload) => void;
+  "webrtc:signal": (payload: WebRtcSignalPayload) => void;
 }
 
 export interface ServerToClientEvents {
   pong: (payload: PongPayload) => void;
   "readiness:updated": (payload: ReadinessUpdatedPayload) => void;
   "date:started": (payload: DateStartedPayload) => void;
+  "media:updated": (payload: MediaSourceUpdatedPayload) => void;
   "room:presence": (payload: RoomPresenceUpdatedPayload) => void;
+  "playback:state": (payload: PlaybackStateUpdatedPayload) => void;
+  "transfer:state": (payload: MediaTransferStateBroadcastPayload) => void;
+  "transfer:accepted": (payload: MediaTransferAcceptedPayload) => void;
+  "webrtc:signal": (payload: WebRtcSignalRelayPayload) => void;
 }
 
 export interface InterServerEvents {

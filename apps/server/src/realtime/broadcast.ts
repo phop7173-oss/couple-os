@@ -1,10 +1,12 @@
-import type { MovieDateView } from "@couple-os/shared";
+import type { MovieDateView, PlaybackState } from "@couple-os/shared";
 import type { RealtimeServer } from "./index";
 import { movieDateRoom } from "./rooms";
 
 export interface MovieDateBroadcaster {
   emitReadinessUpdated(movieDateId: string, state: MovieDateView): void;
   emitDateStarted(movieDateId: string, state: MovieDateView): void;
+  emitMediaSourceUpdated(movieDateId: string, state: MovieDateView): void;
+  emitPlaybackState(movieDateId: string, state: PlaybackState): void;
 }
 
 /**
@@ -19,6 +21,12 @@ export function createMovieDateBroadcaster(io: RealtimeServer): MovieDateBroadca
     },
     emitDateStarted(movieDateId, state) {
       io.to(movieDateRoom(movieDateId)).emit("date:started", { movieDateId, state });
+    },
+    emitMediaSourceUpdated(movieDateId, state) {
+      io.to(movieDateRoom(movieDateId)).emit("media:updated", { movieDateId, state });
+    },
+    emitPlaybackState(movieDateId, state) {
+      io.to(movieDateRoom(movieDateId)).emit("playback:state", { movieDateId, state });
     },
   };
 }

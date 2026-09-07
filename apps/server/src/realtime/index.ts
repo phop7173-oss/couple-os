@@ -15,6 +15,8 @@ import type { AuthConfig } from "../config";
 import { DEV_USER_HEADER } from "../plugins/auth";
 import { movieDateRoom, type RoomKey } from "./rooms";
 import { RoomPresenceTracker } from "./presence";
+import { PlaybackStateManager } from "./playback";
+import { MediaTransferCoordinator } from "./signaling";
 
 export interface RealtimeOptions {
   auth: AuthConfig;
@@ -59,15 +61,26 @@ type RealtimeSocket = Socket<
  * after the server confirms the socket's user is one of the partners.
  */
 export function registerRealtime(app: FastifyInstance, options: RealtimeOptions): RealtimeServer {
+  // CORS mirrors the HTTP API (see buildApp): an explicit `CORS_ORIGIN`
+  // allow-list restricts which browser origins may open a websocket (the
+  // production fail-closed posture). An empty list — the documented
+  // local-development default — reflects the requesting origin instead, so
+  // the Expo web client (any local port) can establish the realtime
+  // connection in the browser. `origin: true` reflects the request origin.
+  const socketCors: { origin: string[] | true } = {
+    origin: options.corsOrigin.length === 0 ? true : options.corsOrigin,
+  };
   const io = new Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>(
     app.server,
     {
-      cors: { origin: options.corsOrigin },
+      cors: socketCors,
     },
   );
 
   const mode = resolveAuthMode(options.auth);
   const presence = new RoomPresenceTracker();
+  const playback = new PlaybackStateManager();
+  const transfers = new MediaTransferCoordinator(options.movieDates);
 
   if (mode === "token") {
     if (options.verifier === null) {
@@ -122,6 +135,11 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
 
       socket.on("room:join", async (payload, ack) => {
         const result = await joinMovieDateRoom(socket, options.movieDates, presence, payload.roomKey);
+        // Attach the room's current playback state on successful join so
+        // reconnecting clients can resync playback immediately.
+        if (result.status === "joined") {
+          result.playbackState = playback.getState(payload.roomKey);
+        }
         ack(result);
         // When the join succeeded, broadcast the updated presence so every
         // socket in the room (including the new one) shares the same view.
@@ -130,7 +148,75 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
         }
       });
 
+      socket.on("playback:update", (payload) => {
+        const userId = socket.data.user?.id;
+        if (userId === undefined) {
+          return;
+        }
+        // Verify the socket is in the room (membership was validated on
+        // room:join). The Socket.IO room membership is the runtime check.
+        const roomKey = movieDateRoom(payload.movieDateId);
+        const rooms = socket.rooms;
+        if (!rooms.has(roomKey)) {
+          return;
+        }
+        const newState = playback.update(payload.movieDateId, {
+          status: payload.status,
+          position: payload.position,
+        });
+        io.to(roomKey).emit("playback:state", {
+          movieDateId: payload.movieDateId,
+          state: newState,
+        });
+      });
+
+      socket.on("transfer:request", (payload) => {
+        void transfers.request(socket, payload).then((result) => {
+          if (result.ok) {
+            // Notify the creator a receiver wants the fixed media, including
+            // the receiver's transfer id so the creator accepts THAT session.
+            const roomKey = movieDateRoom(payload.movieDateId);
+            socket.to(roomKey).emit("transfer:state", {
+              movieDateId: payload.movieDateId,
+              fromRole: "receiver",
+              transferId: payload.transferId,
+              state: "signaling",
+            });
+          }
+        });
+      });
+
+      socket.on("transfer:accept", (payload) => {
+        void transfers.accept(socket, payload).then((result) => {
+          if (result.ok && result.relayTo && result.relayPayload) {
+            const target = io.sockets.sockets.get(result.relayTo);
+            if (target !== undefined && target.rooms.has(movieDateRoom(payload.movieDateId))) {
+              target.emit("transfer:accepted", {
+                movieDateId: payload.movieDateId,
+                transferId: result.relayPayload.transferId,
+                mediaId: result.relayPayload.mediaId,
+                metadata: {
+                  filename: result.relayPayload.metadata.filename,
+                  mimeType: result.relayPayload.metadata.mimeType,
+                  size: result.relayPayload.metadata.size,
+                  totalChunks: result.relayPayload.metadata.totalChunks,
+                },
+              });
+            }
+          }
+        });
+      });
+
+      socket.on("transfer:state", (payload) => {
+        void transfers.stateUpdate(io, socket, payload);
+      });
+
+      socket.on("webrtc:signal", (payload) => {
+        void transfers.signal(io, socket, payload);
+      });
+
       socket.on("disconnect", () => {
+        transfers.cleanupSocket(socket.id);
         for (const { roomKey, presentUserIds } of presence.removeSocket(socket.id)) {
           const movieDateId = movieDateIdOf(roomKey);
           if (movieDateId !== null) {

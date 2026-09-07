@@ -211,6 +211,21 @@ describe("Movie Date creation & readiness HTTP API", () => {
     expect(response.statusCode).toBe(404);
   });
 
+  it("rejects a malformed :id param with 400 before any store lookup", async () => {
+    const tooShort = await app.inject({
+      method: "GET",
+      url: "/movie-dates/abc",
+      headers: devHeaders(DEV_USER_A),
+    });
+    expect(tooShort.statusCode).toBe(400);
+    const badChar = await app.inject({
+      method: "GET",
+      url: "/movie-dates/date@id-0001",
+      headers: devHeaders(DEV_USER_A),
+    });
+    expect(badChar.statusCode).toBe(400);
+  });
+
   it("fails closed and ignores the dev header when a provider is configured without a JWKS URL", async () => {
     const providerApp = await buildApp({
       config: loadConfig({ LOG_LEVEL: "silent", AUTH_PROVIDER: "clerk", DEV_AUTH_ENABLED: "true" }),
@@ -231,9 +246,12 @@ describe("Movie Date creation & readiness HTTP API", () => {
     await providerApp.close();
   });
 
-  it("lets each partner set their own readiness and gates start until both are ready", async () => {
+  it("couples media fixing, readiness and start: no media fixed means no start", async () => {
     const { id } = await createDate();
 
+    // Both partners mark ready, but no media is fixed — the date stays PENDING
+    // and cannot start. This is the core COUPLE-format coupling: a Movie Date
+    // is never ready to watch without a fixed film.
     const aReady = await app.inject({
       method: "PATCH",
       url: `/movie-dates/${id}/readiness`,
@@ -247,13 +265,50 @@ describe("Movie Date creation & readiness HTTP API", () => {
     expect(aBody.status).toBe("PENDING");
     expect(aBody.canStart).toBe(false);
 
-    const startTooEarly = await app.inject({
+    const bReady = await app.inject({
+      method: "PATCH",
+      url: `/movie-dates/${id}/readiness`,
+      headers: devHeaders(DEV_USER_B),
+      payload: { ready: true },
+    });
+    const bBody = bReady.json() as MovieDateView;
+    expect(bBody.partnerA.ready).toBe(true);
+    expect(bBody.partnerB.ready).toBe(true);
+    // Both ready but no fixed media → still not ready to start.
+    expect(bBody.status).toBe("PENDING");
+    expect(bBody.canStart).toBe(false);
+
+    const noMediaStart = await app.inject({
       method: "POST",
       url: `/movie-dates/${id}/start`,
       headers: devHeaders(DEV_USER_A),
     });
-    expect(startTooEarly.statusCode).toBe(409);
+    expect(noMediaStart.statusCode).toBe(409);
+  });
 
+  it("starts only after the creator fixes media and both partners are ready", async () => {
+    const { id } = await createDate();
+
+    // The creator (Partner A) fixes the movie — this makes them ready.
+    const fix = await app.inject({
+      method: "PATCH",
+      url: `/movie-dates/${id}/media`,
+      headers: devHeaders(DEV_USER_A),
+      payload: {
+        id: "fp-abc123",
+        filename: "movie.mp4",
+        mimeType: "video/mp4",
+        duration: 5400,
+        size: 100,
+      },
+    });
+    expect(fix.statusCode).toBe(200);
+    const fixBody = fix.json() as MovieDateView;
+    expect(fixBody.mediaSource?.filename).toBe("movie.mp4");
+    expect(fixBody.partnerA.ready).toBe(true);
+    expect(fixBody.canStart).toBe(false);
+
+    // Partner marks ready → READY and canStart.
     const bReady = await app.inject({
       method: "PATCH",
       url: `/movie-dates/${id}/readiness`,
@@ -378,5 +433,90 @@ describe("Movie Date creation & readiness HTTP API", () => {
       url: "/movie-dates",
     });
     expect(response.statusCode).toBe(401);
+  });
+
+  describe("fixed media source (PATCH /movie-dates/:id/media)", () => {
+    const media = {
+      id: "fp-abc123",
+      filename: "movie.mp4",
+      mimeType: "video/mp4",
+      duration: 5400,
+      size: 1_234_567_890,
+    };
+
+    it("lets the creator fix the media source once and returns it in the view", async () => {
+      const { id } = await createDate();
+      const response = await app.inject({
+        method: "PATCH",
+        url: `/movie-dates/${id}/media`,
+        headers: devHeaders(DEV_USER_A),
+        payload: media,
+      });
+      expect(response.statusCode).toBe(200);
+      const body = response.json() as MovieDateView;
+      expect(body.mediaSource).toEqual(media);
+      // Choosing the fixed movie marks the creator ready immediately.
+      expect(body.partnerA.ready).toBe(true);
+    });
+
+    it("persists the fixed media across reads", async () => {
+      const { id } = await createDate();
+      await app.inject({
+        method: "PATCH",
+        url: `/movie-dates/${id}/media`,
+        headers: devHeaders(DEV_USER_A),
+        payload: media,
+      });
+      const fetched = await app.inject({
+        method: "GET",
+        url: `/movie-dates/${id}`,
+        headers: devHeaders(DEV_USER_B),
+      });
+      expect(fetched.statusCode).toBe(200);
+      expect((fetched.json() as MovieDateView).mediaSource).toEqual(media);
+    });
+
+    it("rejects a second media selection (media is fixed)", async () => {
+      const { id } = await createDate();
+      await app.inject({
+        method: "PATCH",
+        url: `/movie-dates/${id}/media`,
+        headers: devHeaders(DEV_USER_A),
+        payload: media,
+      });
+      const second = await app.inject({
+        method: "PATCH",
+        url: `/movie-dates/${id}/media`,
+        headers: devHeaders(DEV_USER_A),
+        payload: media,
+      });
+      expect(second.statusCode).toBe(409);
+    });
+
+    it("lets either partner fix the media source and marks them ready", async () => {
+      const { id } = await createDate();
+      const response = await app.inject({
+        method: "PATCH",
+        url: `/movie-dates/${id}/media`,
+        headers: devHeaders(DEV_USER_B),
+        payload: media,
+      });
+      expect(response.statusCode).toBe(200);
+      const body = response.json() as MovieDateView;
+      expect(body.mediaSource).toEqual(media);
+      // Choosing the fixed movie marks the selecting partner ready immediately.
+      expect(body.partnerB.ready).toBe(true);
+    });
+
+    it("rejects a media body missing the id", async () => {
+      const { id } = await createDate();
+      const response = await app.inject({
+        method: "PATCH",
+        url: `/movie-dates/${id}/media`,
+        headers: devHeaders(DEV_USER_A),
+        payload: { filename: "x.mp4" },
+      });
+      expect(response.statusCode).toBe(400);
+    });
   });
 });

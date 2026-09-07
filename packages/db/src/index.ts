@@ -12,8 +12,10 @@ export { dateStatusEnum, dates, type DateRow } from "./schema";
 export {
   createMovieDateStore,
   CannotStartMovieDateError,
+  MediaAlreadySetError,
   MovieDateNotFoundError,
   NotAMemberError,
+  NotMediaCreatorError,
   InMemoryMovieDateStore,
   PostgresMovieDateStore,
   type CreateMovieDateInput,

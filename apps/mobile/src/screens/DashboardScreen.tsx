@@ -160,8 +160,7 @@ function DashboardSections(props: { coupleStatus: CoupleStatus; userId: string |
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>Connect your couple to plan dates</Text>
             <Text style={styles.emptyBody}>
-              Shared dates belong to a couple. Establish your couple space first, then your plans
-              and Movie Dates will appear here.
+              Establish your couple space, then your plans and Movie Dates will appear here.
             </Text>
             <Link href={appRoutes.couple} asChild>
               <Pressable style={styles.primaryButton} accessibilityRole="button">
@@ -174,7 +173,7 @@ function DashboardSections(props: { coupleStatus: CoupleStatus; userId: string |
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>Plan a Movie Date together</Text>
             <Text style={styles.emptyBody}>
-              Connect your couple, then create or join a shared Movie Date with your partner.
+              Connect your couple, then create or join a shared Movie Date.
             </Text>
             <Link href={appRoutes.cinema} asChild>
               <Pressable style={styles.ghostButton} accessibilityRole="button">
@@ -220,8 +219,7 @@ function DashboardSections(props: { coupleStatus: CoupleStatus; userId: string |
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>No Movie Date yet</Text>
             <Text style={styles.emptyBody}>
-              Create a Movie Date and share its ID with your partner, or join theirs, to watch
-              together.
+              Create one and share its ID with your partner, or join theirs to watch together.
             </Text>
             <Link href={appRoutes.cinema} asChild>
               <Pressable style={styles.primaryButton} accessibilityRole="button">

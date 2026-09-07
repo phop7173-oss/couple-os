@@ -29,11 +29,13 @@ describe("toIsoScheduledFor", () => {
 });
 
 describe("formatScheduledFor", () => {
-  it("renders a stored ISO timestamp as a compact label", () => {
+  it("renders a stored ISO timestamp as a human-readable label", () => {
     const formatted = formatScheduledFor("2026-12-31T19:30:00.000Z");
-    // The exact wall-clock time depends on the machine's time zone; both
-    // parts of the label must still be present.
-    expect(formatted).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+    // The exact wall-clock time depends on the machine's time zone; the
+    // label must still be human-readable: a spoken month name (never a raw
+    // ISO timestamp), a year, and a time.
+    expect(formatted).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4} · \d{2}:\d{2}$/);
+    expect(formatted).not.toMatch(/^\d{4}-\d{2}-\d{2} /);
   });
 
   it("falls back to the raw value when it cannot be interpreted", () => {

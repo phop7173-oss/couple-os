@@ -5,11 +5,13 @@ import {
   deriveCanStart,
   deriveStatus,
   nowIso,
+  type MediaSource,
   type MovieDateRecord,
 } from "@couple-os/shared";
 import { movieDates, type MovieDateRow } from "../schema";
 import {
   CannotStartMovieDateError,
+  MediaAlreadySetError,
   MovieDateNotFoundError,
   NotAMemberError,
   type CreateMovieDateInput,
@@ -107,7 +109,47 @@ export class PostgresMovieDateStore implements MovieDateStore {
       .set({
         aReady,
         bReady,
-        status: deriveStatus(aReady, bReady, row.status),
+        status: deriveStatus(aReady, bReady, row.status, row.mediaId !== null),
+        updatedAt: nowIso(),
+      })
+      .where(eq(movieDates.id, input.id))
+      .returning();
+    const updatedRow = updated[0];
+    if (updatedRow === undefined) {
+      throw new MovieDateNotFoundError();
+    }
+    return rowToRecord(updatedRow);
+  }
+
+  async setMediaSource(input: { id: string; userId: string; media: MediaSource }): Promise<MovieDateRecord> {
+    const rows = await this.db.select().from(movieDates).where(eq(movieDates.id, input.id));
+    const row = rows[0];
+    if (row === undefined) {
+      throw new MovieDateNotFoundError();
+    }
+    if (row.partnerAId !== input.userId && row.partnerBId !== input.userId) {
+      throw new NotAMemberError();
+    }
+    if (row.mediaId !== null) {
+      throw new MediaAlreadySetError();
+    }
+    // Either partner may fix the media — the first to do so locks it. Choosing
+    // the fixed movie is an act of readiness: the partner who picked the film
+    // is immediately ready to watch it.
+    const isA = row.partnerAId === input.userId;
+    const aReady = isA ? true : row.aReady;
+    const bReady = isA ? row.bReady : true;
+    const updated = await this.db
+      .update(movieDates)
+      .set({
+        mediaId: input.media.id,
+        mediaFilename: input.media.filename,
+        mediaMimeType: input.media.mimeType,
+        mediaDuration: input.media.duration === null || input.media.duration === undefined ? null : String(input.media.duration),
+        mediaSize: String(input.media.size),
+        aReady,
+        bReady,
+        status: deriveStatus(aReady, bReady, row.status, true),
         updatedAt: nowIso(),
       })
       .where(eq(movieDates.id, input.id))
@@ -128,7 +170,7 @@ export class PostgresMovieDateStore implements MovieDateStore {
     if (row.partnerAId !== input.userId && row.partnerBId !== input.userId) {
       throw new NotAMemberError();
     }
-    if (!deriveCanStart(row.aReady, row.bReady, row.status)) {
+    if (!deriveCanStart(row.aReady, row.bReady, row.status, row.mediaId !== null)) {
       throw new CannotStartMovieDateError();
     }
     const updated = await this.db
@@ -152,8 +194,29 @@ function rowToRecord(row: MovieDateRow): MovieDateRecord {
     partnerBId: row.partnerBId,
     aReady: row.aReady,
     bReady: row.bReady,
+    mediaSource: mediaFromRow(row),
     status: row.status,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+  };
+}
+
+/** Reconstructs the fixed media source from its safe metadata columns. */
+function mediaFromRow(row: MovieDateRow): MediaSource | null {
+  if (row.mediaId === null) {
+    return null;
+  }
+  let duration: number | null = null;
+  if (row.mediaDuration !== null) {
+    const parsed = Number(row.mediaDuration);
+    duration = Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  }
+  const size = Number(row.mediaSize ?? "0");
+  return {
+    id: row.mediaId,
+    filename: row.mediaFilename ?? "",
+    mimeType: row.mediaMimeType ?? "",
+    duration,
+    size: Number.isFinite(size) && size >= 0 ? size : 0,
   };
 }

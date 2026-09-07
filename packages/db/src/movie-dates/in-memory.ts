@@ -1,6 +1,7 @@
 import { deriveCanStart, deriveStatus, nowIso, type MovieDateRecord } from "@couple-os/shared";
 import {
   CannotStartMovieDateError,
+  MediaAlreadySetError,
   MovieDateNotFoundError,
   NotAMemberError,
   type CreateMovieDateInput,
@@ -29,6 +30,7 @@ export class InMemoryMovieDateStore implements MovieDateStore {
       partnerBId: input.partnerBId,
       aReady: false,
       bReady: false,
+      mediaSource: null,
       status: "PENDING",
       createdAt: now,
       updatedAt: now,
@@ -73,7 +75,7 @@ export class InMemoryMovieDateStore implements MovieDateStore {
       ...record,
       aReady,
       bReady,
-      status: deriveStatus(aReady, bReady, record.status),
+      status: deriveStatus(aReady, bReady, record.status, record.mediaSource !== null),
       updatedAt: nowIso(),
     };
     this.records.set(record.id, updated);
@@ -88,7 +90,7 @@ export class InMemoryMovieDateStore implements MovieDateStore {
     if (record.partnerAId !== input.userId && record.partnerBId !== input.userId) {
       throw new NotAMemberError();
     }
-    if (!deriveCanStart(record.aReady, record.bReady, record.status)) {
+    if (!deriveCanStart(record.aReady, record.bReady, record.status, record.mediaSource !== null)) {
       throw new CannotStartMovieDateError();
     }
     const updated: MovieDateRecord = {
@@ -97,6 +99,35 @@ export class InMemoryMovieDateStore implements MovieDateStore {
       updatedAt: nowIso(),
     };
     this.records.set(input.id, updated);
+    return updated;
+  }
+
+  async setMediaSource(input: { id: string; userId: string; media: import("@couple-os/shared").MediaSource }): Promise<MovieDateRecord> {
+    const record = this.records.get(input.id);
+    if (record === undefined) {
+      throw new MovieDateNotFoundError();
+    }
+    if (record.partnerAId !== input.userId && record.partnerBId !== input.userId) {
+      throw new NotAMemberError();
+    }
+    if (record.mediaSource !== null) {
+      throw new MediaAlreadySetError();
+    }
+    // Either partner may fix the media — the first to do so locks it. Choosing
+    // the fixed movie is an act of readiness: the partner who picked the film
+    // is immediately ready to watch it.
+    const isA = record.partnerAId === input.userId;
+    const aReady = isA ? true : record.aReady;
+    const bReady = isA ? record.bReady : true;
+    const updated: MovieDateRecord = {
+      ...record,
+      mediaSource: input.media,
+      aReady,
+      bReady,
+      status: deriveStatus(aReady, bReady, record.status, true),
+      updatedAt: nowIso(),
+    };
+    this.records.set(record.id, updated);
     return updated;
   }
 }

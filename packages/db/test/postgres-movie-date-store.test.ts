@@ -53,7 +53,7 @@ describe.skipIf(!hasDatabase)("PostgresMovieDateStore (live PostgreSQL)", () => 
     expect(fetched?.partnerAId).toBe("user-alpha-01");
   });
 
-  it("persists readiness across store instances and gates start", async () => {
+  it("persists readiness across store instances and gates start on a fixed movie", async () => {
     await store.create({
       id: "postgres-date-002",
       name: "Movie Night",
@@ -61,7 +61,12 @@ describe.skipIf(!hasDatabase)("PostgresMovieDateStore (live PostgreSQL)", () => 
       partnerBId: "user-bravo-01",
     });
 
-    await store.setReadiness({ id: "postgres-date-002", userId: "user-alpha-01", ready: true });
+    // The creator fixes the movie (becoming ready), then the partner is ready.
+    await store.setMediaSource({
+      id: "postgres-date-002",
+      userId: "user-alpha-01",
+      media: { id: "fp-abc123", filename: "movie.mp4", mimeType: "video/mp4", duration: 5400, size: 100 },
+    });
     await store.setReadiness({ id: "postgres-date-002", userId: "user-bravo-01", ready: true });
 
     const freshStore = new PostgresMovieDateStore(pool);
@@ -71,6 +76,21 @@ describe.skipIf(!hasDatabase)("PostgresMovieDateStore (live PostgreSQL)", () => 
 
     const started = await freshStore.start({ id: "postgres-date-002", userId: "user-alpha-01" });
     expect(started.status).toBe("STARTED");
+  });
+
+  it("never starts without a fixed movie even when both partners are ready", async () => {
+    await store.create({
+      id: "postgres-date-002b",
+      name: "Movie Night",
+      partnerAId: "user-alpha-01",
+      partnerBId: "user-bravo-01",
+    });
+    await store.setReadiness({ id: "postgres-date-002b", userId: "user-alpha-01", ready: true });
+    await store.setReadiness({ id: "postgres-date-002b", userId: "user-bravo-01", ready: true });
+
+    await expect(
+      store.start({ id: "postgres-date-002b", userId: "user-alpha-01" }),
+    ).rejects.toBeInstanceOf(CannotStartMovieDateError);
   });
 
   it("enforces membership for readiness and start", async () => {

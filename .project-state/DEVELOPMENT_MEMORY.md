@@ -640,3 +640,13 @@ The repository is therefore both:
 ---
 
 # END
+
+## Movie Date Persistent Memory
+
+The complete Movie Date architecture, task sequence, privacy boundary,
+COUPLE-020 through COUPLE-026 development model, COUPLE-022 accepted behavior,
+and COUPLE-023 synchronization requirements are permanently documented in:
+
+`docs/ai/MOVIE_DATE_MEMORY.md`
+
+All future Movie Date work must read that file before implementation.

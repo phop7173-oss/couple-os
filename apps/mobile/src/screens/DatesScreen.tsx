@@ -115,6 +115,9 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
   const [location, setLocation] = useState("");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [titleError, setTitleError] = useState<string | null>(null);
+  const [notesError, setNotesError] = useState<string | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [dateError, setDateError] = useState<{
     field: DateTimeField;
     message: string;
@@ -156,15 +159,18 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
     }
     setSuccessMessage(null);
     setFormError(null);
+    setTitleError(null);
+    setNotesError(null);
+    setLocationError(null);
     setDateError(null);
 
     const trimmedTitle = title.trim();
     if (trimmedTitle === "") {
-      setFormError("Give the date a title.");
+      setTitleError("Please give your date a title.");
       return;
     }
     if (trimmedTitle.length > DATE_TITLE_MAX_LENGTH) {
-      setFormError(`Keep the title under ${DATE_TITLE_MAX_LENGTH} characters.`);
+      setTitleError(`Keep the title under ${DATE_TITLE_MAX_LENGTH} characters.`);
       return;
     }
 
@@ -176,12 +182,12 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
 
     const trimmedNotes = notes.trim();
     if (trimmedNotes.length > DATE_NOTES_MAX_LENGTH) {
-      setFormError(`Keep notes under ${DATE_NOTES_MAX_LENGTH} characters.`);
+      setNotesError(`Keep notes under ${DATE_NOTES_MAX_LENGTH} characters.`);
       return;
     }
     const trimmedLocation = location.trim();
     if (trimmedLocation.length > DATE_LOCATION_MAX_LENGTH) {
-      setFormError(`Keep the location under ${DATE_LOCATION_MAX_LENGTH} characters.`);
+      setLocationError(`Keep the location under ${DATE_LOCATION_MAX_LENGTH} characters.`);
       return;
     }
 
@@ -241,7 +247,23 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
           id="date-title"
           label="Title"
           value={title}
-          onChangeText={setTitle}
+          onChangeText={(value) => {
+            setTitle(value);
+            if (titleError !== null) {
+              setTitleError(null);
+            }
+          }}
+          onBlur={() => {
+            const trimmed = title.trim();
+            if (trimmed === "") {
+              setTitleError("Please give your date a title.");
+            } else if (trimmed.length > DATE_TITLE_MAX_LENGTH) {
+              setTitleError(`Keep the title under ${DATE_TITLE_MAX_LENGTH} characters.`);
+            } else {
+              setTitleError(null);
+            }
+          }}
+          error={titleError}
           placeholder="Anniversary dinner"
         />
         <DateAndTimeFields
@@ -252,14 +274,26 @@ function DatesArea(props: { userId: string | null }): React.JSX.Element {
         <Field
           label="Notes (optional)"
           value={notes}
-          onChangeText={setNotes}
+          onChangeText={(value) => {
+            setNotes(value);
+            if (notesError !== null) {
+              setNotesError(null);
+            }
+          }}
+          error={notesError}
           placeholder="Reserve the corner table…"
           multiline
         />
         <Field
           label="Location (optional)"
           value={location}
-          onChangeText={setLocation}
+          onChangeText={(value) => {
+            setLocation(value);
+            if (locationError !== null) {
+              setLocationError(null);
+            }
+          }}
+          error={locationError}
           placeholder="The ramen place downtown"
         />
         {successMessage !== null && (
@@ -437,6 +471,8 @@ function Field(props: {
   onChangeText: (value: string) => void;
   placeholder: string;
   multiline?: boolean;
+  onBlur?: () => void;
+  error?: string | null;
 }): React.JSX.Element {
   return (
     <View style={styles.field}>
@@ -446,12 +482,16 @@ function Field(props: {
         style={styles.input}
         value={props.value}
         onChangeText={props.onChangeText}
+        onBlur={props.onBlur}
         placeholder={props.placeholder}
         placeholderTextColor={colors.textMuted}
         autoCapitalize="none"
         autoCorrect={false}
         multiline={props.multiline === true}
       />
+      {props.error !== null && props.error !== undefined && (
+        <Text style={[styles.fieldError, { color: colors.danger }]}>{props.error}</Text>
+      )}
     </View>
   );
 }
@@ -593,6 +633,10 @@ const styles = StyleSheet.create({
   },
   fieldCaption: {
     color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  fieldError: {
     fontSize: 12,
     lineHeight: 16,
   },

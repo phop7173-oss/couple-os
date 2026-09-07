@@ -48,3 +48,11 @@ export const StyleSheet = {
     );
   },
 };
+
+export const Platform = {
+  OS: "web",
+  Version: 0,
+  select<T>(specifics: { default?: T; native?: T; web?: T; android?: T; ios?: T }): T | undefined {
+    return specifics.web ?? specifics.default;
+  },
+};

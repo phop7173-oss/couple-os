@@ -8,6 +8,7 @@ import {
   healthResponseSchema,
   idSchema,
   isoTimestampSchema,
+  mediaSourceSchema,
   movieDateListSchema,
   movieDateViewSchema,
 } from "@couple-os/shared";
@@ -36,6 +37,16 @@ export const setMovieDateReadinessBodySchema = z.object({
 });
 
 export type SetMovieDateReadinessBody = z.infer<typeof setMovieDateReadinessBodySchema>;
+
+/**
+ * Sets the FIXED media source for a Movie Date (creator-only, once). Only
+ * SAFE metadata is sent — the media identity/fingerprint, display filename,
+ * MIME type, duration and size. The body must NOT contain movie bytes, a
+ * local filesystem path, or a private local URI; the server rejects those.
+ */
+export const setMovieDateMediaBodySchema = mediaSourceSchema;
+
+export type SetMovieDateMediaBody = z.infer<typeof setMovieDateMediaBodySchema>;
 
 /**
  * Establishes a couple and requests membership for the two partners. The
@@ -144,6 +155,12 @@ export const httpRoutes = {
     method: "PATCH",
     path: "/movie-dates/:id/readiness",
     body: setMovieDateReadinessBodySchema,
+    response: movieDateViewSchema,
+  },
+  setMovieDateMedia: {
+    method: "PATCH",
+    path: "/movie-dates/:id/media",
+    body: setMovieDateMediaBodySchema,
     response: movieDateViewSchema,
   },
   startMovieDate: {

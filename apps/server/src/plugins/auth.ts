@@ -125,3 +125,22 @@ export function requireUser(
   }
   return request.user;
 }
+
+/**
+ * Extracts and validates a `:id` route param against {@link idSchema},
+ * returning a 400 and null when the value is malformed. Guards against
+ * arbitrary/oversized ids reaching the store (queries are parameterized, so
+ * this is a robustness/form guard, not an injection guard). Returns the id on
+ * success.
+ */
+export function requireIdParam(request: FastifyRequest, reply: FastifyReply): string | null {
+  const { id } = request.params as { id: string };
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) {
+    void reply.status(400).send({
+      error: { code: "INVALID_ID", message: "The requested id is malformed" },
+    });
+    return null;
+  }
+  return parsed.data;
+}

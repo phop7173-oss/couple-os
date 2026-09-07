@@ -138,6 +138,27 @@ export async function setMovieDateReadiness(
   );
 }
 
+/**
+ * Sets the FIXED media source for a Movie Date (creator-only, once). Only
+ * safe metadata (identity fingerprint, filename, mimeType, duration, size)
+ * is sent; never movie bytes, a local path, or a private URI.
+ */
+export async function setMovieDateMedia(
+  id: string,
+  devUser: string,
+  media: import("@couple-os/shared").MediaSource,
+): Promise<MovieDateView> {
+  return movieDateRequest<MovieDateView>(
+    `${movieDatePath(id)}/media`,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(media),
+    },
+    devUser,
+  );
+}
+
 export async function startMovieDate(id: string, devUser: string): Promise<MovieDateView> {
   return movieDateRequest<MovieDateView>(
     `${movieDatePath(id)}/start`,

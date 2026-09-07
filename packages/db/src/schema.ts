@@ -26,6 +26,14 @@ export const movieDates = pgTable("movie_dates", {
   partnerBId: text("partner_b_id").notNull(),
   aReady: boolean("a_ready").notNull().default(false),
   bReady: boolean("b_ready").notNull().default(false),
+  // Fixed media source metadata (safe identity + display info only; never
+  // bytes, a local path, or a private URI). Null until the creator selects
+  // media.
+  mediaId: text("media_id"),
+  mediaFilename: text("media_filename"),
+  mediaMimeType: text("media_mime_type"),
+  mediaDuration: text("media_duration"),
+  mediaSize: text("media_size"),
   status: movieDateStatusEnum("status").notNull().default("PENDING"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),

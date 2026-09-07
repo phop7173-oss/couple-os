@@ -1,4 +1,4 @@
-import type { MovieDateRecord } from "@couple-os/shared";
+import type { MediaSource, MovieDateRecord } from "@couple-os/shared";
 
 export class MovieDateNotFoundError extends Error {
   constructor() {
@@ -18,6 +18,20 @@ export class CannotStartMovieDateError extends Error {
   constructor() {
     super("Movie Date cannot start until both partners are ready");
     this.name = "CannotStartMovieDateError";
+  }
+}
+
+export class NotMediaCreatorError extends Error {
+  constructor() {
+    super("Only the creator of the Movie Date can set its media");
+    this.name = "NotMediaCreatorError";
+  }
+}
+
+export class MediaAlreadySetError extends Error {
+  constructor() {
+    super("The Movie Date media source has already been fixed and cannot change");
+    this.name = "MediaAlreadySetError";
   }
 }
 
@@ -57,5 +71,11 @@ export interface MovieDateStore {
   listForCouple(input: MovieDateCouplePartners): Promise<MovieDateRecord[]>;
   isMember(input: { id: string; userId: string }): Promise<boolean>;
   setReadiness(input: { id: string; userId: string; ready: boolean }): Promise<MovieDateRecord>;
+  /**
+   * Sets the FIXED media source for a Movie Date. Only the creator may set
+   * it, and only once (the media is fixed for the life of the date). Only
+   * safe metadata is stored — never bytes, a local path, or a private URI.
+   */
+  setMediaSource(input: { id: string; userId: string; media: MediaSource }): Promise<MovieDateRecord>;
   start(input: { id: string; userId: string }): Promise<MovieDateRecord>;
 }
