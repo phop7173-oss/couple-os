@@ -32,6 +32,10 @@ export interface StubVideoPlayer {
   timeUpdateEventInterval: number;
   play(): void;
   pause(): void;
+  /** Marks the player released (native teardown). Idempotent. */
+  release(): void;
+  /** True once `release()` has been called. */
+  _released: boolean;
   addListener(
     event: string,
     listener: (...args: unknown[]) => void,
@@ -71,6 +75,9 @@ function makePlayer(): StubVideoPlayer {
         cb({ isPlaying: false });
       }
     },
+    release() {
+      this._released = true;
+    },
     addListener(event: string, listener: (...args: unknown[]) => void) {
       const playing = this._playingListeners;
       const timeUpdate = this._timeUpdateListeners;
@@ -94,6 +101,7 @@ function makePlayer(): StubVideoPlayer {
     },
     _playingListeners: [],
     _timeUpdateListeners: [],
+    _released: false,
     _emitPlayingChange(isPlaying: boolean) {
       this.playing = isPlaying;
       for (const cb of this._playingListeners) {
@@ -121,6 +129,22 @@ export function useVideoPlayer(
     createdPlayers.push(player);
   }
   return playerRef.current;
+}
+
+/**
+ * Node-safe mirror of `expo-video`'s non-auto-releasing `createVideoPlayer`
+ * factory. `LocalMediaPlayer` owns the lifecycle explicitly (creation in the
+ * mount effect, deferred `release()` on unmount), so the stub records every
+ * created player the same way `useVideoPlayer` does — the underlying
+ * event/state model is identical.
+ */
+export function createVideoPlayer(
+  _source: unknown,
+  _options?: unknown,
+): StubVideoPlayer {
+  const player = makePlayer();
+  createdPlayers.push(player);
+  return player;
 }
 
 export function VideoView(props: Record<string, unknown>): React.JSX.Element {

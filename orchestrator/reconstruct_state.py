@@ -10,7 +10,15 @@ TASKS = ROOT / "tasks"
 REPORTS = ROOT / "reports"
 STATE = ROOT / ".project-state"
 
-TASK_RE = re.compile(r"^(COUPLE-\d+)\.md$")
+TASK_RE = re.compile(r"^(COUPLE-\d+[A-Z]*)\.md$")
+
+
+def task_order(task_id):
+    """Sort key honoring letter-suffixed task ids (e.g. COUPLE-023B)."""
+    match = re.search(r"COUPLE-(\d+)([A-Z]*)$", task_id)
+    if not match:
+        return (-1, "")
+    return (int(match.group(1)), match.group(2))
 
 
 def run(cmd):
@@ -31,7 +39,7 @@ def task_files():
         if match:
             found.append((match.group(1), path))
 
-    return sorted(found, key=lambda item: int(item[0].split("-")[1]))
+    return sorted(found, key=lambda item: task_order(item[0]))
 
 
 def read(path):
@@ -183,7 +191,7 @@ def build_matrix():
         text = read(current_file)
 
         for match in re.finditer(
-            r"\|\s*(COUPLE-\d+)\s*\|\s*([A-Z_]+)",
+            r"\|\s*(COUPLE-\d+[A-Z]*)\s*\|\s*([A-Z_]+)",
             text,
         ):
             previous[match.group(1)] = match.group(2)
@@ -232,7 +240,7 @@ def choose_current(matrix):
     """
 
     def task_number(task):
-        match = re.search(r"(\d+)$", task["id"])
+        match = re.search(r"COUPLE-(\d+)", task["id"])
         return int(match.group(1)) if match else -1
 
     completed = {

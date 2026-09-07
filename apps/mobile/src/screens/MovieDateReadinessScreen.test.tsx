@@ -150,6 +150,7 @@ function stubBackend(config: {
   couple?: "present" | "absent" | "error";
   createResponse?: { ok: boolean; status: number; json: () => Promise<unknown> };
   fetchResponse?: { ok: boolean; status: number; json: () => Promise<unknown> };
+  listResponse?: { ok: boolean; status: number; json: () => Promise<unknown> };
 }): void {
   const couple =
     config.couple === undefined
@@ -182,6 +183,9 @@ function stubBackend(config: {
       if (url.includes("/movie-dates")) {
         if (method === "POST" && !url.endsWith("/start")) {
           return config.createResponse ?? okJson(validView, 201);
+        }
+        if (method === "GET" && url.endsWith("/movie-dates")) {
+          return config.listResponse ?? okJson([]);
         }
         return config.fetchResponse ?? okJson(validView);
       }
@@ -696,6 +700,71 @@ describe("MovieDateReadinessScreen — fixed movie coupled to readiness and star
     expect(joined).toContain("Get movie");
     expect(findByButton(root, "Get movie")).toBeTruthy();
     expect(joined).not.toContain("CONFIRM YOUR LOCAL COPY");
+    root.unmount();
+  });
+});
+
+// Couple-centered navigation: the setup phase first surfaces the couple's
+// existing Movie Dates so a user can open one without typing an ID. Create and
+// join-by-ID stay reachable as the fallback.
+describe("MovieDateReadinessScreen — couple-centered Movie Date entry", () => {
+  beforeEach(() => {
+    requests.length = 0;
+    realtimeState.emitted.length = 0;
+    realtimeState._handlers.clear();
+    realtimeState.joinDecision.set("joined");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("opens an existing couple Movie Date from the browse list, no ID typed", async () => {
+    const existingMovieDate: MovieDateView = {
+      id: "movie-date-0100",
+      name: "Our Movie Night",
+      partnerA: { id: "user-alpha-01", ready: false },
+      partnerB: { id: "user-bravo-01", ready: false },
+      status: "PENDING",
+      canStart: false,
+      createdAt: "2026-08-20T00:00:00.000Z",
+      updatedAt: "2026-08-20T00:00:00.000Z",
+    };
+    stubBackend({ couple: "present", listResponse: okJson([existingMovieDate]) });
+    const root = renderReadiness();
+    await signInAndFlush(root);
+
+    const setup = textOf(root).join(" ").replace(/\s+/g, " ");
+    expect(setup).toContain("YOUR MOVIE DATES");
+    expect(setup).toContain("Our Movie Night");
+    expect(setup).toContain("movie-date-0100");
+
+    // Opening it enters the shared space via the couple-scoped Movie Date API.
+    await act(async () => {
+      findByButton(root, "Open").props.onPress();
+    });
+    await flush();
+
+    const opened = requests.find(
+      (r) => r.method === "GET" && r.url.includes("/movie-dates/movie-date-0100"),
+    );
+    expect(opened).toBeTruthy();
+    const active = textOf(root).join(" ").replace(/\s+/g, " ");
+    expect(active).toContain("PREPARING");
+    root.unmount();
+  });
+
+  it("shows an honest empty state when the couple has no Movie Dates yet", async () => {
+    stubBackend({ couple: "present" });
+    const root = renderReadiness();
+    await signInAndFlush(root);
+
+    const joined = textOf(root).join(" ").replace(/\s+/g, " ");
+    expect(joined).toContain("YOUR MOVIE DATES");
+    expect(joined).toContain("You have no Movie Dates yet");
+    // Create and join-by-ID remain reachable as the fallback.
+    expect(findByButton(root, "Create Movie Date")).toBeTruthy();
+    expect(findByButton(root, "Join Movie Date")).toBeTruthy();
     root.unmount();
   });
 });

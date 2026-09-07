@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { useVideoPlayer, VideoView } from "expo-video";
+import { useEffect, useRef, useState } from "react";
+import { createVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
 import { StyleSheet, View } from "react-native";
 import type { LocalMediaSource } from "../lib/localMedia";
 
@@ -69,6 +69,51 @@ const POSITION_EMIT_INTERVAL_MS = 1_000;
 const REMOTE_APPLY_WINDOW_MS = 3_000;
 
 /**
+ * Owns a non-auto-releasing expo-video player so the native `SurfaceVideoView`
+ * can never be handed a released shared-object id.
+ *
+ * `useVideoPlayer` releases its player in the mount effect's cleanup. When a
+ * react-native-screens activity goes inactive (a route pushed on top of the
+ * Movie Date screen), that cleanup runs while the component keeps its hook
+ * state; on the next "show" the hook then returns the ALREADY-RELEASED
+ * player, and the first re-render that re-applies the `player` prop to the
+ * still-attached `SurfaceVideoView` throws
+ * `Cannot use shared object that was already released`
+ * (expo/expo#49601, expo/expo#48678).
+ *
+ * This hook fixes that without moving dependencies:
+ * - the player is created fresh in the mount effect, so a hide→show (effects
+ *   re-run, hook state persists) builds a new live player instead of
+ *   resurrecting a released one;
+ * - the live player lives in a ref consumed during render and is dropped
+ *   (nulled) BEFORE the native object is destroyed, so no render can ever
+ *   set a released id on the view;
+ * - destruction is deferred with a microtask until after the commit, so the
+ *   release can never race a view detach or an in-flight prop application.
+ */
+function useManagedPlayer(uri: string): VideoPlayer | null {
+  const playerRef = useRef<VideoPlayer | null>(null);
+  const [, setCommitted] = useState(0);
+
+  useEffect(() => {
+    const instance = createVideoPlayer({ uri });
+    instance.loop = false;
+    instance.timeUpdateEventInterval = 0.5;
+    playerRef.current = instance;
+    setCommitted((n) => n + 1);
+    return () => {
+      const released = playerRef.current;
+      playerRef.current = null;
+      queueMicrotask(() => {
+        released?.release();
+      });
+    };
+  }, [uri]);
+
+  return playerRef.current;
+}
+
+/**
  * The media player component inside the Movie Date experience. It renders
  * the single {@link LocalMediaSource} the user selected and plays it
  * locally on this device only.
@@ -97,17 +142,15 @@ export function LocalMediaPlayer(props: LocalMediaPlayerProps): React.JSX.Elemen
 
   const inRemoteApplyWindow = (): boolean => Date.now() < applyingRemoteUntilRef.current;
 
-  const player = useVideoPlayer({ uri: props.source.uri }, (instance) => {
-    instance.loop = false;
-    // Request a tight native position cadence so seeks and drift can be
-    // shared responsively; the throttle above bounds the actual traffic.
-    instance.timeUpdateEventInterval = 0.5;
-  });
+  const player = useManagedPlayer(props.source.uri);
 
   // --- Local play/pause: report to the parent unless it is the echo of -----
   // a remote apply. ----------------------------------------------------------
 
   useEffect(() => {
+    if (player === null) {
+      return;
+    }
     const sub = player.addListener("playingChange", (event) => {
       // Suppress every echo produced by a remote apply for the whole apply
       // window so the receiver never re-broadcasts them. The window is
@@ -130,6 +173,9 @@ export function LocalMediaPlayer(props: LocalMediaPlayerProps): React.JSX.Elemen
   // --- Shared position / seek: throttled report to the parent --------------
 
   useEffect(() => {
+    if (player === null) {
+      return;
+    }
     const sub = player.addListener("timeUpdate", () => {
       // Same time-based suppression as playingChange: the seek part of a
       // remote apply must not be re-broadcast even though it fires before or
@@ -150,6 +196,9 @@ export function LocalMediaPlayer(props: LocalMediaPlayerProps): React.JSX.Elemen
 
   useEffect(() => {
     if (remoteState === null || remoteState === undefined) {
+      return;
+    }
+    if (player === null) {
       return;
     }
     const revision = remoteState.revision;
@@ -190,12 +239,16 @@ export function LocalMediaPlayer(props: LocalMediaPlayerProps): React.JSX.Elemen
 
   return (
     <View style={styles.wrap}>
-      <VideoView
-        style={styles.video}
-        player={player}
-        nativeControls
-        allowsPictureInPicture={false}
-      />
+      {player === null ? (
+        <View style={styles.video} />
+      ) : (
+        <VideoView
+          style={styles.video}
+          player={player}
+          nativeControls
+          allowsPictureInPicture={false}
+        />
+      )}
     </View>
   );
 }

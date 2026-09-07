@@ -18,6 +18,7 @@ import { LocalMediaSection } from "../components/LocalMediaSection";
 import {
   createMovieDate,
   fetchMovieDate,
+  fetchMyMovieDates,
   setMovieDateMedia,
   setMovieDateReadiness,
   startMovieDate,
@@ -85,6 +86,8 @@ export function MovieDateReadinessScreen(
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [myMovieDates, setMyMovieDates] = useState<MovieDateView[] | null>(null);
+  const [myMovieDatesError, setMyMovieDatesError] = useState(false);
   const [justCreated, setJustCreated] = useState(false);
   const [creatorLocalSource, setCreatorLocalSource] = useState<LocalMediaSource | null>(null);
   const [playbackState, setPlaybackState] = useState<PlaybackState>(defaultPlaybackState());
@@ -262,6 +265,49 @@ export function MovieDateReadinessScreen(
     void enter(target, userId);
   }, [userId, props.movieDateId, enter]);
 
+  /**
+   * Couple-centered entry: the setup phase first surfaces the couple's
+   * existing Movie Dates so the user can open one without typing an ID. The
+   * list comes from the couple-scoped server endpoint, so it can only ever
+   * contain the signed-in user's own couple spaces. Create / join-by-ID
+   * remain the fallback below.
+   */
+  const loadMyMovieDates = useCallback(async () => {
+    if (userId === null) {
+      return;
+    }
+    try {
+      setMyMovieDates((await fetchMyMovieDates(userId)) ?? []);
+      setMyMovieDatesError(false);
+    } catch {
+      setMyMovieDates(null);
+      setMyMovieDatesError(true);
+    }
+  }, [userId]);
+
+  const couplePresent = coupleState.status === "present";
+  const inSetup = phase.kind === "setup";
+  useEffect(() => {
+    if (!couplePresent || !inSetup) {
+      return;
+    }
+    void loadMyMovieDates();
+  }, [couplePresent, inSetup, loadMyMovieDates]);
+
+  const handleOpenMovieDate = useCallback(
+    (id: string) => {
+      if (userId === null) {
+        return;
+      }
+      setJoinId(id);
+      setFormError(null);
+      setJustCreated(false);
+      autoEnteredFor.current = id;
+      void enter(id, userId);
+    },
+    [userId, enter],
+  );
+
   const handleStart = useCallback(async () => {
     if (view === null || !view.canStart || busy || userId === null) {
       return;
@@ -361,18 +407,22 @@ const updated = await setMovieDateMedia(view.id, userId, toMediaSource(source));
 
       <AuthGate message="Movie Dates live inside your private shared space. Sign in to create or join one.">
         {phase.kind === "setup" && (
-          <SetupForm
-            userId={userId}
-            coupleState={coupleState}
-            createName={createName}
-            setCreateName={setCreateName}
-            joinId={joinId}
-            setJoinId={setJoinId}
-            formError={formError}
-            onCreate={() => void handleCreate()}
-            onJoin={handleJoin}
-            onConnectCouple={props.onConnectCouple}
-          />
+<SetupForm
+              userId={userId}
+              coupleState={coupleState}
+              createName={createName}
+              setCreateName={setCreateName}
+              joinId={joinId}
+              setJoinId={setJoinId}
+              formError={formError}
+              movieDates={myMovieDates}
+              movieDatesError={myMovieDatesError}
+              onReloadMovieDates={() => void loadMyMovieDates()}
+              onOpenMovieDate={handleOpenMovieDate}
+              onCreate={() => void handleCreate()}
+              onJoin={handleJoin}
+              onConnectCouple={props.onConnectCouple}
+            />
         )}
 
         {phase.kind === "loading" && (
@@ -451,6 +501,11 @@ interface SetupFormProps {
   joinId: string;
   setJoinId: (value: string) => void;
   formError: string | null;
+  /** The couple's existing Movie Dates for the couple-first browse entry. */
+  movieDates: MovieDateView[] | null;
+  movieDatesError: boolean;
+  onReloadMovieDates: () => void;
+  onOpenMovieDate: (id: string) => void;
   onCreate: () => void;
   onJoin: () => void;
   onConnectCouple?: () => void;
@@ -460,8 +515,8 @@ function SetupForm(props: SetupFormProps): React.JSX.Element {
   return (
     <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
       <Text style={styles.formIntro}>
-        A Movie Date lives inside your own couple space. Create one to invite your partner, or join
-        a Movie Date your partner already created.
+        A Movie Date lives inside your own couple space. Open a Movie Date the two of you already
+        have, create a new one to invite your partner, or join one your partner created.
       </Text>
 
       {props.coupleState.status === "loading" && (
@@ -498,6 +553,52 @@ function SetupForm(props: SetupFormProps): React.JSX.Element {
             >
               <Text style={styles.buttonLabel}>Connect your couple</Text>
             </Pressable>
+          )}
+        </View>
+      )}
+
+      {props.coupleState.status === "present" && (
+        <View style={styles.createCard}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.sectionLabel}>YOUR MOVIE DATES</Text>
+            <Text style={styles.browseChipText}>COUPLE SPACE</Text>
+          </View>
+
+          {props.movieDatesError ? (
+            <View style={styles.browseError}>
+              <Text style={styles.mutedLeft}>Could not load your Movie Dates just now.</Text>
+              <Pressable style={styles.stripButtonRow} onPress={props.onReloadMovieDates} accessibilityRole="button">
+                <Text style={styles.stripButtonLabel}>Try again</Text>
+              </Pressable>
+            </View>
+          ) : props.movieDates === null ? (
+            <View style={styles.centerRow}>
+              <ActivityIndicator color={colors.accent} />
+              <Text style={styles.muted}>Loading your Movie Dates…</Text>
+            </View>
+          ) : props.movieDates.length === 0 ? (
+            <Text style={styles.mutedLeft}>
+              You have no Movie Dates yet — create one below for your partner to join, or join one
+              they already created by its ID.
+            </Text>
+          ) : (
+            props.movieDates.map((date) => (
+              <View key={date.id} style={styles.browseRow}>
+                <View style={styles.browseInfo}>
+                  <Text style={styles.browseName}>{date.name}</Text>
+                  <Text style={styles.browseMeta}>
+                    {movieDateStatusLabel(date.status)} · {date.id}
+                  </Text>
+                </View>
+                <Pressable
+                  style={styles.browseOpenButton}
+                  onPress={() => props.onOpenMovieDate(date.id)}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.browseOpenLabel}>Open</Text>
+                </Pressable>
+              </View>
+            ))
           )}
         </View>
       )}
@@ -988,6 +1089,21 @@ function startLabel(view: MovieDateView): string {
   return "Start the movie together";
 }
 
+function movieDateStatusLabel(status: MovieDateStatus): string {
+  switch (status) {
+    case "PENDING":
+      return "Preparing";
+    case "READY":
+      return "Ready to start";
+    case "STARTED":
+      return "Watching";
+    case "COMPLETED":
+      return "Completed";
+    default:
+      return status;
+  }
+}
+
 function StatusBadge(props: { status: MovieDateStatus }): React.JSX.Element {
   const config: Record<MovieDateStatus, { label: string; color: string }> = {
     PENDING: { label: "PREPARING", color: colors.textMuted },
@@ -1276,6 +1392,55 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1,
+  },
+  browseChipText: {
+    color: colors.accent,
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1,
+  },
+  centerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 4,
+  },
+  browseError: {
+    gap: 4,
+  },
+  browseRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingVertical: 4,
+  },
+  browseInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  browseName: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  browseMeta: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  browseOpenButton: {
+    borderColor: colors.accent,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    alignItems: "center",
+  },
+  browseOpenLabel: {
+    color: colors.accent,
+    fontSize: 14,
+    fontWeight: "700",
   },
   stateCard: {
     borderColor: colors.border,

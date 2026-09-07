@@ -351,3 +351,54 @@ describe("LocalMediaPlayer — COUPLE-023 feedback-loop regression (real-device 
     root.unmount();
   });
 });
+
+describe("LocalMediaPlayer — player lifecycle (no released shared-object id)", () => {
+  afterEach(() => {
+    createdPlayers.length = 0;
+  });
+
+  async function flush(): Promise<void> {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    });
+  }
+
+  it("reuses the same live player across re-renders (never recreating on identity churn)", async () => {
+    const root = renderPlayer({});
+    const player = createdPlayers[createdPlayers.length - 1];
+    expect(player).toBeTruthy();
+    expect(player._released).toBe(false);
+
+    // Re-render with the same source: same live player, not a new one.
+    act(() => {
+      root.render(<LocalMediaPlayer source={source} />);
+    });
+    await flush();
+    expect(createdPlayers[createdPlayers.length - 1]).toBe(player);
+    expect(player._released).toBe(false);
+    root.unmount();
+  });
+
+  it("releases the player only after unmount and never resurrects it into a re-mounted view", async () => {
+    const root = renderPlayer({});
+    const player = createdPlayers[createdPlayers.length - 1];
+    expect(player).toBeTruthy();
+
+    // Unmount: the player is dropped from the tree and released after the
+    // commit that removed the native view (deferred with a microtask).
+    act(() => {
+      root.unmount();
+    });
+    await flush();
+    expect(player._released).toBe(true);
+
+    // A re-mounted instance builds a BRAND-NEW player instead of reusing the
+    // released one — the Activity hide→show path on a real device, where the
+    // hook state survives but a released player must never reach the view.
+    const next = renderPlayer({});
+    const fresh = createdPlayers[createdPlayers.length - 1];
+    expect(fresh).not.toBe(player);
+    expect(fresh._released).toBe(false);
+    next.unmount();
+  });
+});
