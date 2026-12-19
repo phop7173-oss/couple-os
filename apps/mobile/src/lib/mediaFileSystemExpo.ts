@@ -84,6 +84,36 @@ export function createExpoMediaFileAdapter(rootDir: Directory = Paths.cache): Me
 }
 
 /**
+ * Document-directory key a transferred movie is promoted to. Keyed by the
+ * fixed media fingerprint so a later session (app restart / rejoin) can find
+ * the retained copy again without any server round-trip (COUPLE-023C
+ * local-source rehydration).
+ */
+export function promotedMediaKey(mediaId: string): string {
+  return `media-${mediaId}.mp4`;
+}
+
+/**
+ * Rehydrates the retained local copy of a fixed movie from a previous
+ * session, if this device previously received (and verified) it via
+ * transfer. Returns `null` when no retained copy exists — the caller must
+ * then ask the user to pick a matching local copy or get the movie again,
+ * and must not claim the movie is playable on this device.
+ */
+export async function retainedSourceForMedia(input: {
+  mediaId: string;
+  filename: string;
+  mimeType: string;
+}): Promise<LocalMediaSource | null> {
+  const promoted = await localSourceForPromotedMedia({
+    finalKey: promotedMediaKey(input.mediaId),
+    filename: input.filename,
+    mimeType: input.mimeType,
+  });
+  return promoted.ok ? promoted.source : null;
+}
+
+/**
  * Resolves the promoted document file for a transferred movie into a safe,
  * playback-ready {@link LocalMediaSource}. `finalKey` must equal the key used
  * for promotion.
@@ -124,9 +154,18 @@ type ReaderLike = {
  */
 export class ExpoMediaFileReader implements MediaReader {
   private reader: ReaderLike;
-  private buffer: Uint8Array = new Uint8Array(0);
-  private bufferOffset = 0;
-  private streamPos = 0;
+  /**
+   * Pulled-but-not-yet-consumed stream chunks, each tagged with the absolute
+   * file offset of its first byte. COUPLE-023C: the previous implementation
+   * tracked a single buffer plus a `streamPos` that was only advanced in the
+   * skip path, so offsets drifted whenever the platform chunked the stream
+   * differently from the requested read sizes — corrupting the transfer.
+   * Absolute offsets per chunk make every read exact regardless of how
+   * expo-file-system slices the stream.
+   */
+  private chunks: Array<{ start: number; data: Uint8Array }> = [];
+  /** Absolute offset one past the last byte pulled from the stream. */
+  private pulled = 0;
   private streamEnd = false;
   private readonly file: ExpoFile;
 
@@ -141,49 +180,41 @@ export class ExpoMediaFileReader implements MediaReader {
   }
 
   async read(offset: number, length: number): Promise<Uint8Array> {
-    // Advance the stream to the requested offset if we are behind.
-    if (this.streamPos < offset) {
-      await this.advanceTo(offset);
+    // Drop chunks that end at or before the requested offset (sequential
+    // reads never revisit them), then pull until the window is covered.
+    this.chunks = this.chunks.filter((chunk) => chunk.start + chunk.data.length > offset);
+    while (!this.streamEnd && this.pulled < offset + length) {
+      await this.pull();
     }
-    // Drain `length` bytes from the buffer + stream.
     const out = new Uint8Array(length);
     let filled = 0;
-    while (filled < length && !this.streamEnd) {
-      if (this.bufferOffset < this.buffer.length) {
-        const take = Math.min(length - filled, this.buffer.length - this.bufferOffset);
-        out.set(this.buffer.subarray(this.bufferOffset, this.bufferOffset + take), filled);
-        this.bufferOffset += take;
-        filled += take;
-      } else {
-        const next = await this.pull();
-        if (!this.streamEnd) {
-          this.buffer = next;
-          this.bufferOffset = 0;
-        }
+    for (const chunk of this.chunks) {
+      if (filled >= length) {
+        break;
+      }
+      const chunkEnd = chunk.start + chunk.data.length;
+      const from = Math.max(offset + filled, chunk.start);
+      const to = Math.min(offset + length, chunkEnd);
+      if (to > from) {
+        out.set(chunk.data.subarray(from - chunk.start, to - chunk.start), filled);
+        filled += to - from;
       }
     }
     return out.slice(0, filled);
   }
 
-  private async advanceTo(target: number): Promise<void> {
-    while (this.streamPos < target && !this.streamEnd) {
-      const next = await this.pull();
-      if (this.streamEnd) {
-        return;
-      }
-      this.streamPos += next.length;
-      this.buffer = next;
-      this.bufferOffset = 0;
-    }
-  }
-
-  private async pull(): Promise<Uint8Array> {
+  private async pull(): Promise<void> {
     const { done, value } = await this.reader.read();
     if (done) {
       this.streamEnd = true;
-      return new Uint8Array(0);
+      return;
     }
-    return new Uint8Array(value ?? new Uint8Array(0));
+    const data = new Uint8Array(value ?? new Uint8Array(0));
+    if (data.length === 0) {
+      return;
+    }
+    this.chunks.push({ start: this.pulled, data });
+    this.pulled += data.length;
   }
 
   dispose(): void {

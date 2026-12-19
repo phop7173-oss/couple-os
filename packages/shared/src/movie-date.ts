@@ -57,8 +57,8 @@ export const mediaSourceSchema = z.object({
   id: z.string().min(1).max(200),
   filename: z.string().min(1).max(255),
   mimeType: z.string().min(1).max(120),
-  duration: z.number().min(0).nullish(),
-  size: z.number().min(0),
+  duration: z.number().min(0).max(604_800).nullish(),
+  size: z.number().min(0).max(1_099_511_627_776),
 });
 
 export type MediaSource = z.infer<typeof mediaSourceSchema>;
@@ -185,8 +185,8 @@ export function toMovieDateView(record: MovieDateRecord): MovieDateView {
  */
 export const playbackStateSchema = z.object({
   status: z.enum(["playing", "paused"]),
-  position: z.number().min(0),
-  revision: z.number().int().min(0),
+  position: z.number().min(0).max(604_800),
+  revision: z.number().int().min(0).max(1_000_000_000),
   updatedAt: isoTimestampSchema,
 });
 

@@ -1,5 +1,6 @@
 import Constants from "expo-constants";
 import { resolveApiUrl } from "./apiUrl";
+import { buildIceServers, type IceServerConfig } from "./iceConfig";
 
 /**
  * Backend base URL for this app session.
@@ -23,3 +24,21 @@ export const apiUrl: string = resolveApiUrl({
  * and send it as a bearer token instead.
  */
 export const devAuthEnabled: boolean = process.env.EXPO_PUBLIC_DEV_AUTH_ENABLED !== "false";
+
+/**
+ * ICE servers for the Movie Date WebRTC media transfer (COUPLE-023C).
+ *
+ * Each variable is referenced literally so Expo inlines it at build time.
+ * STUN defaults to a public server (see `iceConfig.ts`); TURN — required
+ * for symmetric-NAT/CGNAT pairs where STUN alone cannot connect — is only
+ * used when its URLs, username and credential are all provided through the
+ * environment. TURN credentials must never be committed to the repo; note
+ * `EXPO_PUBLIC_*` values ship inside the app bundle, so use short-lived /
+ * scoped TURN credentials from your TURN provider, not a master secret.
+ */
+export const webrtcIceServers: IceServerConfig[] = buildIceServers({
+  EXPO_PUBLIC_WEBRTC_STUN_URLS: process.env.EXPO_PUBLIC_WEBRTC_STUN_URLS,
+  EXPO_PUBLIC_WEBRTC_TURN_URLS: process.env.EXPO_PUBLIC_WEBRTC_TURN_URLS,
+  EXPO_PUBLIC_WEBRTC_TURN_USERNAME: process.env.EXPO_PUBLIC_WEBRTC_TURN_USERNAME,
+  EXPO_PUBLIC_WEBRTC_TURN_CREDENTIAL: process.env.EXPO_PUBLIC_WEBRTC_TURN_CREDENTIAL,
+});

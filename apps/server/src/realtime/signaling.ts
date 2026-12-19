@@ -120,6 +120,15 @@ export class MediaTransferCoordinator {
     // The sender's socket is resolved later when they accept.
     const key = this.key(payload.transferId, payload.movieDateId);
     const existing = this.sessions.get(key);
+    if (
+      existing !== undefined &&
+      existing.receiverSocketId !== null &&
+      existing.receiverSocketId !== socket.id
+    ) {
+      // A live session id belongs to its receiver; another socket reusing
+      // it (guessed/leaked) must not hijack or reset the session.
+      return { ok: false };
+    }
     const senderSocketId = existing?.senderSocketId ?? null;
     this.sessions.set(key, {
       transferId: payload.transferId,
@@ -169,6 +178,20 @@ export class MediaTransferCoordinator {
     if (payload.mediaId !== session.mediaId) {
       return { ok: false };
     }
+    if (session.receiverSocketId === socket.id) {
+      // The requesting receiver cannot also be the sender.
+      return { ok: false };
+    }
+    if (session.senderSocketId !== null && session.senderSocketId !== socket.id) {
+      return { ok: false };
+    }
+    // Metadata must describe THIS session, not some other transfer/media.
+    if (
+      payload.metadata.transferId !== payload.transferId ||
+      payload.metadata.mediaId !== payload.mediaId
+    ) {
+      return { ok: false };
+    }
     session.senderSocketId = socket.id;
     session.metadata = payload.metadata;
     return { ok: true, relayTo: session.receiverSocketId, relayPayload: payload };
@@ -194,6 +217,12 @@ export class MediaTransferCoordinator {
     const movieDate = await this.currentMovieDate(payload.movieDateId);
     const selfId = socket.data.user?.id;
     if (movieDate === null || selfId === undefined) {
+      return;
+    }
+    // Only the session's two participants may signal. Previously any room
+    // socket that knew a transferId was treated as the receiver and could
+    // inject SDP/ICE into someone else's transfer (COUPLE-023C).
+    if (session.senderSocketId !== socket.id && session.receiverSocketId !== socket.id) {
       return;
     }
     const counterpartId =
@@ -233,6 +262,11 @@ export class MediaTransferCoordinator {
     }
     const selfId = socket.data.user?.id;
     if (selfId === undefined) {
+      return;
+    }
+    // Participant-only, as with signaling: a non-participant must not be
+    // able to cancel/complete (and thereby delete) another pair's session.
+    if (session.senderSocketId !== socket.id && session.receiverSocketId !== socket.id) {
       return;
     }
     const counterpartId =
