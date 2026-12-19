@@ -73,6 +73,12 @@ vi.mock("../lib/realtime", () => ({
         }
         return true;
       },
+      off(event: string, cb: (payload?: unknown) => void) {
+        if (realtimeState._handlers.get(event) === cb) {
+          realtimeState._handlers.delete(event);
+        }
+        return socket;
+      },
       disconnect() {
         realtimeState._handlers.get("disconnect")?.(undefined);
         realtimeState._handlers.clear();

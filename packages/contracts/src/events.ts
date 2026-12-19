@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  chatMessageRequestSchema,
+  chatMessageSchema,
   idSchema,
   isoTimestampSchema,
   mediaTransferAcceptSchema,
@@ -167,6 +169,42 @@ export const webrtcSignalRelayPayloadSchema = webrtcSignalRelaySchema;
 export type WebRtcSignalRelayPayload = z.infer<typeof webrtcSignalRelayPayloadSchema>;
 
 /**
+ * Movie Date chat (COUPLE-024) realtime payloads.
+ *
+ * Chat is live-session-only and room-scoped: a client emits `chat:message`
+ * for a Movie Date room it has already joined (membership was authorized on
+ * `room:join`), and the server broadcasts the message to that room only.
+ * The broadcast's id/timestamp are server-generated and its sender identity
+ * is server-derived; nothing is persisted and no history is replayed.
+ */
+export const chatMessagePayloadSchema = chatMessageRequestSchema;
+export type ChatMessagePayload = z.infer<typeof chatMessagePayloadSchema>;
+
+export const chatMessageBroadcastPayloadSchema = chatMessageSchema;
+export type ChatMessageBroadcastPayload = z.infer<
+  typeof chatMessageBroadcastPayloadSchema
+>;
+
+/**
+ * Acknowledgement for a client `chat:message` emit, following the existing
+ * ack pattern (`ping`, `room:join`). On success it carries the exact
+ * broadcast message so the sender can reconcile/dedupe; on rejection it
+ * carries a safe reason and nothing was broadcast.
+ */
+export const chatMessageResultSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("sent"),
+    message: chatMessageSchema,
+  }),
+  z.object({
+    status: z.literal("rejected"),
+    reason: z.enum(["unauthorized", "invalid_message"]),
+  }),
+]);
+
+export type ChatMessageResult = z.infer<typeof chatMessageResultSchema>;
+
+/**
  * The type-safe Socket.IO event maps used by both the server
  * (`new Server<ClientToServerEvents, ServerToClientEvents, ...>`) and the
  * mobile client (`io<ClientToServerEvents, ServerToClientEvents>(...)`).
@@ -176,6 +214,10 @@ export interface ClientToServerEvents {
   ping: (payload: PingPayload, ack: (result: PongPayload) => void) => void;
   "room:join": (payload: RoomJoinPayload, ack: (result: RoomJoinResult) => void) => void;
   "playback:update": (payload: PlaybackUpdatePayload) => void;
+  "chat:message": (
+    payload: ChatMessagePayload,
+    ack: (result: ChatMessageResult) => void,
+  ) => void;
   "transfer:request": (payload: MediaTransferRequestPayload) => void;
   "transfer:accept": (payload: MediaTransferAcceptPayload) => void;
   "transfer:state": (payload: MediaTransferStateUpdatePayload) => void;
@@ -189,6 +231,7 @@ export interface ServerToClientEvents {
   "media:updated": (payload: MediaSourceUpdatedPayload) => void;
   "room:presence": (payload: RoomPresenceUpdatedPayload) => void;
   "playback:state": (payload: PlaybackStateUpdatedPayload) => void;
+  "chat:message": (payload: ChatMessageBroadcastPayload) => void;
   "transfer:state": (payload: MediaTransferStateBroadcastPayload) => void;
   "transfer:accepted": (payload: MediaTransferAcceptedPayload) => void;
   "webrtc:signal": (payload: WebRtcSignalRelayPayload) => void;

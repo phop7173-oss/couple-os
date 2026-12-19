@@ -15,6 +15,7 @@ import type { MovieDateStatus, MovieDateView, PlaybackState, RoomPresence } from
 import { defaultPlaybackState, hasMediaSource } from "@couple-os/shared";
 import { EmptyState } from "../components/EmptyState";
 import { LocalMediaSection } from "../components/LocalMediaSection";
+import { MovieDateChat } from "../components/MovieDateChat";
 import {
   createMovieDate,
   fetchMovieDate,
@@ -951,6 +952,15 @@ function ReadinessView(props: ReadinessViewProps): React.JSX.Element {
               : "Movie started — enjoy the film together."}
           </Text>
         </View>
+      )}
+
+      {selfRole !== null && (
+        <MovieDateChat
+          socket={props.socket}
+          movieDateId={view.id}
+          userId={props.userId}
+          connected={props.connected}
+        />
       )}
 
       <View style={styles.actionsCard}>
