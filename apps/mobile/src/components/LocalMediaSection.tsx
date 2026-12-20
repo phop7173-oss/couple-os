@@ -52,6 +52,13 @@ export interface LocalMediaSectionProps {
   heading?: string;
   /** Override the intro helper text under the heading. */
   helperText?: string;
+  /**
+   * Suppress this section's own player (COUPLE-023C). The readiness screen
+   * owns a persistent watch player bound to the retained local source once
+   * media is fixed; rendering a second player here would double-play audio
+   * and split sync. Selection outcomes are unaffected.
+   */
+  hidePlayer?: boolean;
 }
 
 type SelectionState =
@@ -150,14 +157,16 @@ export function LocalMediaSection(props: LocalMediaSectionProps): React.JSX.Elem
           <Text style={styles.filename}>
             {state.source.filename ?? "Selected video"}
           </Text>
-          <LocalMediaPlayer
-            source={state.source}
-            onPlay={props.onPlay}
-            onPause={props.onPause}
-            onTimeUpdate={props.onTimeUpdate}
-            remoteState={props.remoteState}
-            applyingRemote={props.applyingRemote}
-          />
+          {!props.hidePlayer && (
+            <LocalMediaPlayer
+              source={state.source}
+              onPlay={props.onPlay}
+              onPause={props.onPause}
+              onTimeUpdate={props.onTimeUpdate}
+              remoteState={props.remoteState}
+              applyingRemote={props.applyingRemote}
+            />
+          )}
           <Pressable
             style={styles.stripButton}
             onPress={handleSelect}

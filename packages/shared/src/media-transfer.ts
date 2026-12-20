@@ -56,9 +56,11 @@ export const MEDIA_TRANSFER_CHUNK_SIZE = 256 * 1024;
 export const mediaTransferChunkSchema = z.object({
   transferId: idSchema,
   mediaId: idSchema,
-  seq: z.number().int().min(0),
+  seq: z.number().int().min(0).max(4_194_304),
   hashStep: z.string().min(8).max(128),
-  bytesBase64: z.string().min(1),
+  // One 256 KiB chunk base64-encodes to ~350k chars; bound with headroom so
+  // a peer cannot force unbounded allocations with a single message.
+  bytesBase64: z.string().min(1).max(400_000),
 });
 
 export type MediaTransferChunk = z.infer<typeof mediaTransferChunkSchema>;
@@ -75,8 +77,10 @@ export const mediaTransferMetadataSchema = z.object({
   mediaId: idSchema,
   filename: z.string().min(1).max(255),
   mimeType: z.string().min(1).max(120),
-  size: z.number().int().min(0),
-  totalChunks: z.number().int().min(1),
+  // Sanity bounds (1 TiB / matching chunk count): a movie larger than this
+  // is a malformed or hostile payload, not a transfer to coordinate.
+  size: z.number().int().min(0).max(1_099_511_627_776),
+  totalChunks: z.number().int().min(1).max(4_194_304),
 });
 
 export type MediaTransferMetadata = z.infer<typeof mediaTransferMetadataSchema>;
@@ -134,7 +138,7 @@ export const mediaTransferStateUpdateSchema = z.object({
   transferId: idSchema,
   state: mediaTransferStateSchema,
   progress: z.number().min(0).max(1).optional(),
-  offset: z.number().int().min(0).optional(),
+  offset: z.number().int().min(0).max(1_099_511_627_776).optional(),
   reason: z.string().max(200).optional(),
 });
 
@@ -152,7 +156,7 @@ export const mediaTransferStateBroadcastSchema = z.object({
   transferId: idSchema.optional(),
   state: mediaTransferStateSchema,
   progress: z.number().min(0).max(1).optional(),
-  offset: z.number().int().min(0).optional(),
+  offset: z.number().int().min(0).max(1_099_511_627_776).optional(),
   reason: z.string().max(200).optional(),
 });
 
@@ -163,15 +167,31 @@ export type MediaTransferStateBroadcast = z.infer<typeof mediaTransferStateBroad
  * between the two authorized partners. `sdp`/`candidate` are opaque transport
  * fragments — they are NOT movie bytes and carry no local paths.
  */
-export const webrtcSignalSchema = z.object({
-  movieDateId: idSchema,
-  transferId: idSchema,
-  type: z.enum(["offer", "answer", "ice"]),
-  sdp: z.string().max(1_000_000).optional(),
-  candidate: z.string().max(20_000).optional(),
-  /** ICE legacy m-line index (react-native-webrtc signaling format). */
-  candidateMid: z.string().optional(),
-});
+export const webrtcSignalSchema = z
+  .object({
+    movieDateId: idSchema,
+    transferId: idSchema,
+    type: z.enum(["offer", "answer", "ice"]),
+    // Real SDP for a single DataChannel is a few KiB; ICE candidates are
+    // well under 1 KiB. Tight bounds keep signaling relay abuse cheap to
+    // reject (COUPLE-023C runtime validation).
+    sdp: z.string().min(1).max(65_536).optional(),
+    candidate: z.string().min(1).max(2_048).optional(),
+    /** ICE legacy m-line index (react-native-webrtc signaling format). */
+    candidateMid: z.string().max(64).optional(),
+  })
+  .superRefine((signal, ctx) => {
+    if ((signal.type === "offer" || signal.type === "answer") && signal.sdp === undefined) {
+      ctx.addIssue({ code: "custom", message: "offer/answer signals require sdp", path: ["sdp"] });
+    }
+    if (signal.type === "ice" && signal.candidate === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        message: "ice signals require candidate",
+        path: ["candidate"],
+      });
+    }
+  });
 
 export type WebRtcSignal = z.infer<typeof webrtcSignalSchema>;
 

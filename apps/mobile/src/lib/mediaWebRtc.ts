@@ -1,5 +1,5 @@
 /**
- * COUPLE-023B — WebRTC DataChannel transport for media acquisition.
+ * COUPLE-023B/023C — WebRTC DataChannel transport for media acquisition.
  *
  * Connects the pure media-transfer state machine
  * ({@link MediaSender} / {@link MediaReceiver}) to `react-native-webrtc` and
@@ -17,8 +17,23 @@
  *    metadata (size, totalChunks) is supplied from the server's
  *    `transfer:accepted` relay.
  *
- * This module imports native modules and is therefore NOT exercised by the
- * node probe suite; its logic is delegated to the pure, unit-tested core.
+ * COUPLE-023C hardening:
+ *  - ICE servers (public STUN by default, TURN from env) are always passed
+ *    to the peer connection — without them only host candidates gather and
+ *    typical home-NAT ↔ home-NAT / CGNAT pairs can never connect.
+ *  - ICE/connection state is observed and surfaced; a connection watchdog
+ *    fails the attempt with a clear, retryable error instead of hanging
+ *    silently at "requesting / 0%".
+ *  - Signals that arrive early (offer before the receiver is armed, ICE
+ *    before the remote description) are queued and replayed in order
+ *    instead of being dropped or rejecting unhandled.
+ *  - Sender pumping and receiver message handling are serialized, so
+ *    re-entrant `bufferedamountlow`/`onopen` callbacks can never emit
+ *    duplicate sequence numbers and concurrent chunk appends cannot race.
+ *
+ * This module imports native modules; its pure logic lives in
+ * `mediaTransfer.ts` / `iceConfig.ts` and is unit-tested there. The wiring
+ * itself is exercised against the node `react-native-webrtc` stub.
  */
 import { RTCPeerConnection, RTCSessionDescription } from "react-native-webrtc";
 import type {
@@ -29,6 +44,15 @@ import type {
 import type { MovieDateSocket } from "./realtime";
 import { MediaSender, MediaReceiver, decodeWireMessage, encodeWireMessage } from "./mediaTransfer";
 import type { TransferLog, MediaReader } from "./mediaTransfer";
+import { webrtcIceServers } from "./config";
+import {
+  ConnectionWatchdog,
+  CONNECTION_FAILED_MESSAGE,
+  CONNECTION_TIMEOUT_MESSAGE,
+  mapConnectionState,
+  type IceServerConfig,
+  type TransferConnectionState,
+} from "./iceConfig";
 
 /** Notifies the server of transfer-state changes for cross-device progress. */
 export interface TransferServerReporter {
@@ -37,6 +61,8 @@ export interface TransferServerReporter {
 
 export interface MediaTransferUiEvents {
   onState: (log: TransferLog) => void;
+  /** Coarse peer-connection state changes, for transfer UI feedback. */
+  onConnectionState?: (state: TransferConnectionState) => void;
 }
 
 /** Metadata the receiver needs, sourced from the `transfer:accepted` relay. */
@@ -47,6 +73,13 @@ export interface ReceiverTransferMetadata {
   mimeType: string;
   size: number;
   totalChunks: number;
+}
+
+export interface MediaWebRtcTransferOptions {
+  /** ICE servers; defaults to the env-configured list from `config.ts`. */
+  iceServers?: IceServerConfig[];
+  /** Connection budget before the attempt fails; see `iceConfig.ts`. */
+  connectionTimeoutMs?: number;
 }
 
 /**
@@ -65,6 +98,16 @@ interface RTCDataChannelLike {
   close(): void;
 }
 
+/** Structural view of the peer-connection event/state surface we consume. */
+interface PeerConnectionLike {
+  onicecandidate: ((event: { candidate: unknown }) => void) | null;
+  ondatachannel: ((event: { channel?: unknown }) => void) | null;
+  oniceconnectionstatechange: ((event: unknown) => void) | null;
+  onconnectionstatechange: ((event: unknown) => void) | null;
+  iceConnectionState?: string;
+  connectionState?: string;
+}
+
 const HIGH_WATER = 2 * 1024 * 1024;
 
 /**
@@ -77,6 +120,21 @@ export class MediaWebRtcTransfer {
   private sender: MediaSender | null = null;
   private receiver: MediaReceiver | null = null;
   private closed = false;
+  /** Terminal failure already reported; late events must not overwrite it. */
+  private failed = false;
+  private remoteDescriptionSet = false;
+  /** Signals received before they could be applied, replayed in order. */
+  private readonly pendingSignals: WebRtcSignalRelay[] = [];
+  /** Serializes signal handling so offer/answer/ICE apply in arrival order. */
+  private signalChain: Promise<void> = Promise.resolve();
+  /** Serializes receiver DataChannel message handling (append ordering). */
+  private dataChain: Promise<void> = Promise.resolve();
+  private pumping = false;
+  private pumpAgain = false;
+  private senderFinished = false;
+  private lastProgress = 0;
+  private lastOffset = 0;
+  private readonly watchdog: ConnectionWatchdog;
   private readonly events: {
     onState: (log: TransferLog) => void;
   };
@@ -85,10 +143,13 @@ export class MediaWebRtcTransfer {
     private readonly socket: MovieDateSocket,
     private readonly meta: { transferId: string; movieDateId: string; mediaId: string },
     private readonly serverReporter: TransferServerReporter | null,
-    uiEvents: MediaTransferUiEvents,
+    private readonly uiEvents: MediaTransferUiEvents,
+    options: MediaWebRtcTransferOptions = {},
   ) {
     this.events = {
       onState: (log) => {
+        this.lastProgress = log.progress;
+        this.lastOffset = log.offset;
         uiEvents.onState(log);
         if (serverReporter !== null) {
           serverReporter.emit({
@@ -97,16 +158,22 @@ export class MediaWebRtcTransfer {
             state: log.state,
             progress: log.progress,
             offset: log.offset,
+            ...(log.reason !== undefined ? { reason: log.reason.slice(0, 200) } : {}),
           });
         }
       },
     };
-    this.pc = new RTCPeerConnection();
-    const setIce = (cb: (event: { candidate?: unknown }) => void): void => {
-      // The native event shape offers `.candidate`; cast through the accessor.
-      (this.pc as unknown as { onicecandidate: (e: { candidate: unknown }) => void }).onicecandidate = cb;
-    };
-    setIce((event) => {
+    this.watchdog = new ConnectionWatchdog({
+      timeoutMs: options.connectionTimeoutMs,
+      onTimeout: () => {
+        this.failConnection(CONNECTION_TIMEOUT_MESSAGE);
+      },
+    });
+    this.pc = new RTCPeerConnection({
+      iceServers: options.iceServers ?? webrtcIceServers,
+    } as ConstructorParameters<typeof RTCPeerConnection>[0]);
+    const pc = this.pc as unknown as PeerConnectionLike;
+    pc.onicecandidate = (event) => {
       const candidate = event.candidate as
         | { candidate?: string; sdpMid?: string }
         | null
@@ -118,12 +185,28 @@ export class MediaWebRtcTransfer {
           candidateMid: candidate.sdpMid,
         });
       }
-    });
+    };
+    const onConnectionState = (): void => {
+      const state = mapConnectionState(pc.connectionState ?? pc.iceConnectionState);
+      if (state === "disconnected" && !this.closed && !this.failed) {
+        // Mid-transfer disconnect: give ICE a fresh budget to recover,
+        // then fail honestly instead of stalling forever.
+        this.watchdog.arm();
+      } else {
+        this.watchdog.notifyState(state);
+      }
+      this.uiEvents.onConnectionState?.(state);
+      if (state === "failed") {
+        this.failConnection(CONNECTION_FAILED_MESSAGE);
+      }
+    };
+    pc.oniceconnectionstatechange = onConnectionState;
+    pc.onconnectionstatechange = onConnectionState;
     // Signaling delivery is owned by the orchestrator (which buffers signals
-    // that arrive before the receiver is set up) via {@link receiveSignal}.
+    // that arrive before the session exists) via {@link receiveSignal}.
     // On the receiver path the DataChannel is created by the PEER (sender); we
     // adopt it here and bind message handling to the pure receiver state machine.
-    (this.pc as unknown as { ondatachannel: (e: { channel?: unknown }) => void }).ondatachannel = (event) => {
+    pc.ondatachannel = (event) => {
       const channel = event.channel as RTCDataChannelLike | undefined;
       if (channel !== undefined) {
         this.channel = channel;
@@ -135,10 +218,17 @@ export class MediaWebRtcTransfer {
   /**
    * Delivers a relayed WebRTC signal from the counterpart partner. Called by
    * the orchestrator for every `webrtc:signal` relay event; safe to invoke
-   * before/after the peer connection is fully established.
+   * before/after the peer connection is fully established — early signals
+   * are queued and replayed once they can be applied, never dropped.
    */
   receiveSignal(payload: WebRtcSignalRelay): void {
-    void this.handleRelay(payload);
+    this.signalChain = this.signalChain
+      .then(() => this.handleRelay(payload))
+      .catch(() => {
+        // A single malformed/unapplicable signal must not poison the chain
+        // or surface as an unhandled rejection; connection failure (if the
+        // attempt is truly doomed) is reported via ICE state / watchdog.
+      });
   }
 
   /** Release the peer connection resources. Socket listeners are owned by the
@@ -148,6 +238,7 @@ export class MediaWebRtcTransfer {
       return;
     }
     this.closed = true;
+    this.watchdog.dispose();
     this.channel?.close();
     this.pc.close();
   }
@@ -158,9 +249,12 @@ export class MediaWebRtcTransfer {
       transferId: this.meta.transferId,
       mediaId: this.meta.mediaId,
     });
+    this.watchdog.arm();
+    this.uiEvents.onConnectionState?.("checking");
     const prepared = await this.sender.prepare();
     if (!prepared.ok) {
-      this.events.onState({ state: "failed", progress: 0, offset: 0 });
+      this.watchdog.dispose();
+      this.events.onState({ state: "failed", progress: 0, offset: 0, reason: prepared.reason });
       return;
     }
     this.channel = this.pc.createDataChannel("media", {
@@ -170,6 +264,7 @@ export class MediaWebRtcTransfer {
     const offer = await this.pc.createOffer();
     await this.pc.setLocalDescription(offer);
     this.emitSignal({ type: "offer", sdp: (offer as { sdp?: string }).sdp ?? "" });
+    this.flushPendingSignals();
   }
 
   /** Start as the receiver (partner who needs the movie) with metadata from `transfer:accepted`. */
@@ -190,35 +285,96 @@ export class MediaWebRtcTransfer {
       expectedSize: input.metadata.size,
       expectedHash: "", // the peer announces the whole-file hash over the channel
     });
+    this.watchdog.arm();
+    this.uiEvents.onConnectionState?.("checking");
+    // An offer may have arrived before the receiver was armed; replay it now.
+    this.flushPendingSignals();
+  }
+
+  /**
+   * Terminal connection failure: report once (with the progress reached so
+   * the UI does not snap back to 0%) and release the peer connection. The
+   * orchestrator keeps the failed view so the user can retry.
+   */
+  private failConnection(reason: string): void {
+    if (this.closed || this.failed) {
+      return;
+    }
+    this.failed = true;
+    this.watchdog.dispose();
+    this.uiEvents.onConnectionState?.("failed");
+    this.events.onState({
+      state: "failed",
+      progress: this.lastProgress,
+      offset: this.lastOffset,
+      reason,
+      connectionState: "failed",
+    });
+    this.channel?.close();
+    this.pc.close();
+  }
+
+  private flushPendingSignals(): void {
+    if (this.pendingSignals.length === 0) {
+      return;
+    }
+    const queued = this.pendingSignals.splice(0, this.pendingSignals.length);
+    for (const payload of queued) {
+      this.receiveSignal(payload);
+    }
   }
 
   private async handleRelay(payload: WebRtcSignalRelay): Promise<void> {
-    if (this.closed) {
+    if (this.closed || this.failed) {
       return;
     }
     const signal = payload.signal;
-    if (signal.type === "ice" && signal.candidate) {
+    if (signal.type === "ice") {
+      if (!signal.candidate) {
+        return;
+      }
+      if (!this.remoteDescriptionSet) {
+        // ICE that beats the offer/answer cannot be applied yet; queue it
+        // instead of letting addIceCandidate reject unhandled.
+        this.pendingSignals.push(payload);
+        return;
+      }
       await this.pc.addIceCandidate({
         candidate: signal.candidate,
         sdpMLineIndex: 0,
         sdpMid: signal.candidateMid,
-      });
+      } as Parameters<RTCPeerConnection["addIceCandidate"]>[0]);
       return;
     }
     if (signal.sdp === undefined) {
       return;
     }
-    if (signal.type === "offer" && this.receiver !== null) {
+    if (signal.type === "offer") {
+      if (this.receiver === null) {
+        // Offer-before-receiver race: the sender offered before this side
+        // processed `transfer:accepted`. Queue, do not drop — dropping it
+        // deadlocked the transfer permanently.
+        this.pendingSignals.push(payload);
+        return;
+      }
       await this.pc.setRemoteDescription(
         new RTCSessionDescription({ type: "offer", sdp: signal.sdp }),
       );
+      this.remoteDescriptionSet = true;
       const answer = await this.pc.createAnswer();
       await this.pc.setLocalDescription(answer);
       this.emitSignal({ type: "answer", sdp: (answer as { sdp?: string }).sdp ?? "" });
-    } else if (signal.type === "answer" && this.sender !== null) {
+      this.flushPendingSignals();
+    } else if (signal.type === "answer") {
+      if (this.sender === null) {
+        this.pendingSignals.push(payload);
+        return;
+      }
       await this.pc.setRemoteDescription(
         new RTCSessionDescription({ type: "answer", sdp: signal.sdp }),
       );
+      this.remoteDescriptionSet = true;
+      this.flushPendingSignals();
     }
   }
 
@@ -238,6 +394,9 @@ export class MediaWebRtcTransfer {
   private bindChannel(channel: RTCDataChannelLike): void {
     channel.bufferedAmountLowThreshold = HIGH_WATER;
     channel.onopen = () => {
+      // An open DataChannel is proof of connectivity; stop the watchdog.
+      this.watchdog.notifyState("connected");
+      this.uiEvents.onConnectionState?.("connected");
       void this.pumpSender(channel);
     };
     channel.onbufferedamountlow = () => {
@@ -245,34 +404,76 @@ export class MediaWebRtcTransfer {
     };
     channel.onmessage = (event) => {
       if (typeof event.data === "string") {
-        void this.handleData(event.data);
+        const data = event.data;
+        // Serialize: chunk appends must land in strict order even when the
+        // file adapter's append is genuinely asynchronous.
+        this.dataChain = this.dataChain
+          .then(() => this.handleData(data))
+          .catch(() => {
+            // handleData reports failures through onState; never let one
+            // message poison the queue for the rest.
+          });
       }
     };
     channel.onclose = () => {
-      if (!this.closed && this.receiver !== null) {
-        this.events.onState({ state: "failed", progress: 0, offset: 0 });
+      if (!this.closed && !this.failed && this.receiver !== null) {
+        this.events.onState({
+          state: "failed",
+          progress: this.lastProgress,
+          offset: this.lastOffset,
+          reason: CONNECTION_FAILED_MESSAGE,
+        });
       }
     };
     channel.onerror = () => {
-      if (!this.closed) {
-        this.events.onState({ state: "failed", progress: 0, offset: 0 });
+      if (!this.closed && !this.failed) {
+        this.events.onState({
+          state: "failed",
+          progress: this.lastProgress,
+          offset: this.lastOffset,
+          reason: CONNECTION_FAILED_MESSAGE,
+        });
       }
     };
   }
 
-  /** Sends chunks while the DataChannel buffer has headroom. */
+  /**
+   * Sends chunks while the DataChannel buffer has headroom. Serialized:
+   * concurrent `onopen`/`onbufferedamountlow` invocations collapse into a
+   * single pump loop (with one re-run if headroom opened mid-pump), so the
+   * sender can never emit duplicate sequence numbers — which the receiver
+   * would treat as a protocol violation and abort the whole transfer.
+   */
   private async pumpSender(channel: RTCDataChannelLike): Promise<void> {
-    if (this.sender === null || channel.readyState !== "open") {
+    if (this.pumping) {
+      this.pumpAgain = true;
+      return;
+    }
+    this.pumping = true;
+    try {
+      do {
+        this.pumpAgain = false;
+        await this.pumpOnce(channel);
+      } while (this.pumpAgain && !this.closed && !this.senderFinished);
+    } finally {
+      this.pumping = false;
+    }
+  }
+
+  private async pumpOnce(channel: RTCDataChannelLike): Promise<void> {
+    if (this.sender === null || channel.readyState !== "open" || this.senderFinished) {
       return;
     }
     const lowWater = channel.bufferedAmountLowThreshold || HIGH_WATER;
     while (
       !this.closed &&
+      !this.failed &&
       channel.readyState === "open" &&
       channel.bufferedAmount < lowWater
     ) {
       const chunk = await this.sender.nextChunk();
       if (chunk === null) {
+        this.senderFinished = true;
         const { hash } = this.sender.finishHash();
         channel.send(
           encodeWireMessage({
@@ -299,7 +500,7 @@ export class MediaWebRtcTransfer {
     try {
       message = decodeWireMessage(data);
     } catch {
-      this.events.onState({ state: "failed", progress: 0, offset: 0 });
+      this.events.onState({ state: "failed", progress: this.lastProgress, offset: this.lastOffset });
       await this.receiver.cancel();
       return;
     }
@@ -307,7 +508,11 @@ export class MediaWebRtcTransfer {
       case "chunk": {
         const accepted = await this.receiver.acceptChunk(message.chunk);
         if (!accepted.ok) {
-          this.events.onState({ state: "failed", progress: 0, offset: 0 });
+          this.events.onState({
+            state: "failed",
+            progress: this.lastProgress,
+            offset: this.lastOffset,
+          });
           await this.receiver.cancel();
         }
         break;
@@ -318,7 +523,11 @@ export class MediaWebRtcTransfer {
       case "complete": {
         const outcome = await this.receiver.finish();
         if (outcome.status !== "ok") {
-          this.events.onState({ state: "failed", progress: 0, offset: 0 });
+          this.events.onState({
+            state: "failed",
+            progress: this.lastProgress,
+            offset: this.lastOffset,
+          });
         }
         break;
       }
@@ -331,9 +540,14 @@ export class MediaWebRtcTransfer {
 
   /** Signals cancellation to the peer. */
   cancel(): void {
-    this.channel?.send(
-      encodeWireMessage({ kind: "cancel", transferId: this.meta.transferId }),
-    );
+    this.watchdog.dispose();
+    try {
+      this.channel?.send(
+        encodeWireMessage({ kind: "cancel", transferId: this.meta.transferId }),
+      );
+    } catch {
+      // Channel may already be closed; cancellation is still reported.
+    }
     this.events.onState({ state: "cancelled", progress: 0, offset: 0 });
     void this.receiver?.cancel();
   }

@@ -13,6 +13,7 @@ import type { MovieDateView } from "@couple-os/shared";
 import { IdentityProvider, useIdentity } from "../lib/identity";
 import { CoupleProvider } from "../lib/couple";
 import { MovieDateReadinessScreen } from "./MovieDateReadinessScreen";
+import { createdPlayers } from "../testing/expo-video";
 
 // Node-safe stand-in for the realtime layer. The socket fires "connect" as
 // soon as it is wired up and acknowledges every room join, so tests exercise
@@ -523,7 +524,13 @@ describe("MovieDateReadinessScreen product creation", () => {
 
   it("shows a clear both-ready cue before the movie starts", async () => {
     stubBackend({ couple: "present", fetchResponse: okJson(bothReadyView) });
-    const root = renderReadiness("movie-date-deeplink-01");
+    const root = renderReadiness("movie-date-deeplink-01", {
+      resolveRetainedSource: async () => ({
+        uri: "file:///documents/media-fp-abc123.mp4",
+        filename: "movie.mp4",
+        mimeType: "video/mp4",
+      }),
+    });
     await signInAndFlush(root);
     await flush();
 
@@ -663,10 +670,16 @@ describe("MovieDateReadinessScreen — fixed movie coupled to readiness and star
     await flush();
 
     const joined = textOf(root).join(" ").replace(/\s+/g, " ");
-    expect(joined).toContain("You're ready to watch");
-    // The picker is gone because the movie is already fixed.
+    // COUPLE-023C: server readiness alone must not claim a playable file.
+    // This session has no retained copy, so the screen says so honestly and
+    // offers the re-pick / get-movie paths instead of a fake MOVIE READY.
+    expect(joined).toContain("marked ready, but this device doesn't have the movie yet");
+    expect(joined).not.toContain("MOVIE READY");
+    expect(joined).toContain("PICK YOUR COPY ON THIS DEVICE");
+    expect(findByButton(root, "Choose my matching local copy")).toBeTruthy();
+    expect(findByButton(root, "Get movie")).toBeTruthy();
+    // The fix-the-movie picker is gone because the movie is already fixed.
     expect(findByButton(root, "Select local media")).toBeFalsy();
-    expect(joined).toContain("MOVIE READY");
     expect(joined).toContain("movie.mp4");
     root.unmount();
   });
@@ -765,6 +778,103 @@ describe("MovieDateReadinessScreen — couple-centered Movie Date entry", () => 
     // Create and join-by-ID remain reachable as the fallback.
     expect(findByButton(root, "Create Movie Date")).toBeTruthy();
     expect(findByButton(root, "Join Movie Date")).toBeTruthy();
+    root.unmount();
+  });
+});
+
+// COUPLE-023C — persistent watch player + local-source rehydration. The
+// player must exist (with sync) in the ready and started states, bound to
+// the retained local source; without a local file the screen must not
+// claim readiness on this device.
+describe("MovieDateReadinessScreen — COUPLE-023C watch player", () => {
+  beforeEach(() => {
+    requests.length = 0;
+    realtimeState.emitted.length = 0;
+    realtimeState._handlers.clear();
+    realtimeState.joinDecision.set("joined");
+    createdPlayers.length = 0;
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const retained = async () => ({
+    uri: "file:///documents/media-fp-abc123.mp4",
+    filename: "movie.mp4",
+    mimeType: "video/mp4",
+  });
+
+  function videoViews(root: ReturnType<typeof createRoot>) {
+    return root.container.queryAll((instance) => instance.props?.className === "video-view");
+  }
+
+  it("mounts the watch player with sync in the STARTED state from the retained transferred copy", async () => {
+    const startedWithMedia: MovieDateView = { ...bothReadyView, status: "STARTED", canStart: false };
+    stubBackend({ couple: "present", fetchResponse: okJson(startedWithMedia) });
+    const root = renderReadiness("movie-date-deeplink-01", {
+      resolveRetainedSource: retained,
+    });
+    await signInAndFlush(root);
+    await flush();
+
+    // Player present in the watching state (the P0 regression).
+    expect(videoViews(root).length).toBeGreaterThan(0);
+    const player = createdPlayers[createdPlayers.length - 1];
+    expect(player).toBeTruthy();
+    expect(textOf(root).join(" ")).toContain("NOW WATCHING");
+
+    // Remote sync reaches the started-state player.
+    await act(async () => {
+      realtimeState.emitPlaybackState({
+        movieDateId: "movie-date-0001",
+        state: {
+          status: "playing",
+          position: 42,
+          revision: 5,
+          updatedAt: "2026-08-20T00:00:05.000Z",
+        },
+      });
+    });
+    await flush();
+    expect(player?.playing).toBe(true);
+    expect(player?.currentTime).toBe(42);
+
+    // A genuine local pause in the watching state is broadcast as intent.
+    await act(async () => {
+      player?._emitPlayingChange(false);
+    });
+    await flush();
+    const updates = realtimeState.playbackUpdates();
+    expect(updates.some((u) => u.payload.status === "paused")).toBe(true);
+    root.unmount();
+  });
+
+  it("keeps the watch player mounted in the both-ready state before start", async () => {
+    stubBackend({ couple: "present", fetchResponse: okJson(bothReadyView) });
+    const root = renderReadiness("movie-date-deeplink-01", {
+      resolveRetainedSource: retained,
+    });
+    await signInAndFlush(root);
+    await flush();
+    expect(videoViews(root).length).toBeGreaterThan(0);
+    expect(textOf(root).join(" ")).toContain("YOUR COPY");
+    root.unmount();
+  });
+
+  it("does not claim a playable file or allow start when no local copy exists", async () => {
+    stubBackend({ couple: "present", fetchResponse: okJson(bothReadyView) });
+    const root = renderReadiness("movie-date-deeplink-01", {
+      resolveRetainedSource: async () => null,
+    });
+    await signInAndFlush(root);
+    await flush();
+    const joined = textOf(root).join(" ").replace(/\s+/g, " ");
+    expect(videoViews(root)).toHaveLength(0);
+    expect(joined).toContain("this device still needs the movie file");
+    expect(joined).not.toContain("Movie ready on this device");
+    const start = findByButton(root, "Start the movie together");
+    expect(start?.props?.disabled).toBe(true);
     root.unmount();
   });
 });

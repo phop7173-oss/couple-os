@@ -402,3 +402,97 @@ describe("LocalMediaPlayer — player lifecycle (no released shared-object id)",
     next.unmount();
   });
 });
+
+describe("LocalMediaPlayer — COUPLE-023C sync hardening", () => {
+  afterEach(() => {
+    createdPlayers.length = 0;
+    vi.useRealTimers();
+  });
+
+  async function flush(ms = 25): Promise<void> {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+    });
+  }
+
+  it("reports a genuine pause inside the remote-apply window instead of swallowing it", async () => {
+    const onPlay = vi.fn();
+    const onPause = vi.fn();
+    const root = renderPlayer({ onPlay, onPause });
+    const player = createdPlayers[createdPlayers.length - 1] as StubVideoPlayer;
+
+    // Partner presses play at 120; the apply opens the suppression window.
+    rerenderRemote(root, onPlay, onPause, undefined, {
+      status: "playing",
+      position: 120,
+      revision: 1,
+    });
+    await flush();
+    expect(player.playing).toBe(true);
+
+    // The local user immediately pauses — the opposite transition is not an
+    // echo and must reach the partner, not be swallowed for 3 seconds.
+    act(() => {
+      player._emitPlayingChange(false);
+    });
+    expect(onPause).toHaveBeenCalledTimes(1);
+    expect(onPlay).not.toHaveBeenCalled();
+    root.unmount();
+  });
+
+  it("reports a genuine seek far from the remote-apply position inside the window", async () => {
+    const onTimeUpdate = vi.fn();
+    const root = renderPlayer({ onTimeUpdate });
+    const player = createdPlayers[createdPlayers.length - 1] as StubVideoPlayer;
+
+    rerenderRemote(root, undefined, undefined, onTimeUpdate, {
+      status: "paused",
+      position: 200,
+      revision: 1,
+    });
+    await flush();
+    // Echo at the applied position stays suppressed...
+    act(() => {
+      player._emitTimeUpdate();
+    });
+    expect(onTimeUpdate).not.toHaveBeenCalled();
+    // ...but a genuine scrub elsewhere is reported.
+    act(() => {
+      player.currentTime = 400;
+      player._emitTimeUpdate();
+    });
+    expect(onTimeUpdate).toHaveBeenCalledWith(400);
+    root.unmount();
+  });
+
+  it("emits a trailing position update for a seek inside the throttle window", async () => {
+    vi.useFakeTimers();
+    const onTimeUpdate = vi.fn();
+    const root = renderPlayer({ onTimeUpdate });
+    const player = createdPlayers[createdPlayers.length - 1] as StubVideoPlayer;
+
+    // First position report passes the throttle immediately.
+    act(() => {
+      player.currentTime = 10;
+      player._emitTimeUpdate();
+    });
+    expect(onTimeUpdate).toHaveBeenCalledTimes(1);
+    expect(onTimeUpdate).toHaveBeenLastCalledWith(10);
+
+    // A paused scrub inside the 1s window produces no further timeUpdate;
+    // the trailing emit must still deliver the final position.
+    act(() => {
+      player.currentTime = 55;
+      player._emitTimeUpdate();
+      player.currentTime = 60;
+      player._emitTimeUpdate();
+    });
+    expect(onTimeUpdate).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_100);
+    });
+    expect(onTimeUpdate).toHaveBeenCalledTimes(2);
+    expect(onTimeUpdate).toHaveBeenLastCalledWith(60);
+    root.unmount();
+  });
+});
