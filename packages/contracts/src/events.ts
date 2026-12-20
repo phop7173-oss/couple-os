@@ -37,6 +37,8 @@ export type RoomJoinPayload = z.infer<typeof roomJoinPayloadSchema>;
 export const roomJoinResultSchema = z.object({
   status: z.enum(["joined", "rejected"]),
   roomKey: z.string().min(1).max(128),
+  /** Present on rejection when the socket exceeded its rate limit (M2). */
+  reason: z.enum(["rate_limited"]).optional(),
   /**
    * Present only on a successful join. Carries the room's current shared
    * presence so a joining (or reconnecting) socket can resync room state
@@ -209,11 +211,157 @@ export const chatMessageResultSchema = z.discriminatedUnion("status", [
   }),
   z.object({
     status: z.literal("rejected"),
-    reason: z.enum(["unauthorized", "invalid_message"]),
+    reason: z.enum(["unauthorized", "invalid_message", "rate_limited"]),
   }),
 ]);
 
 export type ChatMessageResult = z.infer<typeof chatMessageResultSchema>;
+
+/**
+ * Milestone 2 — Realtime Networking Core: couple-scoped events v1.
+ *
+ * A couple is exactly two partners. The server resolves the couple from
+ * authenticated membership — clients never supply a couple id as proof of
+ * membership — and only sockets joined to that couple's room receive its
+ * presence and events (partner-only; a third user gets nothing).
+ *
+ * Persisted couple events form an append-only log with a per-couple
+ * monotonic `seq`. Clients reconnect with `couple:join { lastSeq }` and the
+ * server replays what they missed (bounded, with an explicit `gap` flag
+ * when replay cannot be complete). Client-generated `clientEventId`s make
+ * sends idempotent: a resend returns the original event, never a duplicate.
+ * The `v: 1` envelope versions the wire shape for forward compatibility.
+ */
+
+/** Bounded, namespaced event type, e.g. `session.ping`, `dashboard.note`. */
+export const coupleEventTypeSchema = z
+  .string()
+  .regex(/^[a-z][a-z0-9_.-]{0,63}$/);
+
+export type CoupleEventType = z.infer<typeof coupleEventTypeSchema>;
+
+/** Hard cap on a couple-event payload, measured as serialized JSON bytes. */
+export const COUPLE_EVENT_PAYLOAD_MAX_BYTES = 8192;
+
+/**
+ * Couple-event payload: a plain JSON object with a hard size cap. Payloads
+ * are data for the two partners only — never media bytes or local paths.
+ */
+export const coupleEventPayloadSchema = z
+  .record(z.string(), z.unknown())
+  .refine(
+    (payload) => {
+      try {
+        return JSON.stringify(payload).length <= COUPLE_EVENT_PAYLOAD_MAX_BYTES;
+      } catch {
+        return false;
+      }
+    },
+    { message: `payload exceeds ${COUPLE_EVENT_PAYLOAD_MAX_BYTES} bytes` },
+  );
+
+export type CoupleEventPayload = z.infer<typeof coupleEventPayloadSchema>;
+
+/** One persisted entry of a couple's event log, as broadcast and replayed. */
+export const coupleEventEnvelopeSchema = z.object({
+  v: z.literal(1),
+  coupleId: idSchema,
+  /** Per-couple monotonic sequence, assigned by the server at append. */
+  seq: z.number().int().min(1).max(2_147_483_647),
+  type: coupleEventTypeSchema,
+  /** Server-derived actor identity; never client-claimed. */
+  actorUserId: idSchema,
+  payload: coupleEventPayloadSchema,
+  /** Idempotency id supplied by the sending client, echoed for dedupe. */
+  clientEventId: idSchema.optional(),
+  createdAt: isoTimestampSchema,
+});
+
+export type CoupleEventEnvelope = z.infer<typeof coupleEventEnvelopeSchema>;
+
+/** One partner's live presence. Partner-only: never exposed to third users. */
+export const partnerPresenceSchema = z.object({
+  userId: idSchema,
+  /** True while at least one authenticated socket for this user is live. */
+  online: z.boolean(),
+  /** Distinct live devices (sockets without a device id count singly). */
+  deviceCount: z.number().int().min(0).max(64),
+  /** Last time the user's final socket disconnected; null if never seen. */
+  lastSeenAt: isoTimestampSchema.nullable(),
+});
+
+export type PartnerPresence = z.infer<typeof partnerPresenceSchema>;
+
+/** Authoritative presence snapshot for both partners of one couple. */
+export const couplePresenceSchema = z.object({
+  v: z.literal(1),
+  coupleId: idSchema,
+  partners: z.tuple([partnerPresenceSchema, partnerPresenceSchema]),
+});
+
+export type CouplePresence = z.infer<typeof couplePresenceSchema>;
+
+/**
+ * Client → server: join my couple's room and replay events after `lastSeq`
+ * (the highest seq this client has durably applied; omit/0 for a fresh
+ * client). The couple is resolved from membership, never from the payload.
+ */
+export const coupleJoinPayloadSchema = z.object({
+  lastSeq: z.number().int().min(0).max(2_147_483_647).optional(),
+});
+
+export type CoupleJoinPayload = z.infer<typeof coupleJoinPayloadSchema>;
+
+/**
+ * Ack for `couple:join`. On success it carries the presence snapshot, the
+ * bounded replay of missed events in seq order, and `gap: true` when the
+ * replay is not the complete continuation of `lastSeq` (log pruned below
+ * `lastSeq`, replay truncated at the server cap, or `lastSeq` ahead of the
+ * server) so the client knows to resync instead of trusting continuity.
+ */
+export const coupleJoinResultSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("joined"),
+    coupleId: idSchema,
+    presence: couplePresenceSchema,
+    latestSeq: z.number().int().min(0).max(2_147_483_647),
+    replay: z.array(coupleEventEnvelopeSchema),
+    gap: z.boolean(),
+  }),
+  z.object({
+    status: z.literal("rejected"),
+    reason: z.enum(["no_active_couple", "rate_limited", "invalid_request", "server_error"]),
+  }),
+]);
+
+export type CoupleJoinResult = z.infer<typeof coupleJoinResultSchema>;
+
+/**
+ * Client → server: append one event to my couple's log. Only accepted from
+ * a socket that has joined the couple room; `clientEventId` is required so
+ * retries are idempotent.
+ */
+export const coupleEventRequestSchema = z.object({
+  type: coupleEventTypeSchema,
+  payload: coupleEventPayloadSchema,
+  clientEventId: idSchema,
+});
+
+export type CoupleEventRequest = z.infer<typeof coupleEventRequestSchema>;
+
+/** Ack for `couple:event`: the persisted envelope, or an honest rejection. */
+export const coupleEventResultSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("sent"),
+    event: coupleEventEnvelopeSchema,
+  }),
+  z.object({
+    status: z.literal("rejected"),
+    reason: z.enum(["unauthorized", "invalid_event", "rate_limited", "server_error"]),
+  }),
+]);
+
+export type CoupleEventResult = z.infer<typeof coupleEventResultSchema>;
 
 /**
  * The type-safe Socket.IO event maps used by both the server
@@ -233,6 +381,14 @@ export interface ClientToServerEvents {
   "transfer:accept": (payload: MediaTransferAcceptPayload) => void;
   "transfer:state": (payload: MediaTransferStateUpdatePayload) => void;
   "webrtc:signal": (payload: WebRtcSignalPayload) => void;
+  "couple:join": (
+    payload: CoupleJoinPayload,
+    ack: (result: CoupleJoinResult) => void,
+  ) => void;
+  "couple:event": (
+    payload: CoupleEventRequest,
+    ack: (result: CoupleEventResult) => void,
+  ) => void;
 }
 
 export interface ServerToClientEvents {
@@ -246,6 +402,10 @@ export interface ServerToClientEvents {
   "transfer:state": (payload: MediaTransferStateBroadcastPayload) => void;
   "transfer:accepted": (payload: MediaTransferAcceptedPayload) => void;
   "webrtc:signal": (payload: WebRtcSignalRelayPayload) => void;
+  /** A persisted couple event, broadcast to the couple room (incl. sender). */
+  "couple:event": (payload: CoupleEventEnvelope) => void;
+  /** Partner presence changed; sent to the couple room only. */
+  "presence:update": (payload: CouplePresence) => void;
 }
 
 export interface InterServerEvents {
@@ -255,4 +415,13 @@ export interface InterServerEvents {
 
 export interface SocketData {
   user?: { id: string; provider?: string; displayName?: string };
+  /**
+   * Registered device this socket is bound to (Milestone 2). Present only
+   * when the handshake carried a `deviceId` the server validated as an
+   * active device of the authenticated user; revoking that device
+   * disconnects exactly these sockets.
+   */
+  deviceId?: string;
+  /** Couple room this socket has joined via `couple:join`, if any. */
+  coupleId?: string;
 }

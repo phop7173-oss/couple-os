@@ -2,33 +2,31 @@
 
 ## Current Milestone
 
-COUPLE-M0 — Engineering Baseline
+Milestone 2 — Realtime Networking Core (`feature/m2-realtime-core`)
 
-Status: COMPLETE
+Status: implemented, automated tests green, **not merged** and human
+acceptance pending. See `docs/MILESTONE-2-REALTIME-CORE.md`.
 
-## Completed
-
-- Typecheck
-- Lint
-- Test
-- Build
-- Vitest configuration fixed
-- Checkpoint test isolation fixed
-- Verification pipeline confirmed
+Milestone 0 (CI) and Milestone 1 (Connection Core + Supabase auth) are
+merged to `main`. Himura's two-Android Milestone 1 acceptance test was
+still pending when Milestone 2 started (2026-12-20) — do not claim human
+acceptance for either milestone.
 
 ## Next
 
-COUPLE-015
-
-The next task is the repository-defined COUPLE-015 task.
-
-Before implementation, inspect the repository for its authoritative task
-definition.
+1. Himura: M1 two-Android different-network acceptance, then M2
+   acceptance steps in `docs/MILESTONE-2-REALTIME-CORE.md`.
+2. Merge `feature/m2-realtime-core` only on Himura's approval.
+3. Milestone 3 — P2P Connection Management (peer manager, TURN
+   provisioning; Cloudflare TURN is the approved default), gated on
+   Himura's go-ahead. E2EE decision is required before Milestone 4.
 
 ## Required Gate
 
-./automation/verify.sh
+Typecheck, lint, test, build, mobile export; live PostgreSQL tests in CI.
+Two devices on different networks for every realtime milestone;
+third-user unauthorized test for every sharing milestone.
 
 ## Rule
 
-Do not invent COUPLE-015 requirements if its task definition is missing.
+Do not invent requirements for a milestone Himura has not approved.
