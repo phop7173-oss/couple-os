@@ -37,10 +37,32 @@ describe.skipIf(!hasDatabase)("PostgresDateStore (live PostgreSQL)", () => {
     await migrate(db, {
       migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)),
     });
-    // Only clear this suite's own table: the live PostgreSQL suites run in
-    // parallel against one database, so deleting from `couples` here wipes
-    // rows postgres-couple-store.test.ts is asserting on (CI flake).
+    // Only clear this suite's own table: the live PostgreSQL suites share
+    // one database, so deleting from `couples` here wipes rows
+    // postgres-couple-store.test.ts is asserting on (CI flake).
     await pool.query("DELETE FROM dates");
+    // Milestone 1 added foreign keys dates.couple_id -> couples and
+    // couples.partner_* -> users, so the fixture couples (and their users,
+    // when the users table exists) must be seeded before inserting dates.
+    await pool.query(`
+      DO $$
+      BEGIN
+        IF to_regclass('public.users') IS NOT NULL THEN
+          INSERT INTO users (id, auth_provider, auth_subject, created_at, updated_at)
+          SELECT u, 'test', u, now()::text, now()::text
+          FROM unnest(ARRAY['user-alpha-01','user-bravo-01','user-charlie-01','user-delta-01']) AS u
+          ON CONFLICT (id) DO NOTHING;
+        END IF;
+      END $$;
+    `);
+    await pool.query(`
+      INSERT INTO couples (id, partner_a_id, partner_b_id, a_confirmed, b_confirmed, created_at, updated_at)
+      VALUES
+        ('couple-0001', 'user-alpha-01', 'user-bravo-01', true, true, now()::text, now()::text),
+        ('couple-0002', 'user-charlie-01', 'user-delta-01', true, true, now()::text, now()::text),
+        ('couple-0003', 'user-alpha-01', 'user-charlie-01', true, true, now()::text, now()::text)
+      ON CONFLICT (id) DO NOTHING;
+    `);
     store = new PostgresDateStore(pool);
   });
 

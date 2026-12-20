@@ -118,18 +118,24 @@ describe.skipIf(!hasDatabase)("PostgresCoupleStore (live PostgreSQL)", () => {
     ).rejects.toBeInstanceOf(NotCoupleMemberError);
   });
 
-  it("dissolves the couple on leave so both partners lose durable access", async () => {
+  it("disconnects the couple on leave so both partners lose durable access", async () => {
     await store.remove("postgres-couple-001");
-    expect(await store.getById("postgres-couple-001")).toBeNull();
+    // Milestone 1 keeps a DISCONNECTED audit row (legacy flow deleted it);
+    // either way it grants no membership.
+    const after = (await store.getById("postgres-couple-001")) as {
+      status?: string;
+    } | null;
+    expect(after === null || after.status === "DISCONNECTED").toBe(true);
     expect(await store.getForUser("user-alpha-01")).toBeNull();
     expect(await store.getForUser("user-bravo-01")).toBeNull();
 
-    // Re-create so later assertions about one-couple-per-user stay meaningful.
-    await store.create({
-      id: "postgres-couple-001",
+    // A fresh couple can be established (new id: the audit row keeps the old).
+    const reestablished = await store.create({
+      id: "postgres-couple-003",
       partnerAId: "user-alpha-01",
       partnerBId: "user-bravo-01",
       confirmedBy: "A",
     });
+    expect(reestablished.id).toBe("postgres-couple-003");
   });
 });
