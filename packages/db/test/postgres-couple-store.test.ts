@@ -5,6 +5,8 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import { deriveCoupleStatus } from "@couple-os/shared";
 import { PostgresCoupleStore } from "../src/couples/postgres";
+import { PostgresRealtimeStore } from "../src/realtime/postgres";
+import { PostgresConnectionStore } from "../src/connection/postgres";
 import { NotCoupleMemberError, UserAlreadyInCoupleError } from "../src/couples/store";
 
 /**
@@ -137,5 +139,124 @@ describe.skipIf(!hasDatabase)("PostgresCoupleStore (live PostgreSQL)", () => {
       confirmedBy: "A",
     });
     expect(reestablished.id).toBe("postgres-couple-003");
+  });
+});
+/**
+ * Milestone 2 live PostgreSQL realtime-store tests. They live in this
+ * file because the CI postgres job lists test files explicitly and the
+ * workflow cannot be edited from the GitHub App; extending an already
+ * listed file keeps them running in CI. Fixtures use m2-prefixed ids and
+ * clean up only their own rows.
+ */
+describe.skipIf(!hasDatabase)("PostgresRealtimeStore (live PostgreSQL, M2)", () => {
+  let pool: Pool;
+  let store: PostgresRealtimeStore;
+  const coupleId = "postgres-m2-couple-1";
+  const userA = "user-m2-pg-alpha";
+  const userB = "user-m2-pg-bravo";
+
+  beforeAll(async () => {
+    pool = new Pool({ connectionString: databaseUrl });
+    const db = drizzle(pool);
+    await migrate(db, {
+      migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)),
+    });
+    await pool.query("DELETE FROM couple_events WHERE couple_id = $1", [coupleId]);
+    await pool.query("DELETE FROM push_registrations WHERE token LIKE 'ExponentPushToken[m2%'");
+    await pool.query("DELETE FROM couples WHERE id = $1", [coupleId]);
+    await pool.query("DELETE FROM devices WHERE id = 'device-m2-pg-0001'");
+    for (const userId of [userA, userB]) {
+      await pool.query(
+        `INSERT INTO users (id, auth_provider, auth_subject, created_at, updated_at)
+         VALUES ($1, 'test', $1, now()::text, now()::text)
+         ON CONFLICT (id) DO NOTHING`,
+        [userId],
+      );
+    }
+    await pool.query(
+      `INSERT INTO couples (id, partner_a_id, partner_b_id, a_confirmed, b_confirmed, status, created_at, updated_at)
+       VALUES ($1, $2, $3, true, true, 'ACTIVE', now()::text, now()::text)`,
+      [coupleId, userA, userB],
+    );
+    await pool.query(
+      `INSERT INTO devices (id, user_id, installation_id, name, platform, created_at, last_seen_at)
+       VALUES ('device-m2-pg-0001', $1, 'install-m2-pg-01', 'Android phone', 'android', now()::text, now()::text)`,
+      [userA],
+    );
+    store = new PostgresRealtimeStore(pool);
+  });
+
+  afterAll(async () => {
+    await pool.query("DELETE FROM couple_events WHERE couple_id = $1", [coupleId]);
+    await pool.query("DELETE FROM push_registrations WHERE token LIKE 'ExponentPushToken[m2%'");
+    await pool.query("DELETE FROM couples WHERE id = $1", [coupleId]);
+    await pool.query("DELETE FROM devices WHERE id = 'device-m2-pg-0001'");
+    await pool.end();
+  });
+
+  it("assigns gapless seq under concurrent appends and dedupes resends", async () => {
+    const results = await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        store.appendEvent({
+          id: `event-m2-pg-${String(i).padStart(4, "0")}`,
+          coupleId,
+          type: "session.ping",
+          actorUserId: i % 2 === 0 ? userA : userB,
+          payload: { n: i },
+          clientEventId: `evt-m2-pg-${String(i).padStart(4, "0")}`,
+        }),
+      ),
+    );
+    const seqs = results.map((r) => r.event.seq).sort((a, b) => a - b);
+    expect(seqs).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(results.every((r) => r.created)).toBe(true);
+
+    const resend = await store.appendEvent({
+      id: "event-m2-pg-resend",
+      coupleId,
+      type: "session.ping",
+      actorUserId: userA,
+      payload: { n: 999 },
+      clientEventId: "evt-m2-pg-0000",
+    });
+    expect(resend.created).toBe(false);
+    expect(resend.event.payload).toEqual({ n: 0 });
+
+    expect(await store.seqBounds(coupleId)).toEqual({ earliest: 1, latest: 10 });
+    const page = await store.listEventsAfter(coupleId, 8, 10);
+    expect(page.map((event) => event.seq)).toEqual([9, 10]);
+  });
+
+  it("push registration upsert/revoke and getActiveDevice", async () => {
+    const registered = await store.registerPushToken({
+      id: "push-m2-pg-0001",
+      userId: userA,
+      deviceId: "device-m2-pg-0001",
+      token: "ExponentPushToken[m2-alpha]",
+      platform: "android",
+    });
+    expect(registered.revokedAt).toBeNull();
+    expect(await store.listActivePushTokens(userA)).toHaveLength(1);
+
+    const connection = new PostgresConnectionStore(pool);
+    expect((await connection.getActiveDevice(userA, "device-m2-pg-0001"))?.id).toBe(
+      "device-m2-pg-0001",
+    );
+    expect(await connection.getActiveDevice(userB, "device-m2-pg-0001")).toBeNull();
+
+    expect(await store.revokePushTokensForDevice("device-m2-pg-0001")).toBe(1);
+    expect(await store.listActivePushTokens(userA)).toHaveLength(0);
+
+    // Re-registering the same token reassigns and clears revocation.
+    const again = await store.registerPushToken({
+      id: "push-m2-pg-0002",
+      userId: userB,
+      token: "ExponentPushToken[m2-alpha]",
+      platform: "android",
+    });
+    expect(again.userId).toBe(userB);
+    expect(again.revokedAt).toBeNull();
+    expect(await store.revokePushToken(userB, "ExponentPushToken[m2-alpha]")).toBe(true);
+    expect(await store.revokePushToken(userB, "ExponentPushToken[m2-alpha]")).toBe(false);
   });
 });

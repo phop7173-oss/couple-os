@@ -1,6 +1,8 @@
 import {
   boolean,
   index,
+  integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -200,3 +202,74 @@ export const dates = pgTable(
 );
 
 export type DateRow = typeof dates.$inferSelect;
+
+/**
+ * Milestone 2 — Realtime Networking Core schema.
+ *
+ * `couple_events` is the append-only, per-couple event log behind realtime
+ * replay: `seq` is a per-couple monotonic sequence assigned atomically at
+ * append (advisory-locked transaction), and
+ * `(couple_id, actor_user_id, client_event_id)` uniqueness makes client
+ * retries idempotent. Payloads are bounded JSON objects validated at the
+ * contract layer before they reach the store.
+ */
+export const coupleEvents = pgTable(
+  "couple_events",
+  {
+    id: text("id").primaryKey(),
+    coupleId: text("couple_id")
+      .notNull()
+      .references(() => couples.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    type: text("type").notNull(),
+    actorUserId: text("actor_user_id")
+      .notNull()
+      .references(() => users.id),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    /** Client idempotency id; null only for server-generated entries. */
+    clientEventId: text("client_event_id"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("couple_events_couple_seq_unique").on(table.coupleId, table.seq),
+    uniqueIndex("couple_events_client_event_unique").on(
+      table.coupleId,
+      table.actorUserId,
+      table.clientEventId,
+    ),
+    index("couple_events_couple_seq_idx").on(table.coupleId, table.seq),
+  ],
+);
+
+export type CoupleEventRow = typeof coupleEvents.$inferSelect;
+
+/**
+ * Expo push registrations: one row per push token, bound to a user and
+ * optionally one of their devices. Re-registering a token reassigns it
+ * (device changed hands / reinstalled) and clears revocation; device
+ * revocation and Expo `DeviceNotRegistered` receipts revoke tokens.
+ */
+export const pushRegistrations = pgTable(
+  "push_registrations",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    deviceId: text("device_id").references(() => devices.id, {
+      onDelete: "set null",
+    }),
+    token: text("token").notNull(),
+    platform: text("platform").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    revokedAt: text("revoked_at"),
+  },
+  (table) => [
+    uniqueIndex("push_registrations_token_unique").on(table.token),
+    index("push_registrations_user_idx").on(table.userId),
+    index("push_registrations_device_idx").on(table.deviceId),
+  ],
+);
+
+export type PushRegistrationRow = typeof pushRegistrations.$inferSelect;
