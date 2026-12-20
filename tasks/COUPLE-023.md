@@ -103,8 +103,10 @@ FAILED on 2026-08-31 two-client real-device test:
 
 ### Result
 
-REWORK in progress. Root cause identified and fixed (see "Human Device Failure —
-Fix Log" below). A two-device retest is required.
+HUMAN ACCEPTED on 2026-12-19: the Product Owner re-ran the two-device
+real-device re-test after the echo-suppression fix and reported it passed
+("Re-test passed — accept COUPLE-023 and build COUPLE-024 chat"). Device
+details were not recorded. This unblocks COUPLE-024.
 
 ## Human Device Failure — Fix Log
 
@@ -175,7 +177,8 @@ untouched.
 ### Status
 
 AI VERIFIED (no known regressions across all six gates). HUMAN ACCEPTED:
-BLOCKED pending Product Owner re-run of the two-device real test.
+YES — Product Owner two-device re-test passed on 2026-12-19 (see Human
+Acceptance above).
 
 ## Handoff
 
@@ -394,4 +397,4 @@ PASS (51 files / 501 passed) · `pnpm build:mobile` PASS. Live server re-test:
 ## Final Status
 
 AI VERIFIED (fix complete, all automated gates pass 2026-08-31)
-HUMAN ACCEPTED: PENDING (first real-device test FAILED; two-device re-test required)
+HUMAN ACCEPTED: YES (Product Owner two-device re-test passed, 2026-12-19)

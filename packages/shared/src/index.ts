@@ -78,5 +78,14 @@ export {
   type DateStatus,
   type DateView,
 } from "./date";
+export {
+  CHAT_MESSAGE_MAX_LENGTH,
+  chatContentSchema,
+  chatMessageRequestSchema,
+  chatMessageSchema,
+  type ChatContent,
+  type ChatMessage,
+  type ChatMessageRequest,
+} from "./chat";
 export { isoTimestampSchema, nowIso, type IsoTimestamp } from "./time";
 export { APP_NAME, APP_VERSION } from "./version";

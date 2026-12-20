@@ -234,11 +234,13 @@ PENDING
 
 ### Actual
 
-PENDING
+HUMAN ACCEPTED on 2026-12-19 together with COUPLE-023: the Product Owner
+reported the two-device re-test passed and directed acceptance. Device
+details were not recorded.
 
 ### Result
 
-PENDING
+HUMAN ACCEPTED (2026-12-19)
 
 ## Handoff
 
@@ -305,4 +307,4 @@ reconnect/cancel/cross-couple). On acceptance, mark HUMAN ACCEPTED.
 ## Final Status
 
 AI VERIFIED: YES (all gates green)
-HUMAN ACCEPTED: PENDING (requires real-device dev-build test)
+HUMAN ACCEPTED: YES (Product Owner two-device re-test passed, 2026-12-19)
