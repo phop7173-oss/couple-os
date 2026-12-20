@@ -3,6 +3,8 @@ import type { FastifyInstance } from "fastify";
 import { Server, type Socket } from "socket.io";
 import { chatMessageRequestSchema, idSchema, nowIso, type ChatMessage } from "@couple-os/shared";
 import {
+  coupleEventRequestSchema,
+  coupleJoinPayloadSchema,
   mediaTransferAcceptPayloadSchema,
   mediaTransferRequestPayloadSchema,
   mediaTransferStateUpdatePayloadSchema,
@@ -11,18 +13,33 @@ import {
   roomJoinPayloadSchema,
   webrtcSignalPayloadSchema,
   type ClientToServerEvents,
+  type CoupleEventEnvelope,
   type InterServerEvents,
   type RoomJoinResult,
   type ServerToClientEvents,
   type SocketData,
 } from "@couple-os/contracts";
-import type { CoupleStore, MovieDateStore } from "@couple-os/db";
+import type {
+  ConnectionStore,
+  CoupleEventRecord,
+  CoupleStore,
+  MovieDateStore,
+  RealtimeStore,
+} from "@couple-os/db";
 import { resolveAuthMode } from "../auth/mode";
 import type { TokenVerifier } from "../auth/types";
 import type { AuthConfig } from "../config";
 import { DEV_USER_HEADER } from "../plugins/auth";
-import { movieDateRoom, type RoomKey } from "./rooms";
-import { RoomPresenceTracker } from "./presence";
+import { coupleRoom, movieDateRoom, type RoomKey } from "./rooms";
+import { CouplePresenceTracker, RoomPresenceTracker } from "./presence";
+import {
+  DEFAULT_RATE_LIMITS,
+  SocketRateLimiter,
+  type RateLimitDecision,
+  type RateLimitRule,
+  type RateLimitedEvent,
+} from "./rate-limit";
+import type { PushDispatcher } from "../push";
 import { PlaybackStateManager } from "./playback";
 import { MediaTransferCoordinator } from "./signaling";
 
@@ -37,7 +54,24 @@ export interface RealtimeOptions {
   movieDates: MovieDateStore;
   /** When provided, room joins require an ACTIVE couple (Milestone 1). */
   couples?: CoupleStore;
+  /**
+   * Milestone 2: validates handshake `deviceId` bindings against the
+   * user's active devices. A socket presenting a deviceId is rejected
+   * when this is not wired (fail closed).
+   */
+  connection?: ConnectionStore;
+  /** Milestone 2: couple event log + push registrations. */
+  realtimeStore?: RealtimeStore;
+  /** Milestone 2: wake-push dispatch for offline partners. */
+  pushDispatcher?: PushDispatcher;
+  /** Per-event rate-limit overrides (tests use tiny limits). */
+  rateLimits?: Partial<Record<RateLimitedEvent, RateLimitRule>>;
+  /** Max events returned in one `couple:join` replay. Default 200. */
+  replayLimit?: number;
 }
+
+/** Default cap on one `couple:join` replay batch. */
+export const COUPLE_REPLAY_LIMIT = 200;
 
 export type RealtimeServer = Server<
   ClientToServerEvents,
@@ -93,6 +127,9 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
 
   const mode = resolveAuthMode(options.auth);
   const presence = new RoomPresenceTracker();
+  const couplePresence = new CouplePresenceTracker();
+  /** coupleId -> [partnerAId, partnerBId], learned on couple:join. */
+  const couplePartners = new Map<string, [string, string]>();
   const playback = new PlaybackStateManager();
   const transfers = new MediaTransferCoordinator(options.movieDates);
 
@@ -146,6 +183,37 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
     });
   }
 
+  // Milestone 2 device binding: a handshake may carry `deviceId` (the
+  // registered device row id). When present it must name an ACTIVE device
+  // of the authenticated user — a revoked or foreign device cannot open a
+  // socket, and revoking a device later disconnects exactly its sockets.
+  // Absent deviceId stays allowed for older/web clients.
+  io.use(async (socket: RealtimeSocket, next: (err?: Error) => void) => {
+    const raw = (socket.handshake.auth as Record<string, unknown>).deviceId;
+    if (raw === undefined || raw === null || raw === "") {
+      next();
+      return;
+    }
+    const parsed = idSchema.safeParse(raw);
+    const userId = socket.data.user?.id;
+    if (!parsed.success || userId === undefined || options.connection === undefined) {
+      next(new Error("device revoked"));
+      return;
+    }
+    try {
+      const device = await options.connection.getActiveDevice(userId, parsed.data);
+      if (device === null) {
+        next(new Error("device revoked"));
+        return;
+      }
+      socket.data.deviceId = device.id;
+      next();
+    } catch (error) {
+      app.log.error({ err: error }, "device binding check failed");
+      next(new Error("device revoked"));
+    }
+  });
+
   io.on(
     "connection",
     (socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>) => {
@@ -160,7 +228,39 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
         app.log.warn({ event, socketId: socket.id }, "rejected malformed realtime payload");
       };
 
+      if (socket.data.user !== undefined) {
+        couplePresence.register(
+          socket.id,
+          socket.data.user.id,
+          socket.data.deviceId ?? null,
+        );
+      }
+
+      // Per-socket rate limiting (Milestone 2): over-limit events are
+      // dropped with a rate_limited ack where one exists; sustained abuse
+      // (>3x the limit in a window) disconnects the socket.
+      const limiter = new SocketRateLimiter({
+        ...DEFAULT_RATE_LIMITS,
+        ...options.rateLimits,
+      });
+      const checkRate = (event: RateLimitedEvent): RateLimitDecision =>
+        limiter.check(event);
+      const punishAbuse = (event: string, decision: RateLimitDecision): void => {
+        if (decision.abuse) {
+          app.log.warn(
+            { event, socketId: socket.id, userId: socket.data.user?.id },
+            "disconnecting socket for realtime rate-limit abuse",
+          );
+          socket.disconnect(true);
+        }
+      };
+
       socket.on("ping", (payload, ack) => {
+        const decision = checkRate("ping");
+        if (!decision.allowed) {
+          punishAbuse("ping", decision);
+          return;
+        }
         try {
           if (!pingPayloadSchema.safeParse(payload).success) {
             reject("ping");
@@ -175,6 +275,20 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
       });
 
       socket.on("room:join", (payload, ack) => {
+        const decision = checkRate("room:join");
+        if (!decision.allowed) {
+          if (typeof ack === "function") {
+            const rawKey = (payload as { roomKey?: unknown } | null)?.roomKey;
+            ack({
+              status: "rejected",
+              roomKey:
+                typeof rawKey === "string" && rawKey.length <= 128 ? rawKey : "invalid",
+              reason: "rate_limited",
+            });
+          }
+          punishAbuse("room:join", decision);
+          return;
+        }
         void (async () => {
           const parsed = roomJoinPayloadSchema.safeParse(payload);
           if (!parsed.success) {
@@ -217,6 +331,11 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
       });
 
       socket.on("playback:update", (payload) => {
+        const decision = checkRate("playback:update");
+        if (!decision.allowed) {
+          punishAbuse("playback:update", decision);
+          return;
+        }
         try {
           const parsed = playbackUpdatePayloadSchema.safeParse(payload);
           if (!parsed.success) {
@@ -254,6 +373,14 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
       });
 
       socket.on("chat:message", (payload, ack) => {
+        const decision = checkRate("chat:message");
+        if (!decision.allowed) {
+          if (typeof ack === "function") {
+            ack({ status: "rejected", reason: "rate_limited" });
+          }
+          punishAbuse("chat:message", decision);
+          return;
+        }
         try {
         // The ack follows the existing ping/room:join pattern so the sender
         // gets an honest sent/rejected result. Guard it at runtime: a raw
@@ -303,6 +430,11 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
 
 
       socket.on("transfer:request", (payload) => {
+        const decision = checkRate("transfer:request");
+        if (!decision.allowed) {
+          punishAbuse("transfer:request", decision);
+          return;
+        }
         const parsed = mediaTransferRequestPayloadSchema.safeParse(payload);
         if (!parsed.success) {
           reject("transfer:request");
@@ -330,6 +462,11 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
       });
 
       socket.on("transfer:accept", (payload) => {
+        const decision = checkRate("transfer:accept");
+        if (!decision.allowed) {
+          punishAbuse("transfer:accept", decision);
+          return;
+        }
         const parsed = mediaTransferAcceptPayloadSchema.safeParse(payload);
         if (!parsed.success) {
           reject("transfer:accept");
@@ -362,6 +499,11 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
       });
 
       socket.on("transfer:state", (payload) => {
+        const decision = checkRate("transfer:state");
+        if (!decision.allowed) {
+          punishAbuse("transfer:state", decision);
+          return;
+        }
         const parsed = mediaTransferStateUpdatePayloadSchema.safeParse(payload);
         if (!parsed.success) {
           reject("transfer:state");
@@ -373,6 +515,11 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
       });
 
       socket.on("webrtc:signal", (payload) => {
+        const decision = checkRate("webrtc:signal");
+        if (!decision.allowed) {
+          punishAbuse("webrtc:signal", decision);
+          return;
+        }
         const parsed = webrtcSignalPayloadSchema.safeParse(payload);
         if (!parsed.success) {
           reject("webrtc:signal");
@@ -383,9 +530,163 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
         });
       });
 
+
+      // --- Milestone 2: couple room, presence, event log -----------------
+      // The couple is always resolved from authenticated membership; the
+      // client never supplies a couple id. Only sockets joined to the
+      // couple room receive its presence/events (partner-only isolation).
+      socket.on("couple:join", (payload, ack) => {
+        const reply = typeof ack === "function" ? ack : () => undefined;
+        const decision = checkRate("couple:join");
+        if (!decision.allowed) {
+          reply({ status: "rejected", reason: "rate_limited" });
+          punishAbuse("couple:join", decision);
+          return;
+        }
+        void (async () => {
+          const rawPayload =
+            typeof payload === "object" && payload !== null ? payload : {};
+          const parsed = coupleJoinPayloadSchema.safeParse(rawPayload);
+          if (!parsed.success) {
+            reject("couple:join");
+            reply({ status: "rejected", reason: "invalid_request" });
+            return;
+          }
+          const userId = socket.data.user?.id;
+          if (
+            userId === undefined ||
+            options.couples === undefined ||
+            options.realtimeStore === undefined
+          ) {
+            reply({ status: "rejected", reason: "no_active_couple" });
+            return;
+          }
+          const couple = await options.couples.getForUser(userId);
+          if (couple === null || couple.status !== "ACTIVE") {
+            reply({ status: "rejected", reason: "no_active_couple" });
+            return;
+          }
+          const lastSeq = parsed.data.lastSeq ?? 0;
+          const replayLimit = options.replayLimit ?? COUPLE_REPLAY_LIMIT;
+          const [bounds, replayRecords] = await Promise.all([
+            options.realtimeStore.seqBounds(couple.id),
+            options.realtimeStore.listEventsAfter(couple.id, lastSeq, replayLimit),
+          ]);
+          const replay = replayRecords.map(toEnvelope);
+          const lastReplaySeq = replay[replay.length - 1]?.seq;
+          const gap =
+            lastSeq > bounds.latest ||
+            (bounds.earliest !== null && lastSeq < bounds.earliest - 1) ||
+            (lastReplaySeq !== undefined && lastReplaySeq < bounds.latest);
+          await socket.join(coupleRoom(couple.id));
+          socket.data.coupleId = couple.id;
+          couplePartners.set(couple.id, [couple.partnerAId, couple.partnerBId]);
+          const snapshot = couplePresence.snapshot(
+            couple.id,
+            couple.partnerAId,
+            couple.partnerBId,
+          );
+          reply({
+            status: "joined",
+            coupleId: couple.id,
+            presence: snapshot,
+            latestSeq: bounds.latest,
+            replay,
+            gap,
+          });
+          io.to(coupleRoom(couple.id)).emit("presence:update", snapshot);
+        })().catch((error: unknown) => {
+          app.log.error({ err: error, event: "couple:join" }, "realtime handler failed");
+          try {
+            reply({ status: "rejected", reason: "server_error" });
+          } catch {
+            // Ack itself failed; nothing further can be signalled.
+          }
+        });
+      });
+
+      socket.on("couple:event", (payload, ack) => {
+        const reply = typeof ack === "function" ? ack : () => undefined;
+        const decision = checkRate("couple:event");
+        if (!decision.allowed) {
+          reply({ status: "rejected", reason: "rate_limited" });
+          punishAbuse("couple:event", decision);
+          return;
+        }
+        void (async () => {
+          const parsed = coupleEventRequestSchema.safeParse(payload);
+          if (!parsed.success) {
+            reject("couple:event");
+            reply({ status: "rejected", reason: "invalid_event" });
+            return;
+          }
+          const userId = socket.data.user?.id;
+          const coupleId = socket.data.coupleId;
+          if (
+            userId === undefined ||
+            coupleId === undefined ||
+            !socket.rooms.has(coupleRoom(coupleId)) ||
+            options.couples === undefined ||
+            options.realtimeStore === undefined
+          ) {
+            reply({ status: "rejected", reason: "unauthorized" });
+            return;
+          }
+          // Re-verify ACTIVE membership on every append: a disconnected
+          // ex-partner keeps no write access through a stale room join.
+          const couple = await options.couples.getForUser(userId);
+          if (couple === null || couple.status !== "ACTIVE" || couple.id !== coupleId) {
+            await socket.leave(coupleRoom(coupleId));
+            socket.data.coupleId = undefined;
+            reply({ status: "rejected", reason: "unauthorized" });
+            return;
+          }
+          const { event, created } = await options.realtimeStore.appendEvent({
+            id: randomUUID(),
+            coupleId,
+            type: parsed.data.type,
+            actorUserId: userId,
+            payload: parsed.data.payload,
+            clientEventId: parsed.data.clientEventId,
+          });
+          const envelope = toEnvelope(event);
+          if (created) {
+            io.to(coupleRoom(coupleId)).emit("couple:event", envelope);
+            const partnerId =
+              couple.partnerAId === userId ? couple.partnerBId : couple.partnerAId;
+            if (!couplePresence.isOnline(partnerId)) {
+              void dispatchWakePush(app, options, partnerId, envelope).catch(
+                (error: unknown) => {
+                  app.log.error({ err: error }, "wake push dispatch failed");
+                },
+              );
+            }
+          }
+          reply({ status: "sent", event: envelope });
+        })().catch((error: unknown) => {
+          app.log.error({ err: error, event: "couple:event" }, "realtime handler failed");
+          try {
+            reply({ status: "rejected", reason: "server_error" });
+          } catch {
+            // Ack itself failed; nothing further can be signalled.
+          }
+        });
+      });
+
       socket.on("disconnect", () => {
         try {
           transfers.cleanupSocket(socket.id);
+          couplePresence.unregister(socket.id);
+          const joinedCoupleId = socket.data.coupleId;
+          if (joinedCoupleId !== undefined) {
+            const partners = couplePartners.get(joinedCoupleId);
+            if (partners !== undefined) {
+              io.to(coupleRoom(joinedCoupleId)).emit(
+                "presence:update",
+                couplePresence.snapshot(joinedCoupleId, partners[0], partners[1]),
+              );
+            }
+          }
           for (const { roomKey, presentUserIds } of presence.removeSocket(socket.id)) {
             const movieDateId = movieDateIdOf(roomKey);
             if (movieDateId !== null) {
@@ -456,4 +757,59 @@ function movieDateIdOf(roomKey: RoomKey): string | null {
   }
   const id = roomKey.slice(prefix.length);
   return id === "" ? null : id;
+}
+/** Maps a persisted log entry to the v1 wire envelope. */
+function toEnvelope(record: CoupleEventRecord): CoupleEventEnvelope {
+  return {
+    v: 1,
+    coupleId: record.coupleId,
+    seq: record.seq,
+    type: record.type,
+    actorUserId: record.actorUserId,
+    payload: record.payload,
+    ...(record.clientEventId !== null
+      ? { clientEventId: record.clientEventId }
+      : {}),
+    createdAt: record.createdAt,
+  };
+}
+
+/**
+ * Wake push for an offline partner after a couple event is appended.
+ * Generic title/body plus routing data only — event payload content never
+ * transits the push provider. Tokens Expo reports as unregistered are
+ * revoked so they are not retried forever.
+ */
+async function dispatchWakePush(
+  app: FastifyInstance,
+  options: RealtimeOptions,
+  partnerId: string,
+  envelope: CoupleEventEnvelope,
+): Promise<void> {
+  if (options.realtimeStore === undefined || options.pushDispatcher === undefined) {
+    return;
+  }
+  const registrations = await options.realtimeStore.listActivePushTokens(partnerId);
+  if (registrations.length === 0) {
+    return;
+  }
+  const result = await options.pushDispatcher.dispatch({
+    tokens: registrations.map((registration) => registration.token),
+    title: "Couple OS",
+    body: "New activity from your partner",
+    data: { type: "couple.event", coupleId: envelope.coupleId, seq: envelope.seq },
+  });
+  app.log.info(
+    {
+      pushStatus: result.status,
+      attempted: result.attempted,
+      accepted: result.accepted,
+      coupleId: envelope.coupleId,
+      seq: envelope.seq,
+    },
+    "wake push dispatch finished",
+  );
+  for (const token of result.invalidTokens) {
+    await options.realtimeStore.revokePushToken(partnerId, token);
+  }
 }

@@ -29,6 +29,7 @@ export interface SessionStore {
 
 const SESSION_KEY = "couple-os.session.v1";
 const INSTALLATION_KEY = "couple-os.installation-id.v1";
+const DEVICE_ID_KEY = "couple-os.device-id.v1";
 
 export const secureSessionStore: SessionStore = {
   async load(): Promise<StoredSession | null> {
@@ -113,4 +114,40 @@ export function setAccessToken(token: string | null): void {
 
 export function getAccessToken(): string | null {
   return currentAccessToken;
+}
+
+// --- Registered device id registry (Milestone 2) ---------------------------
+// The server device-row id returned by POST /me/devices. Persisted in
+// SecureStore and mirrored in memory so the realtime socket can bind its
+// handshake to this device synchronously; revoking the device then
+// disconnects exactly this installation's sockets. Cleared on sign-out so
+// a different account never presents the previous user's device id.
+
+let currentDeviceId: string | null = null;
+
+export function getRegisteredDeviceId(): string | null {
+  return currentDeviceId;
+}
+
+export async function loadRegisteredDeviceId(): Promise<string | null> {
+  try {
+    const stored = await SecureStore.getItemAsync(DEVICE_ID_KEY);
+    currentDeviceId = stored !== null && stored !== "" ? stored : null;
+  } catch {
+    currentDeviceId = null;
+  }
+  return currentDeviceId;
+}
+
+export async function setRegisteredDeviceId(deviceId: string | null): Promise<void> {
+  currentDeviceId = deviceId;
+  try {
+    if (deviceId === null) {
+      await SecureStore.deleteItemAsync(DEVICE_ID_KEY);
+    } else {
+      await SecureStore.setItemAsync(DEVICE_ID_KEY, deviceId);
+    }
+  } catch {
+    // In-memory registry still applies for this session.
+  }
 }
