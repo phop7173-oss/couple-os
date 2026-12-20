@@ -11,6 +11,13 @@ import {
   mediaSourceSchema,
   movieDateListSchema,
   movieDateViewSchema,
+  acceptInviteBodySchema,
+  createInviteResponseSchema,
+  deviceListSchema,
+  deviceViewSchema,
+  registerDeviceBodySchema,
+  updateProfileBodySchema,
+  userProfileSchema,
 } from "@couple-os/shared";
 
 export interface HttpRouteDef {
@@ -85,6 +92,20 @@ export const leaveCoupleResponseSchema = z.object({
 });
 
 export type LeaveCoupleResponse = z.infer<typeof leaveCoupleResponseSchema>;
+
+/** Milestone 1 connection-core bodies/responses (shared schemas). */
+export {
+  acceptInviteBodySchema,
+  createInviteResponseSchema,
+  registerDeviceBodySchema,
+  updateProfileBodySchema,
+};
+export type {
+  AcceptInviteBody,
+  CreateInviteResponse,
+  RegisterDeviceBody,
+  UpdateProfileBody,
+} from "@couple-os/shared";
 
 /**
  * Creates a shared date for the authenticated user's couple. The couple is
@@ -187,6 +208,49 @@ export const httpRoutes = {
   leaveCouple: {
     method: "POST",
     path: "/couple/leave",
+    response: leaveCoupleResponseSchema,
+  },
+  getMe: {
+    method: "GET",
+    path: "/me",
+    response: userProfileSchema,
+  },
+  updateProfile: {
+    method: "PATCH",
+    path: "/me/profile",
+    body: updateProfileBodySchema,
+    response: userProfileSchema,
+  },
+  registerDevice: {
+    method: "POST",
+    path: "/me/devices",
+    body: registerDeviceBodySchema,
+    response: deviceViewSchema,
+  },
+  listDevices: {
+    method: "GET",
+    path: "/me/devices",
+    response: deviceListSchema,
+  },
+  revokeDevice: {
+    method: "DELETE",
+    path: "/me/devices/:id",
+    response: deviceViewSchema,
+  },
+  createInvite: {
+    method: "POST",
+    path: "/couple/invites",
+    response: createInviteResponseSchema,
+  },
+  acceptInvite: {
+    method: "POST",
+    path: "/couple/invites/accept",
+    body: acceptInviteBodySchema,
+    response: coupleViewSchema,
+  },
+  disconnectCouple: {
+    method: "POST",
+    path: "/couple/disconnect",
     response: leaveCoupleResponseSchema,
   },
   createDate: {

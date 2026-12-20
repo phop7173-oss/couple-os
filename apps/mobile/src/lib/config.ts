@@ -17,13 +17,37 @@ export const apiUrl: string = resolveApiUrl({
 });
 
 /**
- * Whether the development-only identity header is sent. This mirrors the
- * server's `DEV_AUTH_ENABLED` opt-in: the server only honors the header when
- * dev auth is enabled and no managed-auth provider is configured. The mobile
- * app is a development harness; production apps will obtain a provider token
- * and send it as a bearer token instead.
+ * Managed-auth provider configuration (Milestone 1). The publishable key
+ * is public by design and ships in the bundle; secret keys never enter the
+ * app. Provider selection: Clerk-first (see
+ * docs/MILESTONE-1-CONNECTION-CORE.md); the SDK adapter plugs in behind
+ * the session seam once Himura creates the provider account.
  */
-export const devAuthEnabled: boolean = process.env.EXPO_PUBLIC_DEV_AUTH_ENABLED !== "false";
+export const authProvider: string | null =
+  process.env.EXPO_PUBLIC_AUTH_PROVIDER?.trim() || null;
+export const authPublishableKey: string | null =
+  process.env.EXPO_PUBLIC_AUTH_PUBLISHABLE_KEY?.trim() || null;
+
+/** True when a managed provider is configured for this build. */
+export const providerAuthConfigured: boolean =
+  authProvider !== null && authPublishableKey !== null;
+
+/**
+ * Whether the development-only identity header is sent. Explicit opt-in
+ * only (`EXPO_PUBLIC_DEV_AUTH_ENABLED=true`), and never when a managed
+ * provider is configured — mirroring the server, which ignores the header
+ * in token mode and refuses dev auth in production.
+ */
+export const devAuthEnabled: boolean =
+  !providerAuthConfigured && process.env.EXPO_PUBLIC_DEV_AUTH_ENABLED === "true";
+
+export type MobileAuthMode = "provider" | "dev" | "unconfigured";
+
+export const mobileAuthMode: MobileAuthMode = providerAuthConfigured
+  ? "provider"
+  : devAuthEnabled
+    ? "dev"
+    : "unconfigured";
 
 /**
  * ICE servers for the Movie Date WebRTC media transfer (COUPLE-023C).

@@ -254,5 +254,5 @@ export interface InterServerEvents {
 }
 
 export interface SocketData {
-  user?: { id: string };
+  user?: { id: string; provider?: string; displayName?: string };
 }

@@ -38,6 +38,7 @@ export class MediaAlreadySetError extends Error {
 export interface CreateMovieDateInput {
   id: string;
   name: string;
+  coupleId?: string | null;
   partnerAId: string;
   partnerBId: string;
 }

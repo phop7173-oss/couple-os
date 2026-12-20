@@ -88,4 +88,26 @@ export {
   type ChatMessageRequest,
 } from "./chat";
 export { isoTimestampSchema, nowIso, type IsoTimestamp } from "./time";
-export { APP_NAME, APP_VERSION } from "./version";
+export { APP_NAME, APP_VERSION } from "./version";export {
+  INVITE_TTL_HOURS,
+  MAX_DEVICES_PER_ACCOUNT,
+  acceptInviteBodySchema,
+  createInviteResponseSchema,
+  deviceListSchema,
+  devicePlatformSchema,
+  deviceViewSchema,
+  inviteCodeSchema,
+  inviteLinkForCode,
+  normalizeInviteCode,
+  registerDeviceBodySchema,
+  updateProfileBodySchema,
+  userProfileSchema,
+  type AcceptInviteBody,
+  type CreateInviteResponse,
+  type DeviceList,
+  type DevicePlatform,
+  type DeviceView,
+  type RegisterDeviceBody,
+  type UpdateProfileBody,
+  type UserProfile,
+} from "./connection";

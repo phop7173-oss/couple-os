@@ -6,6 +6,15 @@ export {
   type DatabaseStatus,
   type Queryable,
 } from "./client";
+export {
+  coupleStatusEnum,
+  devices,
+  invites,
+  users,
+  type DeviceRow,
+  type InviteRow,
+  type UserRow,
+} from "./schema";
 export { movieDateStatusEnum, movieDates, type MovieDateRow } from "./schema";
 export { couples, type CoupleRow } from "./schema";
 export { dateStatusEnum, dates, type DateRow } from "./schema";
@@ -39,3 +48,17 @@ export {
   type DateStore,
   type UpdateDateStatusInput,
 } from "./dates";
+export {
+  createConnectionStore,
+  DeviceLimitError,
+  DeviceNotFoundError,
+  InviteInvalidError,
+  InviteSelfAcceptError,
+  InMemoryConnectionStore,
+  PostgresConnectionStore,
+  type ConnectionStore,
+  type CreateInviteInput,
+  type EnsureUserInput,
+  type InviteRecord,
+  type RegisterDeviceInput,
+} from "./connection";

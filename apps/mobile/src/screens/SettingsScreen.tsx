@@ -1,19 +1,83 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ServerStatus } from "../components/ServerStatus";
 import { SectionCard } from "../components/SectionCard";
 import { ShellHeader } from "../components/ShellHeader";
 import { useIdentity } from "../lib/identity";
+import { fetchMe, listDevices, revokeDevice, updateProfile } from "../lib/api";
+import type { DeviceView, UserProfile } from "@couple-os/shared";
 import { colors, radius, spacing } from "../constants/theme";
 
 /**
- * The Settings area entry point. Only genuinely available settings are shown:
- * the current development identity with a working sign-out, and backend
- * status. Account, privacy, and security settings arrive in future updates
- * and are shown honestly as such.
+ * Settings (Milestone 1): account identity, profile (name/timezone),
+ * registered devices with revoke (max 3 per account), sign-out, and
+ * backend status. Only genuinely available settings are shown.
  */
 export function SettingsScreen(): React.JSX.Element {
-  const { userId, signOut } = useIdentity();
+  const { userId, provider, signOut } = useIdentity();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [devices, setDevices] = useState<DeviceView[]>([]);
+  const [displayName, setDisplayName] = useState("");
+  const [timezone, setTimezone] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (userId === null) {
+      setProfile(null);
+      setDevices([]);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [me, mine] = await Promise.all([fetchMe(userId), listDevices(userId)]);
+        if (!cancelled) {
+          setProfile(me);
+          setDevices(mine);
+          setDisplayName(me.displayName ?? "");
+          setTimezone(me.timezone ?? "");
+        }
+      } catch {
+        if (!cancelled) {
+          setNotice("Could not load your profile and devices from the server.");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  const saveProfile = async () => {
+    if (userId === null) return;
+    try {
+      const updated = await updateProfile(
+        {
+          displayName: displayName.trim() === "" ? null : displayName.trim(),
+          timezone: timezone.trim() === "" ? null : timezone.trim(),
+        },
+        userId,
+      );
+      setProfile(updated);
+      setNotice("Profile saved.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not save your profile.");
+    }
+  };
+
+  const handleRevoke = async (deviceId: string) => {
+    if (userId === null) return;
+    try {
+      const revoked = await revokeDevice(deviceId, userId);
+      setDevices((current) =>
+        current.map((device) => (device.id === revoked.id ? revoked : device)),
+      );
+      setNotice("Device revoked.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not revoke that device.");
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -26,8 +90,9 @@ export function SettingsScreen(): React.JSX.Element {
               {userId !== null ? `Signed in as ${userId}` : "Not signed in"}
             </Text>
             <Text style={styles.cardBody}>
-              Development identity only. A managed sign-in arrives with the production
-              authentication provider.
+              {provider === "dev"
+                ? "Development identity. Production sign-in uses the managed auth provider."
+                : "Signed in through the managed auth provider. Your session is stored securely on this device."}
             </Text>
             {userId !== null && (
               <Pressable
@@ -40,6 +105,75 @@ export function SettingsScreen(): React.JSX.Element {
             )}
           </View>
         </SectionCard>
+
+        {userId !== null && (
+          <SectionCard label="PROFILE">
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Display name</Text>
+              <TextInput
+                style={styles.input}
+                value={displayName}
+                onChangeText={setDisplayName}
+                placeholder={profile?.displayName ?? "Your name"}
+                placeholderTextColor={colors.textMuted}
+              />
+              <Text style={styles.cardTitle}>Timezone</Text>
+              <TextInput
+                style={styles.input}
+                value={timezone}
+                onChangeText={setTimezone}
+                placeholder="Asia/Yangon"
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              <Pressable style={styles.signOutButton} onPress={() => void saveProfile()}>
+                <Text style={[styles.signOutLabel, { color: colors.accent }]}>Save profile</Text>
+              </Pressable>
+            </View>
+          </SectionCard>
+        )}
+
+        {userId !== null && (
+          <SectionCard label="DEVICES">
+            <View style={styles.card}>
+              <Text style={styles.cardBody}>
+                Up to 3 devices per account. Revoking a device stops it being trusted for
+                this account.
+              </Text>
+              {devices.length === 0 ? (
+                <Text style={styles.cardBody}>No devices registered yet.</Text>
+              ) : (
+                devices.map((device) => (
+                  <View key={device.id} style={styles.deviceRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cardTitle}>{device.name}</Text>
+                      <Text style={styles.cardBody}>
+                        {device.platform} · last seen{" "}
+                        {new Date(device.lastSeenAt).toLocaleString()}
+                        {device.revokedAt !== null ? " · revoked" : ""}
+                      </Text>
+                    </View>
+                    {device.revokedAt === null && (
+                      <Pressable
+                        style={styles.signOutButton}
+                        onPress={() => void handleRevoke(device.id)}
+                      >
+                        <Text style={styles.signOutLabel}>Revoke</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                ))
+              )}
+            </View>
+          </SectionCard>
+        )}
+
+        {notice !== null && (
+          <SectionCard label="NOTICE">
+            <Text style={styles.cardBody}>{notice}</Text>
+          </SectionCard>
+        )}
 
         <SectionCard label="SYSTEM">
           <ServerStatus />
@@ -54,14 +188,6 @@ export function SettingsScreen(): React.JSX.Element {
           </View>
         </SectionCard>
 
-        <SectionCard label="COMING SOON">
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>More settings</Text>
-            <Text style={styles.cardBody}>
-              Account, privacy, and security settings arrive in future updates.
-            </Text>
-          </View>
-        </SectionCard>
       </ScrollView>
     </SafeAreaView>
   );
@@ -108,6 +234,16 @@ const styles = StyleSheet.create({
   signOutPressed: {
     backgroundColor: colors.surface,
   },
+  input: {
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    color: colors.text,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    fontSize: 15,
+  },
+  deviceRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   signOutLabel: {
     color: colors.danger,
     fontSize: 14,

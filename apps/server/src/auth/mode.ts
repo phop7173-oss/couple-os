@@ -18,7 +18,11 @@ export function resolveAuthMode(config: AuthConfig): AuthMode {
   if (config.jwksUrl !== null) {
     return "token";
   }
-  if (config.provider === null && config.devAuthEnabled) {
+  if (
+    config.provider === null &&
+    config.devAuthEnabled &&
+    config.environment !== "production"
+  ) {
     return "dev";
   }
   return "closed";

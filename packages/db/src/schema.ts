@@ -1,4 +1,136 @@
-import { boolean, pgEnum, pgTable, text } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+/**
+ * Milestone 1 — Couple Connection Core schema.
+ *
+ * Timestamps are ISO-8601 text (existing convention) so repositories return
+ * the exact strings the API contract emits.
+ *
+ * Integrity posture: every shared row carries `couple_id` with a foreign
+ * key, partner/user references are foreign keys to `users`, and invite
+ * codes are stored only as SHA-256 hashes. Authorization is still enforced
+ * at the service boundary from authenticated membership; Postgres RLS
+ * remains deferred (single server role today).
+ */
+
+export const users = pgTable(
+  "users",
+  {
+    /** Stable id inside Couple OS: the managed provider's subject (`sub`). */
+    id: text("id").primaryKey(),
+    /** Provider that issued `id` ("clerk" | "supabase" | "dev" | ...). */
+    authProvider: text("auth_provider").notNull(),
+    authSubject: text("auth_subject").notNull(),
+    displayName: text("display_name"),
+    avatarUrl: text("avatar_url"),
+    timezone: text("timezone"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("users_provider_subject_unique").on(table.authProvider, table.authSubject),
+  ],
+);
+
+export type UserRow = typeof users.$inferSelect;
+
+export const devices = pgTable(
+  "devices",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Stable per-installation id from the device SecureStore. */
+    installationId: text("installation_id").notNull(),
+    name: text("name").notNull(),
+    platform: text("platform").notNull(),
+    /** Public per-device key only (future E2EE); private key never leaves device. */
+    publicKey: text("public_key"),
+    createdAt: text("created_at").notNull(),
+    lastSeenAt: text("last_seen_at").notNull(),
+    revokedAt: text("revoked_at"),
+  },
+  (table) => [
+    uniqueIndex("devices_user_installation_unique").on(table.userId, table.installationId),
+    index("devices_user_idx").on(table.userId),
+  ],
+);
+
+export type DeviceRow = typeof devices.$inferSelect;
+
+export const coupleStatusEnum = pgEnum("couple_status", [
+  "PENDING",
+  "ACTIVE",
+  "DISCONNECTED",
+]);
+
+/**
+ * A couple is the shared domain entity representing two connected partners.
+ * Lifecycle (COUPLE-015 + Milestone 1): PENDING (one side unconfirmed) →
+ * ACTIVE (both confirmed / invite accepted) → DISCONNECTED (either partner
+ * disconnects; row kept for audit, grants no access, both may re-pair).
+ */
+export const couples = pgTable(
+  "couples",
+  {
+    id: text("id").primaryKey(),
+    partnerAId: text("partner_a_id")
+      .notNull()
+      .references(() => users.id),
+    partnerBId: text("partner_b_id")
+      .notNull()
+      .references(() => users.id),
+    aConfirmed: boolean("a_confirmed").notNull().default(false),
+    bConfirmed: boolean("b_confirmed").notNull().default(false),
+    status: coupleStatusEnum("status").notNull().default("PENDING"),
+    pairedAt: text("paired_at"),
+    disconnectedAt: text("disconnected_at"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("couples_partner_a_idx").on(table.partnerAId),
+    index("couples_partner_b_idx").on(table.partnerBId),
+  ],
+);
+
+export type CoupleRow = typeof couples.$inferSelect;
+
+/**
+ * Single-use pairing invites. Only the SHA-256 hash of the code is stored;
+ * the plaintext is returned to the inviter once. Accepting consumes the
+ * invite and creates the ACTIVE couple in the same transaction.
+ */
+export const invites = pgTable(
+  "invites",
+  {
+    id: text("id").primaryKey(),
+    inviterUserId: text("inviter_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    expiresAt: text("expires_at").notNull(),
+    consumedByUserId: text("consumed_by_user_id").references(() => users.id),
+    consumedAt: text("consumed_at"),
+    revokedAt: text("revoked_at"),
+    coupleId: text("couple_id").references(() => couples.id),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("invites_code_hash_unique").on(table.codeHash),
+    index("invites_inviter_idx").on(table.inviterUserId),
+  ],
+);
+
+export type InviteRow = typeof invites.$inferSelect;
 
 export const movieDateStatusEnum = pgEnum("movie_date_status", [
   "PENDING",
@@ -8,68 +140,39 @@ export const movieDateStatusEnum = pgEnum("movie_date_status", [
 ]);
 
 /**
- * A Movie Date is owned by two partners and carries their readiness flags
- * plus the shared status. The server is the single source of truth: the
- * readiness UI and the start gate both read from here.
- *
- * Timestamps are stored as ISO-8601 text so the repository can return the
- * exact strings the API contract emits without driver-level date mapping.
- *
- * Authorization is enforced at the service/realtime boundary against
- * partner_a_id / partner_b_id; Postgres RLS is deferred until the schema
- * stabilizes (see docs/ai/TEAM.md defense-in-depth posture).
+ * A Movie Date belongs to one couple (`couple_id`, null only on pre-M1
+ * legacy rows) and carries both partners' readiness plus shared status.
+ * Access requires an ACTIVE couple whose partners match the row — a
+ * disconnected ex-partner keeps no access through stale partner fields.
  */
-export const movieDates = pgTable("movie_dates", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  partnerAId: text("partner_a_id").notNull(),
-  partnerBId: text("partner_b_id").notNull(),
-  aReady: boolean("a_ready").notNull().default(false),
-  bReady: boolean("b_ready").notNull().default(false),
-  // Fixed media source metadata (safe identity + display info only; never
-  // bytes, a local path, or a private URI). Null until the creator selects
-  // media.
-  mediaId: text("media_id"),
-  mediaFilename: text("media_filename"),
-  mediaMimeType: text("media_mime_type"),
-  mediaDuration: text("media_duration"),
-  mediaSize: text("media_size"),
-  status: movieDateStatusEnum("status").notNull().default("PENDING"),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-});
+export const movieDates = pgTable(
+  "movie_dates",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    coupleId: text("couple_id").references(() => couples.id),
+    partnerAId: text("partner_a_id")
+      .notNull()
+      .references(() => users.id),
+    partnerBId: text("partner_b_id")
+      .notNull()
+      .references(() => users.id),
+    aReady: boolean("a_ready").notNull().default(false),
+    bReady: boolean("b_ready").notNull().default(false),
+    mediaId: text("media_id"),
+    mediaFilename: text("media_filename"),
+    mediaMimeType: text("media_mime_type"),
+    mediaDuration: text("media_duration"),
+    mediaSize: text("media_size"),
+    status: movieDateStatusEnum("status").notNull().default("PENDING"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("movie_dates_couple_idx").on(table.coupleId)],
+);
 
 export type MovieDateRow = typeof movieDates.$inferSelect;
 
-/**
- * A couple is the shared domain entity representing two connected partners.
- * The minimum identity is a stable couple identifier plus the two member
- * user ids. COUPLE-015 adds the membership lifecycle: each partner confirms
- * their own membership, so a couple starts PENDING (creator confirmed) and
- * becomes ACTIVE only when both partners have accepted.
- *
- * Authorization is enforced at the service boundary against partner_a_id /
- * partner_b_id — a user's couple is always resolved from their membership,
- * never from a client-supplied couple id.
- */
-export const couples = pgTable("couples", {
-  id: text("id").primaryKey(),
-  partnerAId: text("partner_a_id").notNull(),
-  partnerBId: text("partner_b_id").notNull(),
-  aConfirmed: boolean("a_confirmed").notNull().default(false),
-  bConfirmed: boolean("b_confirmed").notNull().default(false),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-});
-
-export type CoupleRow = typeof couples.$inferSelect;
-
-/**
- * The shared-date lifecycle (COUPLE-018). A date starts PLANNED, may become
- * ACTIVE, and ends COMPLETED or CANCELLED. Transitions are validated
- * server-side via the shared transition map; the enum only constrains what
- * may ever be stored.
- */
 export const dateStatusEnum = pgEnum("date_status", [
   "PLANNED",
   "ACTIVE",
@@ -77,26 +180,23 @@ export const dateStatusEnum = pgEnum("date_status", [
   "CANCELLED",
 ]);
 
-/**
- * A shared date belongs to exactly one couple and is the couple's private
- * plan. COUPLE-016 establishes creation and persistence with the minimum
- * useful fields; planning/calendar/budget features attach later without
- * changing this foundation.
- *
- * The owning couple is resolved server-side from membership — never from a
- * client-supplied couple id — and authorization is enforced at the service
- * boundary against that resolved couple.
- */
-export const dates = pgTable("dates", {
-  id: text("id").primaryKey(),
-  coupleId: text("couple_id").notNull(),
-  title: text("title").notNull(),
-  scheduledFor: text("scheduled_for").notNull(),
-  notes: text("notes"),
-  location: text("location"),
-  status: dateStatusEnum("status").notNull().default("PLANNED"),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-});
+/** A shared date belongs to exactly one couple (FK-enforced). */
+export const dates = pgTable(
+  "dates",
+  {
+    id: text("id").primaryKey(),
+    coupleId: text("couple_id")
+      .notNull()
+      .references(() => couples.id),
+    title: text("title").notNull(),
+    scheduledFor: text("scheduled_for").notNull(),
+    notes: text("notes"),
+    location: text("location"),
+    status: dateStatusEnum("status").notNull().default("PLANNED"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("dates_couple_idx").on(table.coupleId)],
+);
 
 export type DateRow = typeof dates.$inferSelect;

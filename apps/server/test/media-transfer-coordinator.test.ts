@@ -30,6 +30,7 @@ function makeRecord(over: Partial<MovieDateRecord> = {}): MovieDateRecord {
     name: "Movie Night",
     partnerAId: PARTNER_A,
     partnerBId: PARTNER_B,
+    coupleId: "couple-0001",
     aReady: true,
     bReady: false,
     mediaSource: { id: MEDIA_ID, filename: "movie.mp4", mimeType: "video/mp4", duration: 5400, size: 1_000 },

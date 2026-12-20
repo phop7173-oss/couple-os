@@ -6,17 +6,22 @@ import { isoTimestampSchema } from "./time";
  * The lifecycle state of a couple's membership, derived from the two
  * per-partner confirmation flags:
  *
- *   PENDING — the couple exists but one partner has not accepted membership.
- *   ACTIVE  — both partners confirmed; the shared space is fully established.
- *
- * A couple never returns to PENDING once ACTIVE, and leaving dissolves the
- * couple entirely (both partners return to "no couple").
+ *   PENDING      — the couple exists but one partner has not accepted.
+ *   ACTIVE       — both partners confirmed; the shared space is established.
+ *   DISCONNECTED — a partner disconnected (Milestone 1). The row is kept
+ *                  for audit, but it grants NO access: membership resolution
+ *                  only ever returns PENDING/ACTIVE couples, so an
+ *                  ex-partner immediately loses every shared resource and
+ *                  both people may pair again.
  */
-export const coupleStatusSchema = z.enum(["PENDING", "ACTIVE"]);
+export const coupleStatusSchema = z.enum(["PENDING", "ACTIVE", "DISCONNECTED"]);
 
 export type CoupleStatus = z.infer<typeof coupleStatusSchema>;
 
-export function deriveCoupleStatus(aConfirmed: boolean, bConfirmed: boolean): CoupleStatus {
+export function deriveCoupleStatus(
+  aConfirmed: boolean,
+  bConfirmed: boolean,
+): "PENDING" | "ACTIVE" {
   return aConfirmed && bConfirmed ? "ACTIVE" : "PENDING";
 }
 
@@ -37,6 +42,9 @@ export interface CoupleRecord {
   partnerBId: string;
   aConfirmed: boolean;
   bConfirmed: boolean;
+  status: CoupleStatus;
+  pairedAt: string | null;
+  disconnectedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -47,7 +55,7 @@ export interface CoupleRecord {
  * absent once the couple is ACTIVE.
  */
 export function deriveAwaitingPartnerId(record: CoupleRecord): string | undefined {
-  if (deriveCoupleStatus(record.aConfirmed, record.bConfirmed) === "ACTIVE") {
+  if (record.status !== "PENDING") {
     return undefined;
   }
   return record.aConfirmed ? record.partnerBId : record.partnerAId;
@@ -71,6 +79,8 @@ export const coupleViewSchema = z.object({
   partnerB: couplePartnerSchema,
   status: coupleStatusSchema,
   awaitingPartnerId: idSchema.optional(),
+  pairedAt: isoTimestampSchema.optional(),
+  disconnectedAt: isoTimestampSchema.optional(),
   createdAt: isoTimestampSchema,
   updatedAt: isoTimestampSchema,
 });
@@ -78,13 +88,16 @@ export const coupleViewSchema = z.object({
 export type CoupleView = z.infer<typeof coupleViewSchema>;
 
 export function toCoupleView(record: CoupleRecord): CoupleView {
-  const status = deriveCoupleStatus(record.aConfirmed, record.bConfirmed);
   return {
     id: record.id,
     partnerA: { id: record.partnerAId },
     partnerB: { id: record.partnerBId },
-    status,
-    ...(status === "PENDING" ? { awaitingPartnerId: deriveAwaitingPartnerId(record) } : {}),
+    status: record.status,
+    ...(record.status === "PENDING"
+      ? { awaitingPartnerId: deriveAwaitingPartnerId(record) }
+      : {}),
+    ...(record.pairedAt !== null ? { pairedAt: record.pairedAt } : {}),
+    ...(record.disconnectedAt !== null ? { disconnectedAt: record.disconnectedAt } : {}),
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   };

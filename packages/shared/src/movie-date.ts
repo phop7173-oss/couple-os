@@ -16,6 +16,8 @@ export interface MovieDateRecord {
   name: string;
   partnerAId: string;
   partnerBId: string;
+  /** Owning couple (Milestone 1). Null only for pre-M1 legacy rows. */
+  coupleId: string | null;
   aReady: boolean;
   bReady: boolean;
   /**

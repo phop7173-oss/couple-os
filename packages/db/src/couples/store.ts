@@ -31,9 +31,11 @@ export interface CreateCoupleInput {
  * server is the single source of truth: membership is always resolved from
  * the authenticated user, never from a client-supplied couple id.
  *
- * Lifecycle: create (creator confirmed) → confirmMembership (other partner
- * accepts, couple becomes ACTIVE) → remove (a partner leaves, couple
- * dissolves for both).
+ * Lifecycle: create (creator confirmed, PENDING) → confirmMembership
+ * (other partner accepts, ACTIVE) → disconnect (either partner ends it;
+ * DISCONNECTED row kept for audit but grants no access and blocks nobody
+ * from pairing again). `getForUser` therefore only returns PENDING/ACTIVE
+ * couples — membership resolution can never resurrect an ex-partner.
  *
  * Implementations:
  * - `PostgresCoupleStore` — durable storage (production posture).
@@ -47,6 +49,12 @@ export interface CoupleStore {
   isMember(input: { id: string; userId: string }): Promise<boolean>;
   /** Confirms the caller's own membership. Idempotent for an already-confirmed member. */
   confirmMembership(input: { id: string; userId: string }): Promise<CoupleRecord>;
-  /** Dissolves the couple; both partners return to the no-couple state. */
+  /**
+   * Disconnects the couple (Milestone 1): status becomes DISCONNECTED,
+   * both partners immediately lose membership-resolved access to every
+   * shared resource. Idempotent for an already-disconnected couple.
+   */
+  disconnect(id: string): Promise<CoupleRecord>;
+  /** Back-compat alias for disconnect (legacy leave flow). */
   remove(id: string): Promise<void>;
 }

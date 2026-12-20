@@ -28,6 +28,7 @@ export class InMemoryMovieDateStore implements MovieDateStore {
       name: input.name,
       partnerAId: input.partnerAId,
       partnerBId: input.partnerBId,
+      coupleId: input.coupleId ?? null,
       aReady: false,
       bReady: false,
       mediaSource: null,

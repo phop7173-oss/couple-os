@@ -43,6 +43,13 @@
       "when": 1788189406792,
       "tag": "0005_crazy_sabretooth",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797731286094,
+      "tag": "0006_m1_connection_core",
+      "breakpoints": true
     }
   ]
 }

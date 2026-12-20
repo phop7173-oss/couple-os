@@ -17,6 +17,7 @@ import { requireUser } from "../plugins/auth";
 
 export interface CoupleRoutesOptions {
   couples: CoupleStore;
+  evictUserSockets?: (userId: string) => void;
 }
 
 /**
@@ -178,7 +179,9 @@ export function registerCouples(app: FastifyInstance, options: CoupleRoutesOptio
           error: { code: "NO_COUPLE", message: "You are not part of a couple yet" },
         });
       }
-      await options.couples.remove(record.id);
+      await options.couples.disconnect(record.id);
+      options.evictUserSockets?.(record.partnerAId);
+      options.evictUserSockets?.(record.partnerBId);
       return { left: true };
     },
   );

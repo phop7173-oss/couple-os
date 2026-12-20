@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -9,100 +9,91 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import type { CoupleView } from "@couple-os/shared";
+import * as Clipboard from "expo-clipboard";
+import type { CoupleView, CreateInviteResponse } from "@couple-os/shared";
 import { EmptyState } from "../components/EmptyState";
 import { SectionCard } from "../components/SectionCard";
 import { ShellHeader } from "../components/ShellHeader";
-import { createCouple, joinCouple, leaveCouple } from "../lib/api";
+import { acceptInvite, createInvite, disconnectCouple, joinCouple } from "../lib/api";
 import { useCouple, type CoupleState } from "../lib/couple";
 import { useIdentity } from "../lib/identity";
 import { AuthGate } from "../navigation/AuthGate";
 import { colors, spacing } from "../constants/theme";
 
 /**
- * The Couple area entry point. This area presents the authenticated user's
- * shared couple space, so it sits behind the authentication-aware navigation
- * boundary (`AuthGate`): without a signed-in identity an honest sign-in-required
- * state is shown instead of the protected content.
+ * Couple pairing (Milestone 1).
  *
- * When a couple genuinely exists, the couple identity, partner identities,
- * and membership lifecycle state are displayed from the server-resolved
- * couple. A pending member can accept their membership; any member can
- * leave, which dissolves the couple on the server. Otherwise an honest
- * setup state with the minimum couple-establishment form is shown.
+ * Pairing is invite-based: one partner creates a single-use code/link
+ * (the link is also the QR payload), the other accepts it on their phone,
+ * and the server creates the ACTIVE couple. Nobody types a raw user id
+ * and nobody can bind a non-consenting person. Disconnect ends the couple
+ * for both and immediately revokes shared access.
  */
 export function CoupleScreen(): React.JSX.Element {
   const { userId } = useIdentity();
   const { state, refresh } = useCouple();
-  const [yourId, setYourId] = useState("");
-  const [partnerId, setPartnerId] = useState("");
+  const [invite, setInvite] = useState<CreateInviteResponse | null>(null);
+  const [acceptCode, setAcceptCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [lifecycleBusy, setLifecycleBusy] = useState(false);
-  const [lifecycleError, setLifecycleError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    if (userId !== null && yourId === "") {
-      setYourId(userId);
-    }
-  }, [userId, yourId]);
-
-  const handleEstablish = async () => {
-    const self = yourId.trim();
-    const partner = partnerId.trim();
-    if (self === "" || partner === "") {
-      setFormError("Enter both your user ID and your partner's user ID.");
-      return;
-    }
-    if (self === partner) {
-      setFormError("Your partner must be a different user.");
+  const run = async (action: () => Promise<void>) => {
+    if (userId === null || busy) {
       return;
     }
     setBusy(true);
-    setFormError(null);
+    setError(null);
     try {
-      await createCouple({ partnerAId: self, partnerBId: partner }, self);
-      refresh();
-    } catch (error) {
-      const message = error instanceof Error && error.message !== "" ? error.message : "Failed to establish your couple space.";
-      setFormError(message);
+      await action();
+    } catch (caught) {
+      setError(
+        caught instanceof Error && caught.message !== ""
+          ? caught.message
+          : "Something went wrong. Try again.",
+      );
     } finally {
       setBusy(false);
     }
   };
 
-  const handleJoin = async () => {
-    if (userId === null || lifecycleBusy) {
-      return;
-    }
-    setLifecycleBusy(true);
-    setLifecycleError(null);
-    try {
-      await joinCouple(userId);
-      refresh();
-    } catch (error) {
-      const message = error instanceof Error && error.message !== "" ? error.message : "Failed to accept your membership.";
-      setLifecycleError(message);
-    } finally {
-      setLifecycleBusy(false);
-    }
-  };
+  const handleCreateInvite = () =>
+    run(async () => {
+      setInvite(await createInvite(userId as string));
+      setCopied(false);
+    });
 
-  const handleLeave = async () => {
-    if (userId === null || lifecycleBusy) {
+  const handleAcceptInvite = () =>
+    run(async () => {
+      if (acceptCode.trim() === "") {
+        setError("Enter the invite code your partner sent you.");
+        return;
+      }
+      await acceptInvite(acceptCode.trim(), userId as string);
+      setAcceptCode("");
+      setInvite(null);
+      refresh();
+    });
+
+  const handleJoinPending = () =>
+    run(async () => {
+      await joinCouple(userId as string);
+      refresh();
+    });
+
+  const handleDisconnect = () =>
+    run(async () => {
+      await disconnectCouple(userId as string);
+      setInvite(null);
+      refresh();
+    });
+
+  const handleCopy = async () => {
+    if (invite === null) {
       return;
     }
-    setLifecycleBusy(true);
-    setLifecycleError(null);
-    try {
-      await leaveCouple(userId);
-      refresh();
-    } catch (error) {
-      const message = error instanceof Error && error.message !== "" ? error.message : "Failed to leave your couple space.";
-      setLifecycleError(message);
-    } finally {
-      setLifecycleBusy(false);
-    }
+    await Clipboard.setStringAsync(invite.link);
+    setCopied(true);
   };
 
   return (
@@ -113,30 +104,28 @@ export function CoupleScreen(): React.JSX.Element {
           title="Your couple"
           subtitle="The shared identity of the two of you."
         />
-
         <AuthGate message="Couple identity and partner information belong to your private shared space. Sign in to view this area.">
-          <CoupleSpaceBody
+          <CoupleBody
             state={state}
             signedInUserId={userId}
+            invite={invite}
+            acceptCode={acceptCode}
+            setAcceptCode={setAcceptCode}
+            busy={busy}
+            error={error}
+            copied={copied}
             onRetry={refresh}
-            onEstablish={() => void handleEstablish()}
-            establishBusy={busy}
-            establishError={formError}
-            yourId={yourId}
-            setYourId={setYourId}
-            partnerId={partnerId}
-            setPartnerId={setPartnerId}
-            onJoin={() => void handleJoin()}
-            onLeave={() => void handleLeave()}
-            lifecycleBusy={lifecycleBusy}
-            lifecycleError={lifecycleError}
+            onCreateInvite={() => void handleCreateInvite()}
+            onAcceptInvite={() => void handleAcceptInvite()}
+            onJoinPending={() => void handleJoinPending()}
+            onDisconnect={() => void handleDisconnect()}
+            onCopy={() => void handleCopy()}
           />
         </AuthGate>
-
         <SectionCard label="SIGNED IN">
           <EmptyState
-            title={userId !== null ? `Signed in as ${userId} (development)` : "Not signed in yet"}
-            body="Identity is development-only for now. When you enter your user ID inside Movie Date, it is shown here."
+            title={userId !== null ? `Signed in as ${userId}` : "Not signed in yet"}
+            body="Your session is stored securely on this device and restored when you reopen the app."
           />
         </SectionCard>
       </ScrollView>
@@ -144,27 +133,26 @@ export function CoupleScreen(): React.JSX.Element {
   );
 }
 
-interface CoupleSpaceBodyProps {
+interface CoupleBodyProps {
   state: CoupleState;
   signedInUserId: string | null;
+  invite: CreateInviteResponse | null;
+  acceptCode: string;
+  setAcceptCode: (value: string) => void;
+  busy: boolean;
+  error: string | null;
+  copied: boolean;
   onRetry: () => void;
-  onEstablish: () => void;
-  establishBusy: boolean;
-  establishError: string | null;
-  yourId: string;
-  setYourId: (value: string) => void;
-  partnerId: string;
-  setPartnerId: (value: string) => void;
-  onJoin: () => void;
-  onLeave: () => void;
-  lifecycleBusy: boolean;
-  lifecycleError: string | null;
+  onCreateInvite: () => void;
+  onAcceptInvite: () => void;
+  onJoinPending: () => void;
+  onDisconnect: () => void;
+  onCopy: () => void;
 }
 
-function CoupleSpaceBody(props: CoupleSpaceBodyProps): React.JSX.Element {
+function CoupleBody(props: CoupleBodyProps): React.JSX.Element {
   const { state } = props;
-
-  if (state.status === "loading") {
+  if (state.status === "loading" || state.status === "unsigned") {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.accent} />
@@ -172,11 +160,12 @@ function CoupleSpaceBody(props: CoupleSpaceBodyProps): React.JSX.Element {
       </View>
     );
   }
-
   if (state.status === "error") {
     return (
       <View style={styles.center}>
-        <Text style={[styles.errorTitle, { color: colors.danger }]}>Could not load your couple space</Text>
+        <Text style={[styles.errorTitle, { color: colors.danger }]}>
+          Could not load your couple space
+        </Text>
         <Text style={styles.muted}>{state.message}</Text>
         <Pressable style={styles.button} onPress={props.onRetry}>
           <Text style={styles.buttonLabel}>Try again</Text>
@@ -184,34 +173,87 @@ function CoupleSpaceBody(props: CoupleSpaceBodyProps): React.JSX.Element {
       </View>
     );
   }
-
   if (state.status === "present") {
-    return (
-      <CoupleSpaceView
-        couple={state.couple}
-        signedInUserId={props.signedInUserId}
-        onJoin={props.onJoin}
-        onLeave={props.onLeave}
-        lifecycleBusy={props.lifecycleBusy}
-        lifecycleError={props.lifecycleError}
-      />
-    );
+    return <ConnectedView {...props} couple={state.couple} />;
   }
-
-  return <EstablishCoupleForm {...props} />;
+  return <PairingView {...props} />;
 }
 
-function CoupleSpaceView(props: {
-  couple: CoupleView;
-  signedInUserId: string | null;
-  onJoin: () => void;
-  onLeave: () => void;
-  lifecycleBusy: boolean;
-  lifecycleError: string | null;
-}): React.JSX.Element {
+function PairingView(props: CoupleBodyProps): React.JSX.Element {
+  return (
+    <>
+      <SectionCard label="COUPLE SPACE">
+        <EmptyState
+          badge="NOT CONNECTED"
+          title="Connect with your partner"
+          body="Create a one-time invite code and send it to your partner, or enter the code they sent you. The code works once and expires in 72 hours."
+        />
+      </SectionCard>
+
+      <SectionCard label="INVITE YOUR PARTNER">
+        {props.invite === null ? (
+          <Pressable style={styles.button} onPress={props.onCreateInvite} disabled={props.busy}>
+            <Text style={styles.buttonLabel}>
+              {props.busy ? "Creating…" : "Create invite code"}
+            </Text>
+          </Pressable>
+        ) : (
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>YOUR INVITE CODE</Text>
+            <Text style={styles.inviteCode} selectable>
+              {props.invite.code}
+            </Text>
+            <Text style={styles.muted}>
+              Send this code — or the link below, which is also the QR payload — to your
+              partner. It can be used once, by one person, before{" "}
+              {new Date(props.invite.expiresAt).toLocaleString()}.
+            </Text>
+            <Text style={styles.link} selectable>
+              {props.invite.link}
+            </Text>
+            <Pressable style={styles.button} onPress={props.onCopy}>
+              <Text style={styles.buttonLabel}>{props.copied ? "Copied" : "Copy invite link"}</Text>
+            </Pressable>
+            <Pressable style={styles.button} onPress={props.onCreateInvite} disabled={props.busy}>
+              <Text style={styles.buttonLabel}>Create a new code (revokes this one)</Text>
+            </Pressable>
+          </View>
+        )}
+      </SectionCard>
+
+      <SectionCard label="HAVE A CODE?">
+        <Text style={styles.muted}>
+          Enter the invite code or link from your partner to connect your couple space.
+        </Text>
+        <TextInput
+          style={styles.input}
+          value={props.acceptCode}
+          onChangeText={props.setAcceptCode}
+          placeholder="XXXX-XXXX-XXXX-XXXX"
+          placeholderTextColor={colors.textMuted}
+          autoCapitalize="characters"
+          autoCorrect={false}
+        />
+        <Pressable style={styles.button} onPress={props.onAcceptInvite} disabled={props.busy}>
+          <Text style={styles.buttonLabel}>{props.busy ? "Connecting…" : "Accept invite"}</Text>
+        </Pressable>
+      </SectionCard>
+
+      {props.error !== null && (
+        <Text style={[styles.muted, { color: colors.danger }]}>{props.error}</Text>
+      )}
+    </>
+  );
+}
+
+function ConnectedView(props: CoupleBodyProps & { couple: CoupleView }): React.JSX.Element {
   const { couple, signedInUserId } = props;
-  const partnerId = partnerOf(couple.partnerA.id, couple.partnerB.id, signedInUserId);
-  const awaitingSelf = couple.awaitingPartnerId !== undefined && couple.awaitingPartnerId === signedInUserId;
+  const partnerId =
+    signedInUserId !== null && couple.partnerA.id !== signedInUserId
+      ? couple.partnerA.id
+      : couple.partnerB.id;
+  const awaitingSelf =
+    couple.awaitingPartnerId !== undefined && couple.awaitingPartnerId === signedInUserId;
 
   return (
     <>
@@ -227,7 +269,9 @@ function CoupleSpaceView(props: {
             ]}
           >
             <Text style={styles.statusText}>
-              {couple.status === "ACTIVE" ? "CONNECTED" : "PENDING · MEMBERSHIP NOT ACCEPTED YET"}
+              {couple.status === "ACTIVE"
+                ? "CONNECTED"
+                : "PENDING · MEMBERSHIP NOT ACCEPTED YET"}
             </Text>
           </View>
         </View>
@@ -237,56 +281,39 @@ function CoupleSpaceView(props: {
         <SectionCard label="MEMBERSHIP">
           <EmptyState
             badge="AWAITING ACCEPTANCE"
-            title={awaitingSelf ? "Accept your membership to connect" : "Waiting for your partner to accept"}
+            title={awaitingSelf ? "Accept your membership to connect" : "Waiting for your partner"}
             body={
               awaitingSelf
-                ? "Your partner established this shared space with you. Accept membership to make it active for both of you."
-                : `The couple becomes active as soon as ${couple.awaitingPartnerId ?? "your partner"} accepts their membership.`
+                ? "Accept membership to make this couple space active for both of you."
+                : "The couple becomes active as soon as your partner accepts."
             }
           />
           {awaitingSelf && (
-            <Pressable
-              style={styles.button}
-              onPress={props.onJoin}
-              disabled={props.lifecycleBusy}
-            >
+            <Pressable style={styles.button} onPress={props.onJoinPending} disabled={props.busy}>
               <Text style={styles.buttonLabel}>
-                {props.lifecycleBusy ? "Accepting…" : "Accept membership"}
+                {props.busy ? "Accepting…" : "Accept membership"}
               </Text>
             </Pressable>
           )}
         </SectionCard>
       )}
 
-      <SectionCard label="PARTNERS">
-        <PartnerRow
-          label="Partner A"
-          userId={couple.partnerA.id}
-          isSelf={signedInUserId === couple.partnerA.id}
-        />
-        <PartnerRow
-          label="Partner B"
-          userId={couple.partnerB.id}
-          isSelf={signedInUserId === couple.partnerB.id}
-        />
-        <Text style={styles.hint}>Partner presence will appear in a future update.</Text>
-      </SectionCard>
-
-      <SectionCard label="LEAVE">
-        <Text style={styles.hint}>
-          Leaving dissolves the couple for both of you. Both partners return to the not-connected
-          state and lose this shared space.
+      <SectionCard label="DISCONNECT">
+        <Text style={styles.muted}>
+          Disconnecting ends the couple for both of you. Both partners immediately lose access
+          to the shared space, Movie Dates, and shared dates. Either of you can pair again
+          afterwards.
         </Text>
-        {props.lifecycleError !== null && (
-          <Text style={[styles.muted, { color: colors.danger }]}>{props.lifecycleError}</Text>
+        {props.error !== null && (
+          <Text style={[styles.muted, { color: colors.danger }]}>{props.error}</Text>
         )}
         <Pressable
           style={[styles.button, styles.dangerButton]}
-          onPress={props.onLeave}
-          disabled={props.lifecycleBusy}
+          onPress={props.onDisconnect}
+          disabled={props.busy}
         >
           <Text style={[styles.buttonLabel, styles.dangerLabel]}>
-            {props.lifecycleBusy ? "Leaving…" : "Leave couple"}
+            {props.busy ? "Disconnecting…" : "Disconnect couple"}
           </Text>
         </Pressable>
       </SectionCard>
@@ -294,92 +321,15 @@ function CoupleSpaceView(props: {
   );
 }
 
-function EstablishCoupleForm(props: CoupleSpaceBodyProps): React.JSX.Element {
-  return (
-    <>
-      <SectionCard label="COUPLE SPACE">
-        <EmptyState
-          badge="NOT CONNECTED"
-          title="Your couple space isn't connected yet"
-          body="Request your shared couple identity below, or wait for your partner's invitation and accept it from this screen. No partner details are fabricated before that."
-        />
-      </SectionCard>
-
-      <SectionCard label="ESTABLISH COUPLE SPACE">
-        <Text style={styles.muted}>
-          Enter your user ID and your partner's user ID to request your shared couple identity. Your
-          membership is confirmed immediately; your partner accepts their own from their Couple
-          screen. Dev identity only works when the server runs with DEV_AUTH_ENABLED=true and no
-          managed-auth provider configured.
-        </Text>
-        <Field label="Your user ID" value={props.yourId} onChangeText={props.setYourId} placeholder="user-alpha-01" />
-        <Field label="Partner's user ID" value={props.partnerId} onChangeText={props.setPartnerId} placeholder="user-bravo-01" />
-        {props.establishError !== null && (
-          <Text style={[styles.muted, { color: colors.danger }]}>{props.establishError}</Text>
-        )}
-        <Pressable style={styles.button} onPress={props.onEstablish} disabled={props.establishBusy}>
-          <Text style={styles.buttonLabel}>{props.establishBusy ? "Creating…" : "Create couple space"}</Text>
-        </Pressable>
-      </SectionCard>
-    </>
-  );
-}
-
-function Field(props: {
-  label: string;
-  value: string;
-  onChangeText: (value: string) => void;
-  placeholder: string;
-}): React.JSX.Element {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{props.label}</Text>
-      <TextInput
-        style={styles.input}
-        value={props.value}
-        onChangeText={props.onChangeText}
-        placeholder={props.placeholder}
-        placeholderTextColor={colors.textMuted}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-    </View>
-  );
-}
-
-function PartnerRow(props: { label: string; userId: string; isSelf: boolean }): React.JSX.Element {
-  return (
-    <View style={styles.partnerRow}>
-      <Text style={styles.partnerLabel}>{props.label}</Text>
-      <Text style={styles.partnerId}>
-        {props.userId}
-        {props.isSelf ? " (you)" : ""}
-      </Text>
-    </View>
-  );
-}
-
-/** The partner is the couple member who is not the signed-in user. */
-function partnerOf(partnerAId: string, partnerBId: string, signedInUserId: string | null): string {
-  return signedInUserId !== null && partnerAId !== signedInUserId ? partnerAId : partnerBId;
-}
-
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  safe: { flex: 1, backgroundColor: colors.background },
   content: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.xl,
     paddingBottom: spacing.xxl,
     gap: spacing.xl,
   },
-  center: {
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.xl,
-  },
+  center: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xl },
   card: {
     borderColor: colors.border,
     borderRadius: 16,
@@ -388,51 +338,17 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.xs,
   },
-  cardLabel: {
-    color: colors.accent,
-    fontSize: 12,
-    letterSpacing: 1.5,
-    fontWeight: "700",
-  },
-  coupleName: {
+  cardLabel: { color: colors.accent, fontSize: 12, letterSpacing: 1.5, fontWeight: "700" },
+  coupleName: { color: colors.text, fontSize: 20, fontWeight: "800" },
+  inviteCode: {
     color: colors.text,
-    fontSize: 20,
+    fontSize: 26,
     fontWeight: "800",
+    letterSpacing: 2,
+    textAlign: "center",
+    paddingVertical: spacing.sm,
   },
-  partnerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderColor: colors.border,
-    borderRadius: 12,
-    borderWidth: 1,
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  partnerLabel: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  partnerId: {
-    color: colors.textMuted,
-    fontSize: 13,
-  },
-  hint: {
-    color: colors.textMuted,
-    fontSize: 13,
-    lineHeight: 20,
-  },
-  field: {
-    gap: spacing.xs,
-  },
-  fieldLabel: {
-    color: colors.textMuted,
-    fontSize: 12,
-    letterSpacing: 1,
-    fontWeight: "600",
-  },
+  link: { color: colors.accent, fontSize: 13, textAlign: "center" },
   input: {
     borderColor: colors.border,
     borderRadius: 12,
@@ -441,7 +357,9 @@ const styles = StyleSheet.create({
     color: colors.text,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 15,
+    fontSize: 16,
+    letterSpacing: 1,
+    textAlign: "center",
   },
   button: {
     borderColor: colors.accent,
@@ -451,17 +369,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: spacing.xs,
   },
-  buttonLabel: {
-    color: colors.accent,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  dangerButton: {
-    borderColor: colors.danger,
-  },
-  dangerLabel: {
-    color: colors.danger,
-  },
+  buttonLabel: { color: colors.accent, fontSize: 15, fontWeight: "700" },
+  dangerButton: { borderColor: colors.danger },
+  dangerLabel: { color: colors.danger },
   statusChip: {
     alignSelf: "flex-start",
     borderRadius: 999,
@@ -470,27 +380,9 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     marginTop: spacing.xs,
   },
-  statusActive: {
-    borderColor: colors.accent,
-    backgroundColor: colors.surface,
-  },
-  statusPending: {
-    borderColor: colors.border,
-  },
-  statusText: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-  errorTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  muted: {
-    color: colors.textMuted,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: "center",
-  },
+  statusActive: { borderColor: colors.accent, backgroundColor: colors.surface },
+  statusPending: { borderColor: colors.border },
+  statusText: { color: colors.textMuted, fontSize: 11, fontWeight: "700", letterSpacing: 1 },
+  errorTitle: { fontSize: 18, fontWeight: "700" },
+  muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: "center" },
 });

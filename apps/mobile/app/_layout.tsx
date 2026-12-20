@@ -26,7 +26,7 @@ export function ErrorBoundary(props: ErrorBoundaryProps): React.JSX.Element {
 
 export default function RootLayout(): React.JSX.Element {
   return (
-    <IdentityProvider>
+    <IdentityProvider registerDeviceOnSignIn>
       <CoupleProvider>
         <SafeAreaProvider>
           <AuthGate message="Your couple space is private. Sign in to continue.">
