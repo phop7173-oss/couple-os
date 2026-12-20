@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
@@ -13,6 +14,27 @@ import { defineConfig } from "vitest/config";
  */
 const mobileTestStubs = fileURLToPath(new URL("./apps/mobile/src/testing/", import.meta.url));
 
+// TEMPORARY CI diagnostic (remove after postgres job is green): the CI
+// step uses the JSON reporter, so failures are invisible in annotations.
+// Emit environment facts as a workflow annotation instead.
+if (process.env.GITHUB_ACTIONS) {
+  const diag = {
+    testDbUrlSet: Boolean(process.env.TEST_DATABASE_URL),
+    testDbUrlLen: process.env.TEST_DATABASE_URL?.length ?? 0,
+    databaseUrlSet: Boolean(process.env.DATABASE_URL),
+    node: process.version,
+    cwd: process.cwd(),
+    vitestBin: existsSync("node_modules/.bin/vitest"),
+    dbNodeModules: existsSync("packages/db/node_modules")
+      ? readdirSync("packages/db/node_modules")
+      : null,
+    rootNodeModulesSample: existsSync("node_modules")
+      ? readdirSync("node_modules").slice(0, 8)
+      : null,
+  };
+  console.log(`::error::DIAG ${JSON.stringify(diag)}`);
+}
+
 export default defineConfig({
   test: {
     name: "node",
@@ -24,6 +46,11 @@ export default defineConfig({
     // Serialize files only when a live database is configured, so the
     // default suite keeps full parallelism.
     fileParallelism: !process.env.TEST_DATABASE_URL,
+
+    // TEMPORARY CI diagnostic (remove after postgres job is green).
+    globalSetup: process.env.GITHUB_ACTIONS
+      ? ["./vitest.diag.global-setup.ts"]
+      : undefined,
 
     include: [
       "packages/*/test/**/*.test.ts",
