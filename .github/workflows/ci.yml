@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck, lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.22.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install (hoisted linker, per repo .npmrc)
+        run: pnpm install --frozen-lockfile --config.node-linker=hoisted
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+  mobile-export:
+    name: Mobile export (web/iOS/Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.22.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install (hoisted linker, per repo .npmrc)
+        run: pnpm install --frozen-lockfile --config.node-linker=hoisted
+      - run: pnpm build:mobile
+
+  postgres:
+    name: Live PostgreSQL tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: couple_os_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d couple_os_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/couple_os_test
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/couple_os_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.22.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install (hoisted linker, per repo .npmrc)
+        run: pnpm install --frozen-lockfile --config.node-linker=hoisted
+      - name: Apply Drizzle migrations
+        run: pnpm --filter @couple-os/db migrate
+      - name: Run live PostgreSQL tests (must not skip)
+        run: |
+          pnpm exec vitest run --config vitest.probe.config.ts \
+            packages/db/test/postgres-couple-store.test.ts \
+            packages/db/test/postgres-date-store.test.ts \
+            packages/db/test/postgres-movie-date-store.test.ts \
+            --reporter=json --outputFile=/tmp/postgres-vitest.json
+          node -e "const r=require('/tmp/postgres-vitest.json'); console.log('passed',r.numPassedTests,'skipped',r.numSkippedTests,'failed',r.numFailedTests); if(r.numPassedTests===0||r.numFailedTests>0){console.error('PostgreSQL tests did not actually run/pass');process.exit(1)}"

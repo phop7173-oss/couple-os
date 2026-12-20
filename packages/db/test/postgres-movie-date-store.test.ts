@@ -30,6 +30,20 @@ describe.skipIf(!hasDatabase)("PostgresMovieDateStore (live PostgreSQL)", () => 
       migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)),
     });
     await pool.query("DELETE FROM movie_dates");
+    // Milestone 1 added foreign keys movie_dates.partner_* -> users, so
+    // the fixture users must exist (when the users table exists) before
+    // inserting movie dates.
+    await pool.query(`
+      DO $$
+      BEGIN
+        IF to_regclass('public.users') IS NOT NULL THEN
+          INSERT INTO users (id, auth_provider, auth_subject, created_at, updated_at)
+          SELECT u, 'test', u, now()::text, now()::text
+          FROM unnest(ARRAY['user-alpha-01','user-bravo-01','user-other-01']) AS u
+          ON CONFLICT (id) DO NOTHING;
+        END IF;
+      END $$;
+    `);
     store = new PostgresMovieDateStore(pool);
   });
 
