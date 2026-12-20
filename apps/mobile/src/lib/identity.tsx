@@ -9,7 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import { Platform } from "react-native";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { authProvider, mobileAuthMode } from "./config";
+import { getSupabaseClient, supabaseSessionToStored } from "./supabase";
 import {
   getOrCreateInstallationId,
   secureSessionStore,
@@ -24,10 +26,9 @@ import {
  * The backend remains the sole authentication/authorization boundary; this
  * context mirrors who the device is signed in as so the shell can render
  * honestly. The session persists in SecureStore across restarts. In dev
- * mode the identity is the chosen dev partner; in provider mode the
- * managed-auth SDK adapter (Clerk-first, pending Himura's account/keys)
- * will call `signInWithSession` with the provider user id + access token
- * and keep the token refreshed via `setAccessToken`.
+ * mode the identity is the chosen dev partner; in provider mode Supabase
+ * Auth owns the session (SecureStore-backed, auto-refreshed) and this
+ * provider mirrors it into the session seam on every auth-state change.
  */
 export interface IdentityState {
   userId: string | null;
@@ -54,6 +55,11 @@ export interface IdentityProviderProps {
    * the root layout; off by default so unit tests stay network-free.
    */
   registerDeviceOnSignIn?: boolean;
+  /**
+   * Injectable Supabase client for tests. `undefined` uses the env-driven
+   * shared client (null when unconfigured); `null` disables Supabase.
+   */
+  supabaseClient?: Pick<SupabaseClient, "auth"> | null;
 }
 
 async function defaultRegisterCurrentDevice(userId: string): Promise<void> {
@@ -88,8 +94,50 @@ export function IdentityProvider(props: IdentityProviderProps): React.JSX.Elemen
     setAccessToken(session?.accessToken ?? null);
   }, []);
 
+  const supabaseRef = useRef<Pick<SupabaseClient, "auth"> | null>(
+    props.supabaseClient !== undefined ? props.supabaseClient : getSupabaseClient(),
+  );
+
   useEffect(() => {
     let cancelled = false;
+    const supabase = supabaseRef.current;
+    if (supabase !== null) {
+      // Supabase owns the session: restore it, then mirror every change
+      // (sign-in, token refresh, sign-out) into the session seam.
+      const applySupabaseSession = (stored: StoredSession | null) => {
+        applySession(stored);
+        if (stored !== null) {
+          void storeRef.current.save(stored).catch(() => undefined);
+          void registerRef.current(stored.userId).catch(() => undefined);
+        } else {
+          void storeRef.current.clear().catch(() => undefined);
+        }
+      };
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (!cancelled) {
+          applySupabaseSession(supabaseSessionToStored(session));
+        }
+      });
+      void supabase.auth
+        .getSession()
+        .then(({ data }) => {
+          if (!cancelled && !interactedRef.current) {
+            applySupabaseSession(supabaseSessionToStored(data.session));
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!cancelled) {
+            setRestoring(false);
+          }
+        });
+      return () => {
+        cancelled = true;
+        subscription.unsubscribe();
+      };
+    }
     void (async () => {
       const session = await storeRef.current.load().catch(() => null);
       if (cancelled || interactedRef.current) {
@@ -145,6 +193,9 @@ export function IdentityProvider(props: IdentityProviderProps): React.JSX.Elemen
     interactedRef.current = true;
     applySession(null);
     void storeRef.current.clear().catch(() => undefined);
+    // Revoke the Supabase session too; local state is already cleared, so a
+    // network failure here must not resurrect the signed-in UI.
+    void supabaseRef.current?.auth.signOut().catch(() => undefined);
   }, [applySession]);
 
   const value = useMemo(

@@ -18,12 +18,25 @@ import type { AuthenticatedUser, TokenVerifier } from "./types";
  * Verification is strict and fails closed: any signature, expiry, issuer,
  * or audience mismatch resolves to `null` — never a fabricated user.
  */
+export interface JwtVerifierOptions {
+  /** Provider name stamped on the authenticated user (e.g. "supabase"). */
+  provider?: string;
+  /**
+   * Expected `role` claim when the provider sends one. Supabase access
+   * tokens for signed-in users carry `role: "authenticated"`; the public
+   * anon key and the service-role key carry other roles and must never
+   * authenticate as a user.
+   */
+  expectedRole?: string;
+}
+
 export class JwtTokenVerifier implements TokenVerifier {
   constructor(
     private readonly jwks: RemoteJWKSet | LocalJWKSet,
     private readonly issuer?: string,
     private readonly audience?: string,
     private readonly authorizedParty?: string,
+    private readonly options: JwtVerifierOptions = {},
   ) {}
 
   async verify(token: string): Promise<AuthenticatedUser | null> {
@@ -46,10 +59,22 @@ export class JwtTokenVerifier implements TokenVerifier {
       ) {
         return null;
       }
-      const name = (payload as Record<string, unknown>).name;
+      const claims = payload as Record<string, unknown>;
+      if (this.options.expectedRole !== undefined && claims.role !== this.options.expectedRole) {
+        return null;
+      }
+      // Display name: top-level `name`, else Supabase `user_metadata`.
+      const metadata =
+        typeof claims.user_metadata === "object" && claims.user_metadata !== null
+          ? (claims.user_metadata as Record<string, unknown>)
+          : {};
+      const name = [claims.name, metadata.name, metadata.full_name].find(
+        (value): value is string => typeof value === "string" && value !== "",
+      );
       return {
         id,
-        ...(typeof name === "string" && name !== "" ? { displayName: name } : {}),
+        ...(this.options.provider !== undefined ? { provider: this.options.provider } : {}),
+        ...(name !== undefined ? { displayName: name } : {}),
       };
     } catch {
       return null;
@@ -63,6 +88,7 @@ export function createRemoteTokenVerifier(
   issuer: string | null,
   audience: string | null,
   authorizedParty: string | null = null,
+  options: JwtVerifierOptions = {},
 ): TokenVerifier {
   const jwks = createRemoteJWKSet(new URL(jwksUrl));
   return new JwtTokenVerifier(
@@ -70,6 +96,7 @@ export function createRemoteTokenVerifier(
     issuer ?? undefined,
     audience ?? undefined,
     authorizedParty ?? undefined,
+    options,
   );
 }
 
@@ -79,6 +106,7 @@ export function createLocalTokenVerifier(
   issuer: string | null,
   audience: string | null,
   authorizedParty: string | null = null,
+  options: JwtVerifierOptions = {},
 ): TokenVerifier {
   const jwks = createLocalJWKSet({ keys });
   return new JwtTokenVerifier(
@@ -86,5 +114,6 @@ export function createLocalTokenVerifier(
     issuer ?? undefined,
     audience ?? undefined,
     authorizedParty ?? undefined,
+    options,
   );
 }

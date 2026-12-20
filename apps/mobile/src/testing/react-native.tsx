@@ -50,6 +50,13 @@ export const StyleSheet = {
   },
 };
 
+export const AppState = {
+  currentState: "active",
+  addEventListener: (_type: string, _listener: (state: string) => void) => ({
+    remove: () => undefined,
+  }),
+};
+
 export const Platform = {
   OS: "web",
   Version: 0,

@@ -17,20 +17,33 @@ export const apiUrl: string = resolveApiUrl({
 });
 
 /**
- * Managed-auth provider configuration (Milestone 1). The publishable key
- * is public by design and ships in the bundle; secret keys never enter the
- * app. Provider selection: Clerk-first (see
- * docs/MILESTONE-1-CONNECTION-CORE.md); the SDK adapter plugs in behind
- * the session seam once Himura creates the provider account.
+ * Supabase Auth configuration (chosen over Clerk on 2026-12-20; see
+ * docs/SUPABASE-SETUP.md). The project URL and anon/publishable key are
+ * public client configuration and ship in the bundle; the service-role /
+ * secret key and database password must NEVER enter the app or the repo.
+ * Each variable is referenced literally so Expo inlines it at build time.
  */
-export const authProvider: string | null =
-  process.env.EXPO_PUBLIC_AUTH_PROVIDER?.trim() || null;
+export const supabaseUrl: string | null =
+  process.env.EXPO_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, "") || null;
+export const supabaseAnonKey: string | null =
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || null;
+
+/** True when Supabase Auth is configured for this build. */
+export const supabaseConfigured: boolean = supabaseUrl !== null && supabaseAnonKey !== null;
+
+/**
+ * Legacy generic provider configuration (Milestone 1 seam). Kept so older
+ * local builds keep their mode resolution; Supabase is the provider now.
+ */
+export const authProvider: string | null = supabaseConfigured
+  ? "supabase"
+  : process.env.EXPO_PUBLIC_AUTH_PROVIDER?.trim() || null;
 export const authPublishableKey: string | null =
   process.env.EXPO_PUBLIC_AUTH_PUBLISHABLE_KEY?.trim() || null;
 
 /** True when a managed provider is configured for this build. */
 export const providerAuthConfigured: boolean =
-  authProvider !== null && authPublishableKey !== null;
+  supabaseConfigured || (authProvider !== null && authPublishableKey !== null);
 
 /**
  * Whether the development-only identity header is sent. Explicit opt-in
