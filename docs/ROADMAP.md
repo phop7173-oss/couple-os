@@ -139,3 +139,137 @@ HUMAN_REVIEW → REJECTED → ANALYZING
 ANY SAFE STAGE → BLOCKED
 
 Only ACCEPTED unlocks the next dependency.
+
+---
+
+# PERMANENT ARCHITECTURE CONSTRAINTS
+
+These constraints apply to every roadmap phase and are not optional future
+features.
+
+## Cross-platform
+
+Couple OS is a cross-platform product.
+
+The product must not assume:
+
+- Android-only behavior
+- phone-only behavior
+- laptop-only behavior
+- permanent sender/receiver device roles
+
+Supported client combinations should include, where technically supported:
+
+- Web ↔ Web
+- Web ↔ Android
+- Web ↔ iOS
+- Android ↔ Android
+- Android ↔ iOS
+- iOS ↔ iOS
+
+Platform-specific implementation must remain behind platform adapters.
+
+## Couple authorization
+
+Couple-owned resources require:
+
+authenticated user
+→ ACTIVE couple
+→ authorized resource
+
+Pending membership must not grant access to shared couple resources.
+
+## Equal authority
+
+Both partners are equal participants by default.
+
+No feature may silently create creator-only authority unless explicitly
+approved as a product requirement.
+
+## Movie Date
+
+A Movie Date contains exactly one fixed movie.
+
+Each device independently tracks local media and readiness.
+
+The system must not permanently classify a device as sender or receiver.
+
+## Quality gate
+
+Automated verification is necessary but insufficient.
+
+Critical cross-client journeys require human acceptance before the dependent
+task is accepted.
+
+See:
+
+- `docs/ARCHITECTURE-ORIENTATION.md`
+- `docs/PLATFORM-STRATEGY.md`
+- `docs/PRODUCT-FLOWS.md`
+
+---
+
+# PERMANENT ARCHITECTURE CONSTRAINTS
+
+These constraints apply to every roadmap phase and are not optional future
+features.
+
+## Cross-platform
+
+Couple OS is a cross-platform product.
+
+The product must not assume:
+
+- Android-only behavior
+- phone-only behavior
+- laptop-only behavior
+- permanent sender/receiver device roles
+
+Supported client combinations should include, where technically supported:
+
+- Web ↔ Web
+- Web ↔ Android
+- Web ↔ iOS
+- Android ↔ Android
+- Android ↔ iOS
+- iOS ↔ iOS
+
+Platform-specific implementation must remain behind platform adapters.
+
+## Couple authorization
+
+Couple-owned resources require:
+
+authenticated user
+→ ACTIVE couple
+→ authorized resource
+
+Pending membership must not grant access to shared couple resources.
+
+## Equal authority
+
+Both partners are equal participants by default.
+
+No feature may silently create creator-only authority unless explicitly
+approved as a product requirement.
+
+## Movie Date
+
+A Movie Date contains exactly one fixed movie.
+
+Each device independently tracks local media and readiness.
+
+The system must not permanently classify a device as sender or receiver.
+
+## Quality gate
+
+Automated verification is necessary but insufficient.
+
+Critical cross-client journeys require human acceptance before the dependent
+task is accepted.
+
+See:
+
+- `docs/ARCHITECTURE-ORIENTATION.md`
+- `docs/PLATFORM-STRATEGY.md`
+- `docs/PRODUCT-FLOWS.md`

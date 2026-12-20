@@ -18,9 +18,12 @@ export function createMovieDateStore(database: DatabaseClient): MovieDateStore {
 
 export {
   CannotStartMovieDateError,
+  MediaAlreadySetError,
   MovieDateNotFoundError,
   NotAMemberError,
+  NotMediaCreatorError,
   type CreateMovieDateInput,
+  type MovieDateCouplePartners,
   type MovieDateStore,
 } from "./store";
 export { InMemoryMovieDateStore } from "./in-memory";

@@ -17,6 +17,16 @@
     "android": {
       "package": "com.coupleos.app"
     },
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router",
+      "expo-dev-client",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Couple OS uses your photo library only to let you choose the local video for your Movie Date. Selected media stays on this device and is never uploaded."
+        }
+      ],
+      "expo-video"
+    ]
   }
 }

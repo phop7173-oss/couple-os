@@ -7,7 +7,7 @@ Title: Movie Date Room
 Phase: Phase 5 — Movie Date
 Category: Product / Realtime
 Priority: High
-Status: PLANNED
+Status: AI VERIFIED (awaiting human acceptance)
 Dependency: COUPLE-020
 
 ## Objective
@@ -88,7 +88,9 @@ Reuse existing realtime, authentication, couple authorization, persistence, API,
 
 ### Expected
 
-PENDING
+Both authorized partners enter the same Movie Date room and see each other's
+live presence; leaving or a disconnect removes presence; reconnecting restores
+it; a non-member is rejected and never sees presence.
 
 ### Actual
 
@@ -102,37 +104,63 @@ PENDING
 
 ### Agent
 
-PENDING
+OpenCode (implementation + verification)
 
 ### Work Performed
 
-PENDING
+Implemented the shared Movie Date room by adding server-authoritative room
+presence as the shared session state, reusing the existing realtime,
+authorization, contracts, and mobile architecture. A new `RoomPresenceTracker`
+records which authenticated partners are currently connected inside each
+`movie-date:<id>` room; membership is re-checked server-side on every join and
+removed on disconnect. Join acknowledgements now carry the room's presence so
+a joining/reconnecting socket resyncs immediately, and a `room:presence` event
+is broadcast to the other partner. Mobile renders a shared "THE ROOM" presence
+summary and an in-room indicator per partner, preserving the existing reconnect
+banner, re-join/resync, and non-member rejection behavior.
 
 ### Files Changed
 
-PENDING
+packages/shared/src/movie-date.ts; packages/shared/src/index.ts;
+packages/shared/test/movie-date.test.ts; packages/contracts/src/events.ts;
+packages/contracts/src/index.ts; packages/contracts/test/contracts.test.ts;
+apps/server/src/realtime/index.ts; apps/server/src/realtime/presence.ts (new);
+apps/server/test/presence.test.ts (new); apps/server/test/movie-date-realtime.test.ts;
+apps/mobile/src/screens/MovieDateReadinessScreen.tsx;
+apps/mobile/src/screens/MovieDateReadinessScreen.test.tsx;
+reports/COUPLE-021-*.md (new); .project-state/CURRENT.md.
 
 ### Tests
 
-PENDING
+pnpm typecheck · pnpm lint · pnpm test · pnpm build · pnpm test:postgres — all PASS.
 
 ### Evidence
 
-PENDING
+All five verification gates green in one session: typecheck PASS, lint PASS,
+test 371 passed / 22 skipped, build PASS, test:postgres 393 passed / 0 skipped
+vs embedded PostgreSQL 18.4. Details in reports/COUPLE-021-save-point.md.
 
 ### Problems
 
-PENDING
+Three test issues found and fixed (cross-room socket pollution in shared
+realtime tests → fresh per-test sockets; non-deterministic presence ordering
+→ sorted snapshot; a contracts-test assertion that misread schema behavior).
+No remaining problems.
 
 ### Decisions
 
-PENDING
+Presence is server-authoritative only; a joining socket learns state from the
+join ack and a pre-existing partner is told via a `room:presence` broadcast to
+the rest of the room. Presence is emitted from the connection handler (where
+socket/io live) rather than the HTTP-route broadcaster. No new dependencies,
+no schema change, no fake persistence.
 
 ### Next Step
 
-PENDING
+Product Owner manual two-client acceptance of the shared Movie Date room, then
+COUPLE-022.
 
 ## Final Status
 
-AI VERIFIED:
-HUMAN ACCEPTED:
+AI VERIFIED: YES
+HUMAN ACCEPTED: PENDING

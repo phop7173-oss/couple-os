@@ -9,7 +9,7 @@ import {
   type CreateDateBody,
 } from "@couple-os/contracts";
 import type { CoupleStore, DateStore } from "@couple-os/db";
-import { requireUser } from "../plugins/auth";
+import { requireIdParam, requireUser } from "../plugins/auth";
 
 export interface DateRoutesOptions {
   dates: DateStore;
@@ -111,7 +111,10 @@ export function registerDates(app: FastifyInstance, options: DateRoutesOptions):
       if (couple === null) {
         return noCouple(reply);
       }
-      const { id } = request.params as { id: string };
+      const id = requireIdParam(request, reply);
+      if (id === null) {
+        return reply;
+      }
       const record = await options.dates.getForCouple(couple.id, id);
       // Unknown and foreign dates are deliberately indistinguishable, so a
       // date's existence is never leaked across couples.
@@ -147,7 +150,10 @@ export function registerDates(app: FastifyInstance, options: DateRoutesOptions):
       if (couple === null) {
         return noCouple(reply);
       }
-      const { id } = request.params as { id: string };
+      const id = requireIdParam(request, reply);
+      if (id === null) {
+        return reply;
+      }
       const record = await options.dates.getForCouple(couple.id, id);
       // Unknown and foreign dates stay indistinguishable on the write path.
       if (record === null) {

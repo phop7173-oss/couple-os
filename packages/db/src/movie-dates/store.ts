@@ -1,4 +1,4 @@
-import type { MovieDateRecord } from "@couple-os/shared";
+import type { MediaSource, MovieDateRecord } from "@couple-os/shared";
 
 export class MovieDateNotFoundError extends Error {
   constructor() {
@@ -21,9 +21,34 @@ export class CannotStartMovieDateError extends Error {
   }
 }
 
+export class NotMediaCreatorError extends Error {
+  constructor() {
+    super("Only the creator of the Movie Date can set its media");
+    this.name = "NotMediaCreatorError";
+  }
+}
+
+export class MediaAlreadySetError extends Error {
+  constructor() {
+    super("The Movie Date media source has already been fixed and cannot change");
+    this.name = "MediaAlreadySetError";
+  }
+}
+
 export interface CreateMovieDateInput {
   id: string;
   name: string;
+  partnerAId: string;
+  partnerBId: string;
+}
+
+/**
+ * The two partner ids that identify a couple for a Movie Date list. A Movie
+ * Date has no stored `coupleId`; its couple is implied by the pair of partner
+ * ids on the record, so listing is done by matching the couple's two partners
+ * (in either order).
+ */
+export interface MovieDateCouplePartners {
   partnerAId: string;
   partnerBId: string;
 }
@@ -42,7 +67,15 @@ export interface CreateMovieDateInput {
 export interface MovieDateStore {
   create(input: CreateMovieDateInput): Promise<MovieDateRecord>;
   getById(id: string): Promise<MovieDateRecord | null>;
+  /** Lists every Movie Date shared by the given couple's two partners. */
+  listForCouple(input: MovieDateCouplePartners): Promise<MovieDateRecord[]>;
   isMember(input: { id: string; userId: string }): Promise<boolean>;
   setReadiness(input: { id: string; userId: string; ready: boolean }): Promise<MovieDateRecord>;
+  /**
+   * Sets the FIXED media source for a Movie Date. Only the creator may set
+   * it, and only once (the media is fixed for the life of the date). Only
+   * safe metadata is stored — never bytes, a local path, or a private URI.
+   */
+  setMediaSource(input: { id: string; userId: string; media: MediaSource }): Promise<MovieDateRecord>;
   start(input: { id: string; userId: string }): Promise<MovieDateRecord>;
 }

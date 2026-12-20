@@ -35,8 +35,18 @@ describe("Movie Date readiness realtime", () => {
       couples: createCoupleStore(createDatabaseClient(undefined)),
       dates: createDateStore(createDatabaseClient(undefined)),
     });
+    await app.ready();
     await app.listen({ host: "127.0.0.1", port: 0 });
     port = (app.server.address() as AddressInfo).port;
+
+    // Movie Date creation is couple-authorized: establish the couple first.
+    const couple = await app.inject({
+      method: "POST",
+      url: "/couples",
+      headers: { "x-couple-os-dev-user": DEV_USER_A },
+      payload: { partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+    });
+    expect(couple.statusCode).toBe(201);
 
     socketA = await connect(port, DEV_USER_A);
     socketB = await connect(port, DEV_USER_B);
@@ -55,7 +65,7 @@ describe("Movie Date readiness realtime", () => {
       method: "POST",
       url: "/movie-dates",
       headers: { "x-couple-os-dev-user": DEV_USER_A },
-      payload: { name: "Movie Night", partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
+      payload: { name: "Movie Night" },
     });
     expect(response.statusCode).toBe(201);
     return (response.json() as MovieDateView).id;
@@ -64,8 +74,24 @@ describe("Movie Date readiness realtime", () => {
   it("admits both partners to the date room and rejects a non-member", async () => {
     const id = await createDate();
 
-    expect(await joinRoom(socketA, id)).toEqual({ status: "joined", roomKey: id });
-    expect(await joinRoom(socketB, id)).toEqual({ status: "joined", roomKey: id });
+    const defaultPlayback = {
+      status: "paused",
+      position: 0,
+      revision: 0,
+      updatedAt: "1970-01-01T00:00:00.000Z",
+    };
+    expect(await joinRoom(socketA, id)).toEqual({
+      status: "joined",
+      roomKey: id,
+      presence: { movieDateId: id, presentUserIds: [DEV_USER_A] },
+      playbackState: defaultPlayback,
+    });
+    expect(await joinRoom(socketB, id)).toEqual({
+      status: "joined",
+      roomKey: id,
+      presence: { movieDateId: id, presentUserIds: [DEV_USER_A, DEV_USER_B] },
+      playbackState: defaultPlayback,
+    });
     expect(await joinRoom(socketOther, id)).toEqual({ status: "rejected", roomKey: id });
   });
 
@@ -91,16 +117,23 @@ describe("Movie Date readiness realtime", () => {
     expect(forB.state).toEqual(forA.state);
   });
 
-  it("broadcasts date:started to both partners once both are ready", async () => {
+  it("broadcasts date:started to both partners once the movie is fixed and both are ready", async () => {
     const id = await createDate();
     await joinRoom(socketA, id);
     await joinRoom(socketB, id);
 
+    // The creator fixes the movie — making the creator ready server-side.
     await app.inject({
       method: "PATCH",
-      url: `/movie-dates/${id}/readiness`,
+      url: `/movie-dates/${id}/media`,
       headers: { "x-couple-os-dev-user": DEV_USER_A },
-      payload: { ready: true },
+      payload: {
+        id: "fp-abc123",
+        filename: "movie.mp4",
+        mimeType: "video/mp4",
+        duration: 5400,
+        size: 100,
+      },
     });
     await app.inject({
       method: "PATCH",
@@ -143,6 +176,98 @@ describe("Movie Date readiness realtime", () => {
 
     await new Promise((resolve) => setTimeout(resolve, 150));
     expect(received).toBe(false);
+  });
+
+  it("reports both partners present in the shared room after they join", async () => {
+    const id = await createDate();
+    const a = await connect(port, DEV_USER_A);
+    const b = await connect(port, DEV_USER_B);
+    try {
+      const resultA = await joinRoom(a, id);
+      const resultB = await joinRoom(b, id);
+
+      expect(resultA.status).toBe("joined");
+      expect(resultA.presence).toEqual({
+        movieDateId: id,
+        presentUserIds: [DEV_USER_A],
+      });
+      expect(resultB.presence).toEqual({
+        movieDateId: id,
+        presentUserIds: [DEV_USER_A, DEV_USER_B],
+      });
+    } finally {
+      a.disconnect();
+      b.disconnect();
+    }
+  });
+
+  it("broadcasts a partner's presence to the other partner when they enter the room", async () => {
+    const id = await createDate();
+    const a = await connect(port, DEV_USER_A);
+    const b = await connect(port, DEV_USER_B);
+    try {
+      await joinRoom(a, id);
+
+      // A is already in the room; when B joins, A should be told the shared
+      // room now contains both partners (the joining socket already learns the
+      // same set from its join result's presence field).
+      const presencePromiseA = onceEvent<"room:presence">(a, "room:presence");
+      await joinRoom(b, id);
+
+      const receivedForA = await presencePromiseA;
+      expect(receivedForA).toEqual({
+        movieDateId: id,
+        presentUserIds: [DEV_USER_A, DEV_USER_B],
+      });
+    } finally {
+      a.disconnect();
+      b.disconnect();
+    }
+  });
+
+  it("removes a disconnecting partner from presence and broadcasts the update", async () => {
+    const id = await createDate();
+    const a = await connect(port, DEV_USER_A);
+    const b = await connect(port, DEV_USER_B);
+    try {
+      await joinRoom(a, id);
+      await joinRoom(b, id);
+
+      // B observes A's presence; when A disconnects B receives the reduced set.
+      const presencePromiseB = onceEvent<"room:presence">(b, "room:presence");
+      a.disconnect();
+      const receivedForB = await presencePromiseB;
+
+      expect(receivedForB).toEqual({ movieDateId: id, presentUserIds: [DEV_USER_B] });
+    } finally {
+      b.disconnect();
+    }
+  });
+
+  it("restores presence for a partner who reconnects back into the same room", async () => {
+    const id = await createDate();
+    const a = await connect(port, DEV_USER_A);
+    const b = await connect(port, DEV_USER_B);
+    try {
+      await joinRoom(a, id);
+      await joinRoom(b, id);
+
+      // A briefly drops, then reconnects and re-joins the same shared room.
+      a.disconnect();
+      const reconnectedA = await connect(port, DEV_USER_A);
+      try {
+        const result = await joinRoom(reconnectedA, id);
+        expect(result.status).toBe("joined");
+        expect(result.presence).toEqual({
+          movieDateId: id,
+          presentUserIds: [DEV_USER_A, DEV_USER_B],
+        });
+      } finally {
+        reconnectedA.disconnect();
+      }
+    } finally {
+      b.disconnect();
+    }
   });
 });
 

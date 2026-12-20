@@ -40,7 +40,22 @@ export async function buildApp({ config, database, movieDates, couples, dates, a
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
-  await app.register(cors, { origin: config.corsOrigin });
+  // CORS: an explicit `CORS_ORIGIN` allow-list restricts which browser
+  // origins may read responses (the production fail-closed posture). An
+  // empty list — the documented local-development default — reflects the
+  // request origin instead, so the Expo web client (any local port) can
+  // read the API in the browser. `<@fastify/cors>` treats an empty array as
+  // "allow no origin", which silently breaks web; reflecting is the intent.
+  await app.register(cors, {
+    origin: config.corsOrigin.length === 0 ? true : config.corsOrigin,
+    // The API uses GET (read), POST (create/start/join), and PATCH
+    // (readiness, media, date-status). `@fastify/cors` does NOT reflect the
+    // browser's `Access-Control-Request-Method`; it serves this fixed list, so
+    // PATCH must be listed explicitly or every browser PATCH (Movie Date
+    // readiness + media) is CORS-blocked on the web client. OPTIONS is the
+    // CORS preflight itself.
+    methods: ["GET", "POST", "PATCH", "OPTIONS"],
+  });
 
   registerErrorHandler(app);
 
@@ -58,6 +73,7 @@ export async function buildApp({ config, database, movieDates, couples, dates, a
 
   registerMovieDates(app, {
     movieDates,
+    couples,
     broadcaster: createMovieDateBroadcaster(realtime),
   });
 

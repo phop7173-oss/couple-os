@@ -40,6 +40,11 @@ export default defineConfig({
         replacement: `${mobileTestStubs}react-native-safe-area-context.tsx`,
       },
       { find: /^expo-constants$/, replacement: `${mobileTestStubs}expo-constants.ts` },
+      { find: /^expo-image-picker$/, replacement: `${mobileTestStubs}expo-image-picker.ts` },
+      { find: /^expo-video$/, replacement: `${mobileTestStubs}expo-video.ts` },
+      { find: /^expo-clipboard$/, replacement: `${mobileTestStubs}expo-clipboard.ts` },
+      { find: /^expo-file-system$/, replacement: `${mobileTestStubs}expo-file-system.ts` },
+      { find: /^react-native-webrtc$/, replacement: `${mobileTestStubs}react-native-webrtc.ts` },
     ],
   },
 });

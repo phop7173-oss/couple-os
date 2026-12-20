@@ -56,23 +56,18 @@ describe("Movie Date API client", () => {
     vi.unstubAllGlobals();
   });
 
-  it("creates a Movie Date with the dev identity header", async () => {
+  it("creates a Movie Date for the caller's couple with the dev identity header", async () => {
     stubFetch(async (captured) => {
       expect(captured.method).toBe("POST");
       expect(captured.url).toContain("/movie-dates");
       expect(captured.headers["x-couple-os-dev-user"]).toBe(DEV_USER);
-      expect(captured.body).toEqual({
-        name: "Movie Night",
-        partnerAId: "user-alpha-01",
-        partnerBId: "user-bravo-01",
-      });
+      // Partners are never sent by the client: the server resolves them from
+      // the caller's couple membership.
+      expect(captured.body).toEqual({ name: "Movie Night" });
       return validView;
     });
 
-    const view = await createMovieDate(
-      { name: "Movie Night", partnerAId: "user-alpha-01", partnerBId: "user-bravo-01" },
-      DEV_USER,
-    );
+    const view = await createMovieDate({ name: "Movie Night" }, DEV_USER);
     expect(view.id).toBe(validView.id);
   });
 

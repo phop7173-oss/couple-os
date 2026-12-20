@@ -93,3 +93,31 @@ strong state recovery
 reproducible verification
 +
 safe multi-agent handoff
+
+## Engineering Orientation
+
+Canonical engineering orientation:
+
+- `docs/ARCHITECTURE-ORIENTATION.md`
+- `docs/TECH-STACK.md`
+- `docs/PLATFORM-STRATEGY.md`
+- `docs/PRODUCT-FLOWS.md`
+
+These documents define the durable engineering model.
+
+The product must remain cross-platform and platform-neutral at the domain level.
+
+
+## Engineering Orientation
+
+Canonical engineering orientation:
+
+- `docs/ARCHITECTURE-ORIENTATION.md`
+- `docs/TECH-STACK.md`
+- `docs/PLATFORM-STRATEGY.md`
+- `docs/PRODUCT-FLOWS.md`
+
+These documents define the durable engineering model.
+
+The product must remain cross-platform and platform-neutral at the domain level.
+

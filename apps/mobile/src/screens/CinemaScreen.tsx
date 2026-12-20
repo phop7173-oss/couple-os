@@ -35,7 +35,7 @@ export function CinemaScreen(): React.JSX.Element {
             </Text>
             <Link href={appRoutes.movieDate} asChild>
               <Pressable style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}>
-                <Text style={styles.ctaLabel}>Open Movie Date</Text>
+                <Text style={styles.ctaLabel}>Create or join a Movie Date</Text>
               </Pressable>
             </Link>
           </View>

@@ -31,6 +31,7 @@ export const View = makeHost("div");
 export const Text = makeHost("span");
 export const Pressable = makeHost("div");
 export const ScrollView = makeHost("div");
+export const KeyboardAvoidingView = makeHost("div");
 export const TextInput = makeHost("input");
 export const ActivityIndicator = (): null => null;
 
@@ -46,5 +47,13 @@ export const StyleSheet = {
       (merged, entry) => ({ ...merged, ...entry }),
       {},
     );
+  },
+};
+
+export const Platform = {
+  OS: "web",
+  Version: 0,
+  select<T>(specifics: { default?: T; native?: T; web?: T; android?: T; ios?: T }): T | undefined {
+    return specifics.web ?? specifics.default;
   },
 };
