@@ -87,6 +87,12 @@ export interface ConnectionStore {
   updateProfile(userId: string, patch: UpdateProfileBody): Promise<UserProfile>;
   registerDevice(input: RegisterDeviceInput): Promise<DeviceView>;
   listDevices(userId: string): Promise<DeviceView[]>;
+  /**
+   * One of the user's own non-revoked devices, or null when the id is
+   * unknown, foreign, or revoked. Backs realtime handshake device binding
+   * and push-token device validation (Milestone 2).
+   */
+  getActiveDevice(userId: string, deviceId: string): Promise<DeviceView | null>;
   /** Revokes one of the caller's own devices; foreign ids look missing. */
   revokeDevice(userId: string, deviceId: string): Promise<DeviceView>;
   createInvite(input: CreateInviteInput): Promise<InviteRecord>;

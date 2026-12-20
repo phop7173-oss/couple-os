@@ -148,6 +148,21 @@ export class PostgresConnectionStore implements ConnectionStore {
     return rows.map(rowToDevice);
   }
 
+  async getActiveDevice(userId: string, deviceId: string): Promise<DeviceView | null> {
+    const rows = await this.db
+      .select()
+      .from(devices)
+      .where(
+        and(
+          eq(devices.id, deviceId),
+          eq(devices.userId, userId),
+          isNull(devices.revokedAt),
+        ),
+      );
+    const row = rows[0];
+    return row === undefined ? null : rowToDevice(row);
+  }
+
   async revokeDevice(userId: string, deviceId: string): Promise<DeviceView> {
     const rows = await this.db
       .select()

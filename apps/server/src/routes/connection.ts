@@ -34,6 +34,12 @@ export interface ConnectionRoutesOptions {
   config: ServerConfig;
   /** Evicts live sockets for a user (disconnect revocation). */
   evictUserSockets?: (userId: string) => void;
+  /**
+   * Milestone 2: after a device is revoked, disconnect its live sockets
+   * (only that device) and revoke its push tokens. Awaited; failures are
+   * logged by the caller wiring and never resurrect the device.
+   */
+  onDeviceRevoked?: (deviceId: string) => Promise<void>;
 }
 
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -184,7 +190,9 @@ export function registerConnection(app: FastifyInstance, options: ConnectionRout
       const id = requireIdParam(request, reply);
       if (id === null) return reply;
       try {
-        return await options.connection.revokeDevice(user.id, id);
+        const device = await options.connection.revokeDevice(user.id, id);
+        await options.onDeviceRevoked?.(device.id);
+        return device;
       } catch (error) {
         if (error instanceof DeviceNotFoundError) {
           return reply.status(404).send({

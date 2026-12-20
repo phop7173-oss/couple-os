@@ -52,6 +52,15 @@ export const LOCAL_DB_MIGRATIONS: readonly string[] = [
     updated_at TEXT NOT NULL
   );
   `,
+  // v2 — small key/value state (Milestone 2: couple event log lastSeq).
+  // Non-secret sync cursors only; tokens/keys stay in SecureStore.
+  `
+  CREATE TABLE IF NOT EXISTS kv (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export async function migrateLocalDb(db: SqlExecutor): Promise<number> {
@@ -144,6 +153,21 @@ export class LocalDb {
       "SELECT payload FROM couple_cache WHERE id = 1",
     );
     return row === null ? null : (JSON.parse(row.payload) as T);
+  }
+
+  async getKv(key: string): Promise<string | null> {
+    const row = await this.db.getFirstAsync<{ value: string }>(
+      "SELECT value FROM kv WHERE key = ?",
+      [key],
+    );
+    return row === null ? null : row.value;
+  }
+
+  async setKv(key: string, value: string): Promise<void> {
+    await this.db.runAsync(
+      "INSERT OR REPLACE INTO kv (key, value, updated_at) VALUES (?, ?, ?)",
+      [key, value, new Date().toISOString()],
+    );
   }
 
   async clearCaches(): Promise<void> {

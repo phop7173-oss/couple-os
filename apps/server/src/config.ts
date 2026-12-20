@@ -32,6 +32,18 @@ export interface AuthConfig {
   environment: string;
 }
 
+export interface PushConfig {
+  /**
+   * Expo push dispatch is opt-in (`EXPO_PUSH_ENABLED=true`): it only works
+   * once the mobile app ships `expo-notifications` with EAS/FCM/APNs
+   * credentials. While disabled the dispatcher reports `disabled` honestly
+   * and never fakes a send (Milestone 2).
+   */
+  enabled: boolean;
+  /** Optional Expo access token (enhanced push security). Secret; env only. */
+  accessToken: string | null;
+}
+
 export interface ServerConfig {
   host: string;
   port: number;
@@ -39,6 +51,7 @@ export interface ServerConfig {
   corsOrigin: string[];
   databaseUrl: string | undefined;
   auth: AuthConfig;
+  push: PushConfig;
 }
 
 function parsePort(raw: string | undefined): number {
@@ -138,6 +151,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
       devAuthEnabled,
       authorizedParty: parseStringOrNull(env.AUTH_AUTHORIZED_PARTY),
       environment,
+    },
+    push: {
+      enabled: parseBoolean(env.EXPO_PUSH_ENABLED),
+      accessToken: parseStringOrNull(env.EXPO_ACCESS_TOKEN),
     },
   };
 }

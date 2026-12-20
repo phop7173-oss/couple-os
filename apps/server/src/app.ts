@@ -4,17 +4,22 @@ import cors from "@fastify/cors";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import {
   createConnectionStore,
+  createRealtimeStore,
   type ConnectionStore,
   type CoupleStore,
   type DatabaseClient,
   type DateStore,
   type MovieDateStore,
+  type RealtimeStore,
 } from "@couple-os/db";
 import { registerHealthRoute } from "./routes/health";
 import { registerMovieDates } from "./routes/movie-dates";
 import { registerCouples } from "./routes/couples";
 import { registerDates } from "./routes/dates";
 import { registerConnection } from "./routes/connection";
+import { registerPushRoutes } from "./routes/push";
+import { createPushDispatcher, type PushDispatcher } from "./push";
+import type { RateLimitRule, RateLimitedEvent } from "./realtime/rate-limit";
 import { registerErrorHandler } from "./plugins/error";
 import { registerAuthSeam } from "./plugins/auth";
 import { registerRealtime } from "./realtime";
@@ -30,6 +35,14 @@ export interface BuildAppOptions {
   dates: DateStore;
   /** Milestone 1 connection store; defaults to one derived from `database`. */
   connection?: ConnectionStore;
+  /** Milestone 2 realtime store; defaults to one derived from `database`. */
+  realtime?: RealtimeStore;
+  /** Milestone 2 push dispatcher; defaults to Expo per `config.push`. */
+  pushDispatcher?: PushDispatcher;
+  /** Per-event realtime rate-limit overrides (tests use tiny limits). */
+  rateLimits?: Partial<Record<RateLimitedEvent, RateLimitRule>>;
+  /** Max events in one couple:join replay batch (tests use tiny caps). */
+  replayLimit?: number;
   /**
    * Optional injected token verifier for tests. Defaults to the verifier
    * derived from `config.auth` (null when no provider is configured).
@@ -42,7 +55,7 @@ export interface BuildAppOptions {
  * process). Everything is wired through `buildApp` so tests can exercise
  * the full app with `app.inject()` or an ephemeral listen.
  */
-export async function buildApp({ config, database, movieDates, couples, dates, connection, authVerifier }: BuildAppOptions): Promise<FastifyInstance> {
+export async function buildApp({ config, database, movieDates, couples, dates, connection, realtime: realtimeStoreOption, pushDispatcher, rateLimits, replayLimit, authVerifier }: BuildAppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: { level: config.logLevel },
   });
@@ -74,12 +87,23 @@ export async function buildApp({ config, database, movieDates, couples, dates, c
 
   registerHealthRoute(app, database);
 
+  // One connection/realtime store instance shared by HTTP routes and the
+  // realtime layer, so device binding, event log and push registrations
+  // can never diverge between transports.
+  const connectionStore = connection ?? createConnectionStore(database, couples);
+  const realtimeStore = realtimeStoreOption ?? createRealtimeStore(database);
+
   const realtime = registerRealtime(app, {
     auth: config.auth,
     verifier,
     corsOrigin: config.corsOrigin,
     movieDates,
     couples,
+    connection: connectionStore,
+    realtimeStore,
+    pushDispatcher: pushDispatcher ?? createPushDispatcher(config.push),
+    rateLimits,
+    replayLimit,
   });
 
   const evictUserSockets = (userId: string): void => {
@@ -87,6 +111,25 @@ export async function buildApp({ config, database, movieDates, couples, dates, c
       if (socket.data.user?.id === userId) {
         socket.disconnect(true);
       }
+    }
+  };
+
+  // Milestone 2: device revocation disconnects exactly that device's live
+  // sockets (other devices of the same user stay connected) and revokes
+  // its push tokens.
+  const evictDeviceSockets = (deviceId: string): void => {
+    for (const socket of realtime.sockets.sockets.values()) {
+      if (socket.data.deviceId === deviceId) {
+        socket.disconnect(true);
+      }
+    }
+  };
+  const onDeviceRevoked = async (deviceId: string): Promise<void> => {
+    evictDeviceSockets(deviceId);
+    try {
+      await realtimeStore.revokePushTokensForDevice(deviceId);
+    } catch (error) {
+      app.log.error({ err: error, deviceId }, "failed to revoke device push tokens");
     }
   };
 
@@ -99,11 +142,14 @@ export async function buildApp({ config, database, movieDates, couples, dates, c
   registerCouples(app, { couples, evictUserSockets });
 
   registerConnection(app, {
-    connection: connection ?? createConnectionStore(database, couples),
+    connection: connectionStore,
     couples,
     config,
     evictUserSockets,
+    onDeviceRevoked,
   });
+
+  registerPushRoutes(app, { connection: connectionStore, realtime: realtimeStore, config });
 
   registerDates(app, { dates, couples });
 

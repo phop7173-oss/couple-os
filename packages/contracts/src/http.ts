@@ -14,6 +14,7 @@ import {
   acceptInviteBodySchema,
   createInviteResponseSchema,
   deviceListSchema,
+  devicePlatformSchema,
   deviceViewSchema,
   registerDeviceBodySchema,
   updateProfileBodySchema,
@@ -134,6 +135,42 @@ export const updateDateStatusBodySchema = z.object({
 export type UpdateDateStatusBody = z.infer<typeof updateDateStatusBodySchema>;
 
 /**
+ * Milestone 2 push registration. The token is an Expo push token issued to
+ * one installation; registering it binds it to the authenticated user (and
+ * optionally one of their registered devices, validated server-side).
+ * Re-registering the same token reassigns it and clears any revocation.
+ * Push payloads never carry couple-event content — only a generic wake.
+ */
+export const registerPushTokenBodySchema = z.object({
+  token: z.string().trim().min(1).max(512),
+  platform: devicePlatformSchema,
+  deviceId: idSchema.optional(),
+});
+
+export type RegisterPushTokenBody = z.infer<typeof registerPushTokenBodySchema>;
+
+export const registerPushTokenResponseSchema = z.object({
+  registered: z.literal(true),
+  platform: devicePlatformSchema,
+  deviceId: idSchema.nullable(),
+});
+
+export type RegisterPushTokenResponse = z.infer<typeof registerPushTokenResponseSchema>;
+
+export const revokePushTokenBodySchema = z.object({
+  token: z.string().trim().min(1).max(512),
+});
+
+export type RevokePushTokenBody = z.infer<typeof revokePushTokenBodySchema>;
+
+export const revokePushTokenResponseSchema = z.object({
+  /** False when the token was unknown or already revoked for this user. */
+  revoked: z.boolean(),
+});
+
+export type RevokePushTokenResponse = z.infer<typeof revokePushTokenResponseSchema>;
+
+/**
  * The structured API error body produced by the server's error handling
  * plugin for all 4xx/5xx responses.
  */
@@ -236,6 +273,18 @@ export const httpRoutes = {
     method: "DELETE",
     path: "/me/devices/:id",
     response: deviceViewSchema,
+  },
+  registerPushToken: {
+    method: "POST",
+    path: "/me/push-token",
+    body: registerPushTokenBodySchema,
+    response: registerPushTokenResponseSchema,
+  },
+  revokePushToken: {
+    method: "DELETE",
+    path: "/me/push-token",
+    body: revokePushTokenBodySchema,
+    response: revokePushTokenResponseSchema,
   },
   createInvite: {
     method: "POST",
