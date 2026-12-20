@@ -8,7 +8,7 @@
  * Run from the repository root: `pnpm test:postgres`.
  */
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +41,16 @@ function run(command, args, env) {
 }
 
 async function main() {
+  // Embedded PostgreSQL refuses to run as root. Fail loudly instead of
+  // reporting success with zero live tests executed (false-green).
+  if (typeof process.getuid === "function" && process.getuid() === 0) {
+    console.error(
+      "ERROR test:postgres cannot run as root (embedded PostgreSQL restriction). " +
+        "Run as a non-root user, or use CI with a PostgreSQL service container.",
+    );
+    process.exitCode = 1;
+    return;
+  }
   const { default: EmbeddedPostgres } = await import("embedded-postgres");
   const { Pool } = await import("pg");
 
@@ -77,6 +87,39 @@ async function main() {
     });
     if (migrate !== 0) {
       throw new Error("drizzle-kit migrate failed");
+    }
+
+    // Prove the live-PostgreSQL tests actually execute: run them first with
+    // a JSON report and require >0 passed. Vitest exits 0 when suites are
+    // skipped, which previously allowed a false-green result.
+    console.log("Running live PostgreSQL tests (must not skip)...");
+    const reportPath = join(workDir, "postgres-vitest.json");
+    const pgTestExit = await run(
+      "pnpm",
+      [
+        "exec",
+        "vitest",
+        "run",
+        "--config",
+        "vitest.probe.config.ts",
+        "packages/db/test/postgres-couple-store.test.ts",
+        "packages/db/test/postgres-date-store.test.ts",
+        "packages/db/test/postgres-movie-date-store.test.ts",
+        "--reporter=json",
+        `--outputFile=${reportPath}`,
+      ],
+      { TEST_DATABASE_URL: databaseUrl },
+    );
+    if (pgTestExit !== 0) {
+      throw new Error("live PostgreSQL tests failed");
+    }
+    const report = JSON.parse(await readFile(reportPath, "utf8"));
+    console.log(
+      `Live PostgreSQL tests: ${report.numPassedTests} passed, ` +
+        `${report.numSkippedTests} skipped, ${report.numFailedTests} failed`,
+    );
+    if (report.numPassedTests === 0 || report.numFailedTests > 0) {
+      throw new Error("live PostgreSQL tests did not actually run/pass");
     }
 
     console.log(`Running Vitest with TEST_DATABASE_URL set...`);
