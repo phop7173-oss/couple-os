@@ -18,6 +18,13 @@ export default defineConfig({
     name: "node",
     environment: "node",
 
+    // The live PostgreSQL suites share one database and each runs
+    // migrate() + table cleanup in beforeAll; in parallel they race
+    // (concurrent CREATE TYPE, cross-suite deletes) and fail in CI.
+    // Serialize files only when a live database is configured, so the
+    // default suite keeps full parallelism.
+    fileParallelism: !process.env.TEST_DATABASE_URL,
+
     include: [
       "packages/*/test/**/*.test.ts",
       "apps/server/test/**/*.test.ts",
