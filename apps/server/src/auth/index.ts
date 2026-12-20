@@ -19,5 +19,10 @@ export function createAuthVerifier(auth: AuthConfig): TokenVerifier | null {
   if (auth.jwksUrl === null) {
     return null;
   }
-  return createRemoteTokenVerifier(auth.jwksUrl, auth.issuer, auth.audience, auth.authorizedParty);
+  return createRemoteTokenVerifier(auth.jwksUrl, auth.issuer, auth.audience, auth.authorizedParty, {
+    ...(auth.provider !== null ? { provider: auth.provider } : {}),
+    // Supabase user access tokens carry role=authenticated; anon and
+    // service-role keys must never authenticate as a user.
+    ...(auth.provider === "supabase" ? { expectedRole: "authenticated" } : {}),
+  });
 }

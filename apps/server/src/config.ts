@@ -83,8 +83,35 @@ function parseBoolean(raw: string | undefined): boolean {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const environment = env.NODE_ENV ?? "development";
   const devAuthEnabled = parseBoolean(env.DEV_AUTH_ENABLED);
-  const jwksUrl = parseStringOrNull(env.AUTH_JWKS_URL);
-  const issuer = parseStringOrNull(env.AUTH_ISSUER);
+  // Supabase Auth (chosen 2026-12-20): setting SUPABASE_URL to the project
+  // URL (https://<project-ref>.supabase.co) derives the standard Supabase
+  // issuer/JWKS/audience. Explicit AUTH_* values always win, so the generic
+  // OIDC seam stays usable for any provider. No service-role key is needed
+  // for token verification and none is read here.
+  const supabaseUrl = parseStringOrNull(env.SUPABASE_URL)?.replace(/\/+$/, "") ?? null;
+  if (supabaseUrl !== null) {
+    let parsed: URL;
+    try {
+      parsed = new URL(supabaseUrl);
+    } catch {
+      throw new Error("SUPABASE_URL must be a valid URL (https://<project-ref>.supabase.co)");
+    }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      throw new Error("SUPABASE_URL must use http or https");
+    }
+    if (environment === "production" && parsed.protocol !== "https:") {
+      throw new Error("SUPABASE_URL must use https in production");
+    }
+  }
+  const supabaseIssuer = supabaseUrl === null ? null : `${supabaseUrl}/auth/v1`;
+  const jwksUrl =
+    parseStringOrNull(env.AUTH_JWKS_URL) ??
+    (supabaseIssuer === null ? null : `${supabaseIssuer}/.well-known/jwks.json`);
+  const issuer = parseStringOrNull(env.AUTH_ISSUER) ?? supabaseIssuer;
+  const audience =
+    parseStringOrNull(env.AUTH_AUDIENCE) ?? (supabaseUrl === null ? null : "authenticated");
+  const provider =
+    parseStringOrNull(env.AUTH_PROVIDER) ?? (supabaseUrl === null ? null : "supabase");
   // Fail closed: dev impersonation must be impossible in production, and a
   // production token verifier without issuer pinning would accept tokens
   // from any tenant of the same provider.
@@ -104,10 +131,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     corsOrigin: parseCorsOrigin(env.CORS_ORIGIN),
     databaseUrl: env.DATABASE_URL === "" ? undefined : env.DATABASE_URL,
     auth: {
-      provider: parseStringOrNull(env.AUTH_PROVIDER),
+      provider,
       jwksUrl,
       issuer,
-      audience: parseStringOrNull(env.AUTH_AUDIENCE),
+      audience,
       devAuthEnabled,
       authorizedParty: parseStringOrNull(env.AUTH_AUTHORIZED_PARTY),
       environment,
