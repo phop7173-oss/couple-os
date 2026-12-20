@@ -19,6 +19,9 @@ export {
   type UpdateDateStatusBody,
 } from "./http";
 export {
+  chatMessageBroadcastPayloadSchema,
+  chatMessagePayloadSchema,
+  chatMessageResultSchema,
   dateStartedPayloadSchema,
   mediaSourceUpdatedPayloadSchema,
   mediaTransferAcceptPayloadSchema,
@@ -36,6 +39,9 @@ export {
   roomPresenceUpdatedPayloadSchema,
   webrtcSignalPayloadSchema,
   webrtcSignalRelayPayloadSchema,
+  type ChatMessageBroadcastPayload,
+  type ChatMessagePayload,
+  type ChatMessageResult,
   type ClientToServerEvents,
   type DateStartedPayload,
   type MediaSourceUpdatedPayload,

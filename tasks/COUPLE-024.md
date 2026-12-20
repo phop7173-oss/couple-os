@@ -7,7 +7,7 @@ Title: Movie Date Chat
 Phase: Phase 5 — Movie Date
 Category: Product / Realtime / Chat
 Priority: High
-Status: PLANNED
+Status: IMPLEMENTED (AI VERIFIED; awaiting human two-device acceptance)
 Dependency: COUPLE-023
 
 ## Objective
@@ -80,7 +80,7 @@ Chat is scoped to a live Movie Date session. It is NOT a generic messaging featu
 
 - COUPLE-023 (Playback Synchronization) — must be HUMAN ACCEPTED before implementation begins
 
-**Implementation is currently BLOCKED**: COUPLE-023 is AI VERIFIED but awaiting Product Owner re-test and human acceptance. This task file exists as PLANNED documentation. Implementation must not begin until COUPLE-023 becomes HUMAN_ACCEPTED.
+**Gate satisfied 2026-12-19**: the Product Owner reported the COUPLE-023 two-device re-test passed and directed acceptance of COUPLE-023 and implementation of this task. Implementation proceeded on branch `feature/couple-024-movie-date-chat`.
 
 ## Acceptance Criteria
 
@@ -289,37 +289,93 @@ PENDING
 
 ### Agent
 
-TBD (implementation agent after COUPLE-023 acceptance)
+Muse (implementation agent, 2026-12-19)
 
 ### Work Performed
 
-TBD
+- Recorded Product Owner human acceptance of COUPLE-023 and COUPLE-023B
+  (two-device re-test passed, 2026-12-19) in their task files.
+- Shared chat schemas (`packages/shared/src/chat.ts`): trimmed non-empty
+  content, max 500 chars; request schema carries no sender identity
+  (client-claimed sender fields are stripped); broadcast schema carries
+  server-generated id/timestamp and server-derived senderId.
+- Typed `chat:message` events in `packages/contracts/src/events.ts`
+  (client→server with sent/rejected ack following the ping/room:join ack
+  pattern; server→client room broadcast).
+- Server handler in existing realtime infra: authenticated socket identity
+  required, runtime payload validation, same room-membership check as
+  `playback:update` (`socket.rooms.has(movieDateRoom(movieDateId))`),
+  broadcast only to that room, safe rejection ack. No persistence, no
+  media/URI/path transmission, no new dependencies.
+- Mobile `MovieDateChat` component integrated into
+  `MovieDateReadinessScreen`: message list with You/Partner label and time,
+  composer with send disabled when empty/disconnected, sending and failure
+  states (draft kept on rejection), dedupe by message id, keyboard
+  handling, and chat cleared on disconnect/reconnect (no history replay).
 
 ### Files Changed
 
-TBD
+- `packages/shared/src/chat.ts` (new), `packages/shared/src/index.ts`
+- `packages/contracts/src/events.ts`, `packages/contracts/src/index.ts`
+- `apps/server/src/realtime/index.ts`
+- `apps/mobile/src/components/MovieDateChat.tsx` (new)
+- `apps/mobile/src/screens/MovieDateReadinessScreen.tsx`
+- Tests: `packages/shared/test/chat.test.ts` (new),
+  `apps/server/test/movie-date-chat.test.ts` (new),
+  `apps/mobile/src/components/MovieDateChat.test.tsx` (new); test-infra
+  touch-ups in `apps/mobile/src/testing/react-native.tsx`
+  (KeyboardAvoidingView passthrough) and the readiness screen test socket
+  mock (`off()`).
+- Task records: `tasks/COUPLE-023.md`, `tasks/COUPLE-023B.md`,
+  `tasks/COUPLE-024.md`.
 
 ### Tests
 
-TBD
+15 new tests: shared schema validation (trim/empty/overlong/client-claimed
+sender stripped), server integration (authorized broadcast to both
+partners, server-derived sender despite claimed identity, non-member
+rejected with no broadcast, cross-room isolation, empty/whitespace/overlong
+rejected, no history replay after reconnect), and mobile component behavior
+(empty state + disabled send, trimmed send shown once across ack+broadcast,
+partner label + other-room ignored, rejected send keeps draft, disconnect
+clears session).
 
 ### Evidence
 
-TBD
+Gates run 2026-12-19 on `feature/couple-024-movie-date-chat`:
+- `pnpm typecheck` PASS (5 workspace projects)
+- `pnpm lint` PASS
+- `pnpm test` PASS — 56 files passed / 3 skipped; 550 tests passed /
+  24 skipped (baseline before this task: 535 passed / 24 skipped)
+- `pnpm build` PASS
+- `pnpm build:mobile` PASS (Expo export web + iOS + Android)
+- `pnpm test:postgres` NOT run: embedded PostgreSQL cannot run as root in
+  the verification VM and the script false-greens there (exit 0, zero
+  tests). Not claimed as evidence; queued as a separate follow-up fix,
+  together with the pnpm 11 node-linker/root-`pg` fragility.
 
 ### Problems
 
-TBD
+None in implementation. Known limits are by design: chat is ephemeral
+(live-session-only, no history/read receipts/typing/media), and human
+acceptance still requires the Product Owner two-device chat test.
 
 ### Decisions
 
-TBD
+- Ack-based send result (`sent` with the broadcast message, or `rejected`
+  with a safe reason) following the existing `ping`/`room:join` ack
+  pattern, so the mobile UI has honest sending/failure states.
+- Broadcast includes `movieDateId` (like other room broadcasts) so clients
+  can ignore anything not scoped to their current room.
+- Chat list is a simple in-card list rather than a nested FlatList, since
+  the readiness screen is already a ScrollView; the movie stays primary.
 
 ### Next Step
 
-TBD
+Product Owner two-device chat test per Human Acceptance above. On ACCEPT,
+mark COUPLE-024 HUMAN ACCEPTED; COUPLE-025 (reactions) is next in sequence.
 
 ## Final Status
 
-AI VERIFIED: N/A (not yet implemented)
-HUMAN ACCEPTED: N/A (not yet implemented)
+AI VERIFIED: YES (gates above, 2026-12-19)
+HUMAN ACCEPTED: PENDING (two-device chat test required)

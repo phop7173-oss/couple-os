@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { Server, type Socket } from "socket.io";
-import { idSchema, nowIso } from "@couple-os/shared";
+import { chatMessageRequestSchema, idSchema, nowIso, type ChatMessage } from "@couple-os/shared";
 import {
   mediaTransferAcceptPayloadSchema,
   mediaTransferRequestPayloadSchema,
@@ -249,6 +250,55 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
           app.log.error({ err: error, event: "playback:update" }, "realtime handler failed");
         }
       });
+
+      socket.on("chat:message", (payload, ack) => {
+        try {
+        // The ack follows the existing ping/room:join pattern so the sender
+        // gets an honest sent/rejected result. Guard it at runtime: a raw
+        // client may emit without an ack callback.
+        const reply = typeof ack === "function" ? ack : () => undefined;
+        const userId = socket.data.user?.id;
+        if (userId === undefined) {
+          reply({ status: "rejected", reason: "unauthorized" });
+          return;
+        }
+        // Runtime-validate the untrusted payload (non-empty trimmed text,
+        // max length). Unknown fields — including any client-claimed
+        // sender identity — are stripped by the schema and never trusted.
+        const parsed = chatMessageRequestSchema.safeParse(payload);
+        if (!parsed.success) {
+          reply({ status: "rejected", reason: "invalid_message" });
+          return;
+        }
+        // Same room-membership authorization as playback:update: membership
+        // was validated against the couple on room:join, and the Socket.IO
+        // room set is the runtime check. This scopes chat to the authorized
+        // Movie Date room and prevents cross-couple leakage.
+        const roomKey = movieDateRoom(parsed.data.movieDateId);
+        if (!socket.rooms.has(roomKey)) {
+          reply({ status: "rejected", reason: "unauthorized" });
+          return;
+        }
+        // Server-generated id/timestamp and server-derived sender identity.
+        // Chat is ephemeral: nothing is persisted, and the payload is text
+        // only — no media, URI, path, or local metadata is transmitted.
+        const message: ChatMessage = {
+          id: randomUUID(),
+          movieDateId: parsed.data.movieDateId,
+          senderId: userId,
+          content: parsed.data.content,
+          createdAt: nowIso(),
+          ...(parsed.data.clientMessageId !== undefined
+            ? { clientMessageId: parsed.data.clientMessageId }
+            : {}),
+        };
+        io.to(roomKey).emit("chat:message", message);
+        reply({ status: "sent", message });
+        } catch (error) {
+          app.log.error({ err: error, event: "chat:message" }, "realtime handler failed");
+        }
+      });
+
 
       socket.on("transfer:request", (payload) => {
         const parsed = mediaTransferRequestPayloadSchema.safeParse(payload);
