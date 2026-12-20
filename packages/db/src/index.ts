@@ -62,3 +62,21 @@ export {
   type InviteRecord,
   type RegisterDeviceInput,
 } from "./connection";
+export {
+  coupleEvents,
+  pushRegistrations,
+  type CoupleEventRow,
+  type PushRegistrationRow,
+} from "./schema";
+export {
+  createRealtimeStore,
+  InMemoryRealtimeStore,
+  PostgresRealtimeStore,
+  type AppendCoupleEventInput,
+  type AppendCoupleEventResult,
+  type CoupleEventRecord,
+  type CoupleEventSeqBounds,
+  type PushRegistrationRecord,
+  type RealtimeStore,
+  type RegisterPushTokenInput,
+} from "./realtime";

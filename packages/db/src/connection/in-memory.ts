@@ -125,6 +125,14 @@ export class InMemoryConnectionStore implements ConnectionStore {
       .map(toDeviceView);
   }
 
+  async getActiveDevice(userId: string, deviceId: string): Promise<DeviceView | null> {
+    const device = this.devices.get(deviceId);
+    if (device === undefined || device.userId !== userId || device.revokedAt !== null) {
+      return null;
+    }
+    return toDeviceView(device);
+  }
+
   async revokeDevice(userId: string, deviceId: string): Promise<DeviceView> {
     const device = this.devices.get(deviceId);
     if (device === undefined || device.userId !== userId) {
