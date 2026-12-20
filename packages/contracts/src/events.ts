@@ -28,7 +28,8 @@ export const pongPayloadSchema = z.object({
 export type PongPayload = z.infer<typeof pongPayloadSchema>;
 
 export const roomJoinPayloadSchema = z.object({
-  roomKey: z.string().min(1).max(128),
+  // The room key is a Movie Date id; anything else is malformed.
+  roomKey: idSchema,
 });
 
 export type RoomJoinPayload = z.infer<typeof roomJoinPayloadSchema>;
@@ -104,7 +105,17 @@ export type MediaSourceUpdatedPayload = z.infer<typeof mediaSourceUpdatedPayload
 export const playbackUpdatePayloadSchema = z.object({
   movieDateId: idSchema,
   status: z.enum(["playing", "paused"]),
-  position: z.number().min(0),
+  // Seconds into the movie; 7 days is a generous sanity bound.
+  position: z.number().min(0).max(604_800),
+  /**
+   * COUPLE-023C: `intent` = deliberate play/pause/seek; `drift` = periodic
+   * position report. Drift never changes status and is dropped when stale
+   * (see `baseRevision`), so it cannot override a partner's deliberate
+   * pause/seek. Absent = intent (older clients).
+   */
+  kind: z.enum(["intent", "drift"]).optional(),
+  /** Last shared revision the sender had seen when emitting (drift guard). */
+  baseRevision: z.number().int().min(0).max(1_000_000_000).optional(),
 });
 
 export type PlaybackUpdatePayload = z.infer<typeof playbackUpdatePayloadSchema>;
@@ -156,8 +167,8 @@ export const mediaTransferAcceptedPayloadSchema = z.object({
   metadata: z.object({
     filename: z.string().min(1).max(255),
     mimeType: z.string().min(1).max(120),
-    size: z.number().int().min(0),
-    totalChunks: z.number().int().min(1),
+    size: z.number().int().min(0).max(1_099_511_627_776),
+    totalChunks: z.number().int().min(1).max(4_194_304),
   }),
 });
 export type MediaTransferAcceptedPayload = z.infer<typeof mediaTransferAcceptedPayloadSchema>;

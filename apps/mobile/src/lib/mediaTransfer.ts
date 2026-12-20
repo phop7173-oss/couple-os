@@ -37,6 +37,14 @@ export interface TransferLog {
   state: MediaTransferState;
   progress: number;
   offset: number;
+  /** User-facing failure reason (connection timeout/failure), when known. */
+  reason?: string;
+  /**
+   * Coarse peer-connection state (COUPLE-023C), when the transport reports
+   * one. Kept as a plain string here so this pure core does not depend on
+   * the ICE-config module; values come from `TransferConnectionState`.
+   */
+  connectionState?: string;
 }
 
 /** Drives state visibility outward (screen + server). */

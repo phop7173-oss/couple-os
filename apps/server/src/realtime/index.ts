@@ -2,12 +2,19 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { Server, type Socket } from "socket.io";
 import { chatMessageRequestSchema, idSchema, nowIso, type ChatMessage } from "@couple-os/shared";
-import type {
-  ClientToServerEvents,
-  InterServerEvents,
-  RoomJoinResult,
-  ServerToClientEvents,
-  SocketData,
+import {
+  mediaTransferAcceptPayloadSchema,
+  mediaTransferRequestPayloadSchema,
+  mediaTransferStateUpdatePayloadSchema,
+  pingPayloadSchema,
+  playbackUpdatePayloadSchema,
+  roomJoinPayloadSchema,
+  webrtcSignalPayloadSchema,
+  type ClientToServerEvents,
+  type InterServerEvents,
+  type RoomJoinResult,
+  type ServerToClientEvents,
+  type SocketData,
 } from "@couple-os/contracts";
 import type { MovieDateStore } from "@couple-os/db";
 import { resolveAuthMode } from "../auth/mode";
@@ -75,6 +82,10 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
     app.server,
     {
       cors: socketCors,
+      // Signaling/control only — movie bytes never transit this server.
+      // Cap frame size well below the 1 MB default (largest legitimate
+      // payload is a bounded SDP offer) as defense in depth.
+      maxHttpBufferSize: 262_144,
     },
   );
 
@@ -94,7 +105,13 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
         next(new Error("authentication required"));
         return;
       }
-      const user = await verifier.verify(raw);
+      let user: { id: string } | null;
+      try {
+        user = await verifier.verify(raw);
+      } catch {
+        next(new Error("authentication failed"));
+        return;
+      }
       if (user === null) {
         next(new Error("authentication failed"));
         return;
@@ -130,48 +147,112 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
   io.on(
     "connection",
     (socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>) => {
-      socket.on("ping", (_payload, ack) => {
-        ack({ serverTime: nowIso() });
+      // COUPLE-023C: EVERY client payload is runtime-validated against the
+      // shared contract schemas (with bounds) before it can touch state,
+      // ack callbacks are type-guarded, and handlers cannot throw into the
+      // socket layer. TypeScript types alone do not stop a malformed or
+      // hostile client: previously `payload.roomKey` / `payload.position`
+      // etc. were trusted verbatim, so garbage could corrupt playback
+      // state or crash a handler with an unhandled rejection.
+      const reject = (event: string): void => {
+        app.log.warn({ event, socketId: socket.id }, "rejected malformed realtime payload");
+      };
+
+      socket.on("ping", (payload, ack) => {
+        try {
+          if (!pingPayloadSchema.safeParse(payload).success) {
+            reject("ping");
+            return;
+          }
+          if (typeof ack === "function") {
+            ack({ serverTime: nowIso() });
+          }
+        } catch (error) {
+          app.log.error({ err: error, event: "ping" }, "realtime handler failed");
+        }
       });
 
-      socket.on("room:join", async (payload, ack) => {
-        const result = await joinMovieDateRoom(socket, options.movieDates, presence, payload.roomKey);
-        // Attach the room's current playback state on successful join so
-        // reconnecting clients can resync playback immediately.
-        if (result.status === "joined") {
-          result.playbackState = playback.getState(payload.roomKey);
-        }
-        ack(result);
-        // When the join succeeded, broadcast the updated presence so every
-        // socket in the room (including the new one) shares the same view.
-        if (result.status === "joined" && result.presence !== undefined) {
-          socket.to(movieDateRoom(payload.roomKey)).emit("room:presence", result.presence);
-        }
+      socket.on("room:join", (payload, ack) => {
+        void (async () => {
+          const parsed = roomJoinPayloadSchema.safeParse(payload);
+          if (!parsed.success) {
+            reject("room:join");
+            if (typeof ack === "function") {
+              const rawKey = (payload as { roomKey?: unknown } | null)?.roomKey;
+              ack({
+                status: "rejected",
+                roomKey:
+                  typeof rawKey === "string" && rawKey.length <= 128 ? rawKey : "invalid",
+              });
+            }
+            return;
+          }
+          const roomKey = parsed.data.roomKey;
+          const result = await joinMovieDateRoom(socket, options.movieDates, presence, roomKey);
+          // Attach the room's current playback state on successful join so
+          // reconnecting clients can resync playback immediately.
+          if (result.status === "joined") {
+            result.playbackState = playback.getState(roomKey);
+          }
+          if (typeof ack === "function") {
+            ack(result);
+          }
+          // When the join succeeded, broadcast the updated presence so every
+          // socket in the room (including the new one) shares the same view.
+          if (result.status === "joined" && result.presence !== undefined) {
+            socket.to(movieDateRoom(roomKey)).emit("room:presence", result.presence);
+          }
+        })().catch((error: unknown) => {
+          app.log.error({ err: error, event: "room:join" }, "realtime handler failed");
+          if (typeof ack === "function") {
+            try {
+              ack({ status: "rejected", roomKey: "invalid" });
+            } catch {
+              // Ack itself failed; nothing further can be signalled.
+            }
+          }
+        });
       });
 
       socket.on("playback:update", (payload) => {
-        const userId = socket.data.user?.id;
-        if (userId === undefined) {
-          return;
+        try {
+          const parsed = playbackUpdatePayloadSchema.safeParse(payload);
+          if (!parsed.success) {
+            reject("playback:update");
+            return;
+          }
+          const update = parsed.data;
+          const userId = socket.data.user?.id;
+          if (userId === undefined) {
+            return;
+          }
+          // Verify the socket is in the room (membership was validated on
+          // room:join). The Socket.IO room membership is the runtime check.
+          const roomKey = movieDateRoom(update.movieDateId);
+          if (!socket.rooms.has(roomKey)) {
+            return;
+          }
+          const before = playback.getState(update.movieDateId);
+          const newState = playback.update(update.movieDateId, {
+            status: update.status,
+            position: update.position,
+            kind: update.kind,
+            baseRevision: update.baseRevision,
+          });
+          if (newState.revision === before.revision) {
+            return; // stale drift dropped; nothing to broadcast
+          }
+          io.to(roomKey).emit("playback:state", {
+            movieDateId: update.movieDateId,
+            state: newState,
+          });
+        } catch (error) {
+          app.log.error({ err: error, event: "playback:update" }, "realtime handler failed");
         }
-        // Verify the socket is in the room (membership was validated on
-        // room:join). The Socket.IO room membership is the runtime check.
-        const roomKey = movieDateRoom(payload.movieDateId);
-        const rooms = socket.rooms;
-        if (!rooms.has(roomKey)) {
-          return;
-        }
-        const newState = playback.update(payload.movieDateId, {
-          status: payload.status,
-          position: payload.position,
-        });
-        io.to(roomKey).emit("playback:state", {
-          movieDateId: payload.movieDateId,
-          state: newState,
-        });
       });
 
       socket.on("chat:message", (payload, ack) => {
+        try {
         // The ack follows the existing ping/room:join pattern so the sender
         // gets an honest sent/rejected result. Guard it at runtime: a raw
         // client may emit without an ack callback.
@@ -213,60 +294,104 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
         };
         io.to(roomKey).emit("chat:message", message);
         reply({ status: "sent", message });
+        } catch (error) {
+          app.log.error({ err: error, event: "chat:message" }, "realtime handler failed");
+        }
       });
 
+
       socket.on("transfer:request", (payload) => {
-        void transfers.request(socket, payload).then((result) => {
-          if (result.ok) {
-            // Notify the creator a receiver wants the fixed media, including
-            // the receiver's transfer id so the creator accepts THAT session.
-            const roomKey = movieDateRoom(payload.movieDateId);
-            socket.to(roomKey).emit("transfer:state", {
-              movieDateId: payload.movieDateId,
-              fromRole: "receiver",
-              transferId: payload.transferId,
-              state: "signaling",
-            });
-          }
-        });
+        const parsed = mediaTransferRequestPayloadSchema.safeParse(payload);
+        if (!parsed.success) {
+          reject("transfer:request");
+          return;
+        }
+        const request = parsed.data;
+        void transfers
+          .request(socket, request)
+          .then((result) => {
+            if (result.ok) {
+              // Notify the creator a receiver wants the fixed media, including
+              // the receiver's transfer id so the creator accepts THAT session.
+              const roomKey = movieDateRoom(request.movieDateId);
+              socket.to(roomKey).emit("transfer:state", {
+                movieDateId: request.movieDateId,
+                fromRole: "receiver",
+                transferId: request.transferId,
+                state: "signaling",
+              });
+            }
+          })
+          .catch((error: unknown) => {
+            app.log.error({ err: error, event: "transfer:request" }, "realtime handler failed");
+          });
       });
 
       socket.on("transfer:accept", (payload) => {
-        void transfers.accept(socket, payload).then((result) => {
-          if (result.ok && result.relayTo && result.relayPayload) {
-            const target = io.sockets.sockets.get(result.relayTo);
-            if (target !== undefined && target.rooms.has(movieDateRoom(payload.movieDateId))) {
-              target.emit("transfer:accepted", {
-                movieDateId: payload.movieDateId,
-                transferId: result.relayPayload.transferId,
-                mediaId: result.relayPayload.mediaId,
-                metadata: {
-                  filename: result.relayPayload.metadata.filename,
-                  mimeType: result.relayPayload.metadata.mimeType,
-                  size: result.relayPayload.metadata.size,
-                  totalChunks: result.relayPayload.metadata.totalChunks,
-                },
-              });
+        const parsed = mediaTransferAcceptPayloadSchema.safeParse(payload);
+        if (!parsed.success) {
+          reject("transfer:accept");
+          return;
+        }
+        const accept = parsed.data;
+        void transfers
+          .accept(socket, accept)
+          .then((result) => {
+            if (result.ok && result.relayTo && result.relayPayload) {
+              const target = io.sockets.sockets.get(result.relayTo);
+              if (target !== undefined && target.rooms.has(movieDateRoom(accept.movieDateId))) {
+                target.emit("transfer:accepted", {
+                  movieDateId: accept.movieDateId,
+                  transferId: result.relayPayload.transferId,
+                  mediaId: result.relayPayload.mediaId,
+                  metadata: {
+                    filename: result.relayPayload.metadata.filename,
+                    mimeType: result.relayPayload.metadata.mimeType,
+                    size: result.relayPayload.metadata.size,
+                    totalChunks: result.relayPayload.metadata.totalChunks,
+                  },
+                });
+              }
             }
-          }
-        });
+          })
+          .catch((error: unknown) => {
+            app.log.error({ err: error, event: "transfer:accept" }, "realtime handler failed");
+          });
       });
 
       socket.on("transfer:state", (payload) => {
-        void transfers.stateUpdate(io, socket, payload);
+        const parsed = mediaTransferStateUpdatePayloadSchema.safeParse(payload);
+        if (!parsed.success) {
+          reject("transfer:state");
+          return;
+        }
+        void transfers.stateUpdate(io, socket, parsed.data).catch((error: unknown) => {
+          app.log.error({ err: error, event: "transfer:state" }, "realtime handler failed");
+        });
       });
 
       socket.on("webrtc:signal", (payload) => {
-        void transfers.signal(io, socket, payload);
+        const parsed = webrtcSignalPayloadSchema.safeParse(payload);
+        if (!parsed.success) {
+          reject("webrtc:signal");
+          return;
+        }
+        void transfers.signal(io, socket, parsed.data).catch((error: unknown) => {
+          app.log.error({ err: error, event: "webrtc:signal" }, "realtime handler failed");
+        });
       });
 
       socket.on("disconnect", () => {
-        transfers.cleanupSocket(socket.id);
-        for (const { roomKey, presentUserIds } of presence.removeSocket(socket.id)) {
-          const movieDateId = movieDateIdOf(roomKey);
-          if (movieDateId !== null) {
-            io.to(roomKey).emit("room:presence", { movieDateId, presentUserIds });
+        try {
+          transfers.cleanupSocket(socket.id);
+          for (const { roomKey, presentUserIds } of presence.removeSocket(socket.id)) {
+            const movieDateId = movieDateIdOf(roomKey);
+            if (movieDateId !== null) {
+              io.to(roomKey).emit("room:presence", { movieDateId, presentUserIds });
+            }
           }
+        } catch (error) {
+          app.log.error({ err: error, event: "disconnect" }, "realtime handler failed");
         }
       });
     },

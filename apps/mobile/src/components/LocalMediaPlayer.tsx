@@ -135,12 +135,40 @@ export function LocalMediaPlayer(props: LocalMediaPlayerProps): React.JSX.Elemen
   // misreported as genuine local actions and re-broadcast, feeding a loop
   // that prevents playback from ever synchronizing.
   const applyingRemoteUntilRef = useRef(0);
+  // What the current remote apply is expected to echo back (COUPLE-023C).
+  // Suppression must only swallow events that MATCH the apply: a genuine
+  // user action inside the window (e.g. pausing right after the partner
+  // pressed play) differs from the expected echo and must be reported,
+  // not swallowed for 3s while the controls appear to fight the user.
+  const expectedEchoRef = useRef<{
+    playing?: boolean;
+    position?: number;
+    appliedAt: number;
+    playingAfterApply: boolean;
+  } | null>(null);
   // Last remote revision applied, so a state is applied at most once.
   const lastAppliedRevisionRef = useRef(-1);
   // Throttle for shared position events.
   const lastEmitAtRef = useRef(0);
+  // Trailing position emit (COUPLE-023C): a seek/scrub that lands inside
+  // the throttle window schedules one final emit with the latest position
+  // instead of being lost (paused seeks previously never reached the
+  // partner because no further timeUpdate followed).
+  const trailingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const trailingPositionRef = useRef<number | null>(null);
 
   const inRemoteApplyWindow = (): boolean => Date.now() < applyingRemoteUntilRef.current;
+
+  const clearTrailingEmit = (): void => {
+    if (trailingTimerRef.current !== null) {
+      clearTimeout(trailingTimerRef.current);
+      trailingTimerRef.current = null;
+    }
+    trailingPositionRef.current = null;
+  };
+
+  // Never emit after unmount.
+  useEffect(() => clearTrailingEmit, []);
 
   const player = useManagedPlayer(props.source.uri);
 
@@ -152,15 +180,24 @@ export function LocalMediaPlayer(props: LocalMediaPlayerProps): React.JSX.Elemen
       return;
     }
     const sub = player.addListener("playingChange", (event) => {
-      // Suppress every echo produced by a remote apply for the whole apply
-      // window so the receiver never re-broadcasts them. The window is
-      // time-based because a remote apply can produce several native events
-      // (a seek's timeUpdate, then the play/pause playingChange) that arrive
-      // in separate later tasks on a real device. Once the window passes,
-      // genuine user actions resume reporting.
+      // Suppress the echo of a remote apply for the whole apply window so
+      // the receiver never re-broadcasts it. The window is time-based
+      // because a remote apply can produce several native events (a seek's
+      // timeUpdate, then the play/pause playingChange) that arrive in
+      // separate later tasks on a real device. But only events MATCHING
+      // the apply are echoes: the opposite transition inside the window is
+      // a genuine user action and is reported immediately (COUPLE-023C).
       if (inRemoteApplyWindow()) {
-        return;
+        const expected = expectedEchoRef.current;
+        if (expected?.playing === undefined || expected.playing === event.isPlaying) {
+          return;
+        }
+        // Genuine action overriding the remote apply: close the window so
+        // subsequent echoes of OUR action are not misread either.
+        applyingRemoteUntilRef.current = 0;
+        expectedEchoRef.current = null;
       }
+      clearTrailingEmit();
       if (event.isPlaying) {
         onPlay?.(player.currentTime);
       } else {
@@ -177,16 +214,47 @@ export function LocalMediaPlayer(props: LocalMediaPlayerProps): React.JSX.Elemen
       return;
     }
     const sub = player.addListener("timeUpdate", () => {
-      // Same time-based suppression as playingChange: the seek part of a
-      // remote apply must not be re-broadcast even though it fires before or
-      // after the play/pause echo.
+      // Same echo suppression as playingChange: the seek part of a remote
+      // apply must not be re-broadcast. A position far from where the
+      // apply put us (accounting for playback since) is a genuine local
+      // seek/scrub and is reported even inside the window (COUPLE-023C).
       if (inRemoteApplyWindow()) {
-        return;
+        const expected = expectedEchoRef.current;
+        if (expected?.position !== undefined) {
+          const elapsed = expected.playingAfterApply
+            ? Math.max(0, (Date.now() - expected.appliedAt) / 1000)
+            : 0;
+          if (Math.abs(player.currentTime - (expected.position + elapsed)) <= SEEK_EPSILON_S) {
+            return;
+          }
+          applyingRemoteUntilRef.current = 0;
+          expectedEchoRef.current = null;
+        } else {
+          return;
+        }
       }
       const now = Date.now();
-      if (now - lastEmitAtRef.current >= POSITION_EMIT_INTERVAL_MS) {
+      const sinceLast = now - lastEmitAtRef.current;
+      if (sinceLast >= POSITION_EMIT_INTERVAL_MS) {
+        clearTrailingEmit();
         lastEmitAtRef.current = now;
         onTimeUpdate?.(player.currentTime);
+      } else {
+        // Inside the throttle window: remember the latest position and
+        // emit it once the window opens (trailing emit / scrub debounce),
+        // so the final scrub/seek position always reaches the partner.
+        trailingPositionRef.current = player.currentTime;
+        if (trailingTimerRef.current === null) {
+          trailingTimerRef.current = setTimeout(() => {
+            trailingTimerRef.current = null;
+            const position = trailingPositionRef.current;
+            trailingPositionRef.current = null;
+            if (position !== null && !inRemoteApplyWindow()) {
+              lastEmitAtRef.current = Date.now();
+              onTimeUpdate?.(position);
+            }
+          }, POSITION_EMIT_INTERVAL_MS - sinceLast);
+        }
       }
     });
     return () => sub.remove();
@@ -225,6 +293,14 @@ export function LocalMediaPlayer(props: LocalMediaPlayerProps): React.JSX.Elemen
     const changed = seek || play || pause;
     if (changed) {
       applyingRemoteUntilRef.current = Date.now() + REMOTE_APPLY_WINDOW_MS;
+      expectedEchoRef.current = {
+        playing: play ? true : pause ? false : undefined,
+        position: targetPosition,
+        appliedAt: Date.now(),
+        playingAfterApply: remoteState.status === "playing",
+      };
+      // A pending trailing drift from before the apply is stale now.
+      clearTrailingEmit();
     }
 
     if (seek) {

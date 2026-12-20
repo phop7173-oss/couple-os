@@ -16,6 +16,7 @@ import { defaultPlaybackState, hasMediaSource } from "@couple-os/shared";
 import { EmptyState } from "../components/EmptyState";
 import { LocalMediaSection } from "../components/LocalMediaSection";
 import { MovieDateChat } from "../components/MovieDateChat";
+import { LocalMediaPlayer } from "../components/LocalMediaPlayer";
 import {
   createMovieDate,
   fetchMovieDate,
@@ -31,6 +32,7 @@ import { useCouple } from "../lib/couple";
 import type { LocalMediaSource } from "../lib/localMedia";
 import { toMediaSource } from "../lib/mediaIdentity";
 import { useMediaTransfer } from "../lib/useMediaTransfer";
+import { retainedSourceForMedia } from "../lib/mediaFileSystemExpo";
 import type { MediaTransferViewState } from "../lib/useMediaTransfer";
 import { AuthGate } from "../navigation/AuthGate";
 import { colors } from "../constants/theme";
@@ -65,6 +67,17 @@ export interface MovieDateReadinessScreenProps {
    * Injectable for tests; defaults to React Native's Share API.
    */
   onShareMovieDateId?: (id: string) => Promise<void>;
+  /**
+   * Resolves a retained local copy of the fixed movie from a previous
+   * session (e.g. a verified transfer promoted into the document
+   * directory), or `null` when this device does not have the movie.
+   * Injectable for tests; defaults to the on-device retained-file lookup.
+   */
+  resolveRetainedSource?: (media: {
+    id: string;
+    filename: string;
+    mimeType: string;
+  }) => Promise<LocalMediaSource | null>;
 }
 
 /**
@@ -90,7 +103,13 @@ export function MovieDateReadinessScreen(
   const [myMovieDates, setMyMovieDates] = useState<MovieDateView[] | null>(null);
   const [myMovieDatesError, setMyMovieDatesError] = useState(false);
   const [justCreated, setJustCreated] = useState(false);
-  const [creatorLocalSource, setCreatorLocalSource] = useState<LocalMediaSource | null>(null);
+  // The playable copy of the fixed movie ON THIS DEVICE, however it was
+  // acquired: picked by the fixer, confirmed as a matching local copy,
+  // received via verified transfer, or rehydrated from the retained
+  // transferred file after a restart. Readiness is only claimed as
+  // "ready on this device" while this is non-null (COUPLE-023C).
+  const [localSource, setLocalSource] = useState<LocalMediaSource | null>(null);
+  const retainedCheckForRef = useRef<string | null>(null);
   const [playbackState, setPlaybackState] = useState<PlaybackState>(defaultPlaybackState());
   const [applyingRemote, setApplyingRemote] = useState(false);
   const playbackRevisionRef = useRef(0);
@@ -104,9 +123,15 @@ export function MovieDateReadinessScreen(
 
   useEffect(() => closeSocket, [closeSocket]);
 
-  /** Emits a playback update to the server via the realtime layer. */
+  /**
+   * Emits a playback update to the server via the realtime layer.
+   * Deliberate play/pause/seek actions are `intent`; periodic position
+   * reports are `drift` carrying the last revision this client saw, so the
+   * server can drop stale drift instead of letting it override a partner's
+   * deliberate action (COUPLE-023C).
+   */
   const emitPlaybackUpdate = useCallback(
-    (status: "playing" | "paused", position: number) => {
+    (status: "playing" | "paused", position: number, kind: "intent" | "drift" = "intent") => {
       const socket = socketRef.current;
       if (view === null || socket === null) {
         return;
@@ -115,6 +140,8 @@ export function MovieDateReadinessScreen(
         movieDateId: view.id,
         status,
         position: Math.max(0, position),
+        kind,
+        baseRevision: playbackRevisionRef.current,
       });
     },
     [view],
@@ -132,23 +159,20 @@ export function MovieDateReadinessScreen(
 
   const handleTimeUpdate = useCallback(
     (position: number) => {
-      const socket = socketRef.current;
-      if (view === null || socket === null) {
-        return;
-      }
-      socket.emit("playback:update", {
-        movieDateId: view.id,
-        status: playbackState.status,
-        position: Math.max(0, position),
-      });
+      // Drift reports carry the last known shared status, never a status
+      // change of their own; the server ignores drift that would override
+      // a newer deliberate intent.
+      emitPlaybackUpdate(playbackState.status, position, "drift");
     },
-    [view, playbackState.status],
+    [emitPlaybackUpdate, playbackState.status],
   );
 
   const enter = useCallback(
     async (id: string, user: string) => {
       closeSocket();
       setPresence(null);
+      setLocalSource(null);
+      retainedCheckForRef.current = null;
       setPhase({ kind: "loading", message: "Connecting to the shared space…" });
       try {
         const fetched = await fetchMovieDate(id, user);
@@ -211,6 +235,53 @@ export function MovieDateReadinessScreen(
     },
     [closeSocket],
   );
+
+  /**
+   * Local-source rehydration (COUPLE-023C): when a fixed movie exists but
+   * this session has no playable copy yet (app restart / rejoin), look for
+   * the retained transferred file on this device before claiming the movie
+   * is ready here. If none exists, the readiness view honestly prompts to
+   * pick a matching copy or get the movie from the partner instead.
+   */
+  const fixedMedia = view?.mediaSource ?? null;
+  const resolveRetainedSource = props.resolveRetainedSource;
+  useEffect(() => {
+    if (phase.kind !== "active" || fixedMedia === null || localSource !== null) {
+      return;
+    }
+    if (retainedCheckForRef.current === fixedMedia.id) {
+      return;
+    }
+    retainedCheckForRef.current = fixedMedia.id;
+    const mediaId = fixedMedia.id;
+    const resolve =
+      resolveRetainedSource ??
+      ((media: { id: string; filename: string; mimeType: string }) =>
+        retainedSourceForMedia({
+          mediaId: media.id,
+          filename: media.filename,
+          mimeType: media.mimeType,
+        }));
+    void resolve({
+      id: fixedMedia.id,
+      filename: fixedMedia.filename,
+      mimeType: fixedMedia.mimeType,
+    })
+      .then((source) => {
+        // No effect-cleanup cancellation: view broadcasts recreate the
+        // media object and would otherwise cancel an in-flight lookup.
+        // The retained-check ref + only-if-still-empty guard make a late
+        // resolution safe (it can never overwrite a picked/transferred
+        // source or leak into a different Movie Date).
+        if (source !== null && retainedCheckForRef.current === mediaId) {
+          setLocalSource((previous) => previous ?? source);
+        }
+      })
+      .catch(() => {
+        // No retained copy is a normal state, not an error: the re-pick /
+        // get-movie prompt covers it.
+      });
+  }, [phase.kind, fixedMedia, localSource, resolveRetainedSource]);
 
   const handleJoin = useCallback(() => {
     if (userId === null) {
@@ -313,6 +384,12 @@ export function MovieDateReadinessScreen(
     if (view === null || !view.canStart || busy || userId === null) {
       return;
     }
+    if (hasMediaSource(view.mediaSource) && localSource === null) {
+      // Marked ready server-side but no playable file on this device
+      // (e.g. after a restart): starting now would strand this partner
+      // without a player. The view prompts to pick/get the movie first.
+      return;
+    }
     setBusy(true);
     try {
       const updated = await startMovieDate(view.id, userId);
@@ -322,7 +399,7 @@ export function MovieDateReadinessScreen(
     } finally {
       setBusy(false);
     }
-  }, [view, busy, userId]);
+  }, [view, busy, userId, localSource]);
 
   /**
    * A partner fixes the Movie Date's media by selecting a local video.
@@ -345,9 +422,10 @@ export function MovieDateReadinessScreen(
       try {
 const updated = await setMovieDateMedia(view.id, userId, toMediaSource(source));
       setView(updated);
-      // Retain the local copy so it can serve the movie to the partner over
-      // WebRTC without ever downloading a second copy.
-      setCreatorLocalSource(source);
+      // Retain the local copy: it backs the persistent watch player and
+      // can serve the movie to the partner over WebRTC without ever
+      // downloading a second copy.
+      setLocalSource(source);
       } catch (error) {
         setPhase({ kind: "error", message: messageOf(error, "Failed to fix the Movie Date media.") });
       } finally {
@@ -364,9 +442,15 @@ const updated = await setMovieDateMedia(view.id, userId, toMediaSource(source));
    * the SAME movie. It then records the partner's readiness server-side,
    * which is what advances the shared date toward READY/start.
    */
-  const handlePartnerMatched = useCallback(async () => {
+  const handlePartnerMatched = useCallback(async (source?: LocalMediaSource) => {
     if (view === null || userId === null) {
       return;
+    }
+    if (source !== undefined) {
+      // Retain the confirmed copy for the watch player / serving. This is
+      // also the re-pick path after a restart: picking the matching copy
+      // restores local possession (and sender ability) in-session.
+      setLocalSource(source);
     }
     if (selfRoleOf(view, userId) === null) {
       return;
@@ -468,6 +552,8 @@ const updated = await setMovieDateMedia(view.id, userId, toMediaSource(source));
               closeSocket();
               setPresence(null);
               setView(null);
+              setLocalSource(null);
+              retainedCheckForRef.current = null;
               setJustCreated(false);
               setPlaybackState(defaultPlaybackState());
               playbackRevisionRef.current = 0;
@@ -479,12 +565,8 @@ const updated = await setMovieDateMedia(view.id, userId, toMediaSource(source));
             onMediaSelected={handleMediaSelected}
             onPartnerMatched={handlePartnerMatched}
             socket={socketRef.current}
-            resolveLocalUri={
-              creatorLocalSource !== null
-                ? async () => ({ ok: true as const, uri: creatorLocalSource.uri })
-                : undefined
-            }
-            onVerified={(_source) => handlePartnerMatched()}
+            localSource={localSource}
+            onVerified={(source) => void handlePartnerMatched(source)}
           />
         )}
       </AuthGate>
@@ -675,6 +757,21 @@ function isPresent(presence: RoomPresence | null, userId: string): boolean {
  * movie acquire it over WebRTC from the creator, with live progress + cancel.
  * Once verified and promoted, the partner is marked ready and this is hidden.
  */
+function connectionLabel(
+  state: "new" | "checking" | "connected" | "disconnected" | "failed" | "closed" | undefined,
+): string {
+  switch (state) {
+    case "connected":
+      return "Connected directly to your partner's device.";
+    case "disconnected":
+      return "Connection interrupted — trying to reconnect…";
+    case "failed":
+      return "Direct connection failed.";
+    default:
+      return "Connecting directly to your partner's device…";
+  }
+}
+
 function TransferGetMovie(props: {
   view: MediaTransferViewState;
   onGetMovie: () => void;
@@ -705,7 +802,15 @@ function TransferGetMovie(props: {
         <View style={styles.transferRow}>
           <ActivityIndicator color={colors.accent} />
           <Text style={styles.mutedLeft}>Requesting “{props.filename}” from your partner…</Text>
+          <Pressable onPress={props.onCancel} accessibilityRole="button">
+            <Text style={styles.link}>Cancel</Text>
+          </Pressable>
         </View>
+        <Text style={styles.mutedLeft}>{connectionLabel(view.connectionState)}</Text>
+        <Text style={styles.mutedLeft}>
+          Keep both apps open. If the devices cannot connect directly, this will fail with an
+          explanation instead of waiting forever.
+        </Text>
       </View>
     );
   }
@@ -723,6 +828,7 @@ function TransferGetMovie(props: {
             <Text style={styles.link}>Cancel</Text>
           </Pressable>
         </View>
+        <Text style={styles.mutedLeft}>{connectionLabel(view.connectionState)}</Text>
       </View>
     );
   }
@@ -747,6 +853,63 @@ function TransferGetMovie(props: {
       </Pressable>
     </View>
   );
+}
+
+/**
+ * Sender-side transfer feedback (COUPLE-023C): the partner serving the
+ * movie previously saw nothing at all while their device uploaded it.
+ */
+function TransferSendMovie(props: {
+  view: MediaTransferViewState;
+  onCancel: () => void;
+  filename: string;
+}): React.JSX.Element | null {
+  const { view } = props;
+  if (view.kind === "requesting" && view.role === "sender") {
+    return (
+      <View style={styles.getMovieCard}>
+        <View style={styles.transferRow}>
+          <ActivityIndicator color={colors.accent} />
+          <Text style={styles.mutedLeft}>
+            Your partner asked for “{props.filename}”. Connecting to send it…
+          </Text>
+          <Pressable onPress={props.onCancel} accessibilityRole="button">
+            <Text style={styles.link}>Cancel</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.mutedLeft}>{connectionLabel(view.connectionState)}</Text>
+      </View>
+    );
+  }
+  if (view.kind === "transferring" && view.role === "sender") {
+    const pct = Math.round(Math.max(0, Math.min(1, view.progress)) * 100);
+    return (
+      <View style={styles.getMovieCard}>
+        <Text style={styles.sectionLabel}>SENDING THE MOVIE</Text>
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressFill, { width: `${pct}%` }]} />
+        </View>
+        <View style={styles.transferRow}>
+          <Text style={styles.mutedLeft}>Sending “{props.filename}” to your partner… {pct}%</Text>
+          <Pressable onPress={props.onCancel} accessibilityRole="button">
+            <Text style={styles.link}>Cancel</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.mutedLeft}>{connectionLabel(view.connectionState)}</Text>
+      </View>
+    );
+  }
+  if (view.kind === "failed" && view.role === "sender") {
+    return (
+      <View style={styles.getMovieCard}>
+        <Text style={[styles.statusNote, { color: colors.danger }]}>
+          {view.reason ??
+            "Sending the movie failed. Ask your partner to tap Get movie again to retry."}
+        </Text>
+      </View>
+    );
+  }
+  return null;
 }
 
 function presenceLabel(view: MovieDateView, presence: RoomPresence | null): string {
@@ -811,16 +974,17 @@ interface ReadinessViewProps {
   onPause: (position: number) => void;
   onTimeUpdate: (position: number) => void;
   onMediaSelected?: (source: LocalMediaSource) => void;
-  onPartnerMatched?: () => void;
+  onPartnerMatched?: (source: LocalMediaSource) => void;
   /** The live Movie Date socket used for transfer signaling/state events. */
   socket: MovieDateSocket | null;
   /**
-   * Resolves the fixed movie's `file://` URI so the sender partner can serve
-   * the movie to the other partner over WebRTC. Only provided when this
-   * device has the movie locally.
+   * The playable copy of the fixed movie on THIS device (picked, confirmed,
+   * transferred, or rehydrated), or `null` when this device does not have
+   * it. Drives the persistent watch player, sender role, and honest
+   * readiness copy — never inferred from server readiness alone.
    */
-  resolveLocalUri?: () => Promise<{ ok: true; uri: string } | { ok: false; reason: string }>;
-  /** Called when the delivered copy is verified + promoted. */
+  localSource: LocalMediaSource | null;
+  /** Called when the delivered copy is verified + promoted (retained). */
   onVerified?: (source: LocalMediaSource) => void;
 }
 
@@ -833,12 +997,13 @@ function ReadinessView(props: ReadinessViewProps): React.JSX.Element {
   const mediaFixed = hasMediaSource(view.mediaSource);
   const postStart = view.status === "STARTED" || view.status === "COMPLETED";
   const [copied, setCopied] = useState(false);
-  // Track whether this device has the fixed movie locally. True when the user
-  // selected it (creator/sender) or when a WebRTC transfer completed. When the
-  // user fixed the movie, they retain their local copy and can serve it.
-  const [hasLocalMovie, setHasLocalMovie] = useState(
-    props.resolveLocalUri !== undefined && selfReady,
-  );
+  // Local possession is DERIVED from the retained source on every render
+  // (COUPLE-023C): fixing, confirming, receiving, or re-picking the movie
+  // in-session immediately makes this device the sender-capable holder, and
+  // a restart with no retained file honestly reads as not having it —
+  // server-side readiness alone never claims a playable file.
+  const hasLocalMovie = props.localSource !== null;
+  const localSource = props.localSource;
 
   // WebRTC media-transfer orchestration: the partner with the movie serves,
   // the partner without it acquires. Either partner may be sender or receiver.
@@ -851,11 +1016,11 @@ function ReadinessView(props: ReadinessViewProps): React.JSX.Element {
       mediaId: view.mediaSource?.id ?? "",
       mediaSource: view.mediaSource ?? null,
     },
-    resolveLocalUri: hasLocalMovie ? props.resolveLocalUri : undefined,
-    onVerified: (source) => {
-      setHasLocalMovie(true);
-      props.onVerified?.(source);
-    },
+    resolveLocalUri:
+      localSource !== null
+        ? async () => ({ ok: true as const, uri: localSource.uri })
+        : undefined,
+    onVerified: props.onVerified,
   });
 
   const handleCopy = useCallback(async () => {
@@ -954,6 +1119,37 @@ function ReadinessView(props: ReadinessViewProps): React.JSX.Element {
         </View>
       )}
 
+      {/*
+        Persistent watch player (COUPLE-023C): bound to the retained local
+        source and mounted through readiness and the started/watching
+        state, with sync wired in every state. Previously the player only
+        existed inside the pre-readiness picker sections, so the normal
+        happy path (both ready / started) had no video and no controls.
+      */}
+      {mediaFixed && localSource !== null && selfRole !== null && (
+        <View style={styles.watchCard}>
+          <Text style={styles.sectionLabel}>
+            {postStart ? "NOW WATCHING" : "YOUR COPY"}
+          </Text>
+          <Text style={styles.mediaFixedName}>
+            {localSource.filename ?? view.mediaSource!.filename}
+          </Text>
+          <LocalMediaPlayer
+            source={localSource}
+            onPlay={props.onPlay}
+            onPause={props.onPause}
+            onTimeUpdate={props.onTimeUpdate}
+            remoteState={
+              props.playbackState.revision > 0 ? playbackStateProp(props.playbackState) : null
+            }
+            applyingRemote={props.applyingRemote}
+          />
+          <Text style={styles.mutedLeft}>
+            Play, pause and seek here — playback stays synchronized with your partner.
+          </Text>
+        </View>
+      )}
+
       {selfRole !== null && (
         <MovieDateChat
           socket={props.socket}
@@ -973,7 +1169,7 @@ function ReadinessView(props: ReadinessViewProps): React.JSX.Element {
             {selfReady
               ? hasLocalMovie
                 ? "Movie ready on this device — you're ready."
-                : "You're ready to watch."
+                : "You're marked ready, but this device doesn't have the movie yet. Pick your matching copy or get it from your partner below before you can watch."
               : mediaFixed
                 ? "Get the fixed movie on this device to become ready."
                 : "Wait for a movie to be fixed for this Movie Date."}
@@ -993,26 +1189,41 @@ function ReadinessView(props: ReadinessViewProps): React.JSX.Element {
 
         {postStart && (
           <Text style={styles.statusNote}>
-            Movie started — your playback is synchronized with your partner.
+            {hasLocalMovie || !mediaFixed
+              ? "Movie started — your playback is synchronized with your partner."
+              : "Movie started — get the movie on this device below to join playback."}
           </Text>
         )}
-        {!postStart && bothReady && mediaFixed && (
+        {!postStart && bothReady && mediaFixed && hasLocalMovie && (
           <Text style={[styles.statusNote, { color: colors.success }]}>
             Ready to watch together. Start when you're both set.
           </Text>
         )}
+        {!postStart && bothReady && mediaFixed && !hasLocalMovie && (
+          <Text style={styles.statusNote}>
+            Both of you are marked ready, but this device still needs the movie file before
+            starting.
+          </Text>
+        )}
         {!postStart && !(bothReady && mediaFixed) && selfRole !== null && (
           <Text style={styles.statusNote}>
-            {mediaFixed
-              ? "Waiting for your partner to be ready"
-              : "Waiting for a movie to be fixed for this Movie Date"}
+            {!mediaFixed
+              ? "Waiting for a movie to be fixed for this Movie Date"
+              : selfReady && hasLocalMovie
+                ? "Waiting for your partner to be ready"
+                : selfReady
+                  ? "This device still needs the movie file"
+                  : "Get the fixed movie on this device to become ready"}
           </Text>
         )}
 
         <Pressable
-          style={[styles.startButton, !view.canStart && styles.startDisabled]}
+          style={[
+            styles.startButton,
+            (!view.canStart || (mediaFixed && !hasLocalMovie)) && styles.startDisabled,
+          ]}
           onPress={props.onStart}
-          disabled={!view.canStart || props.busy}
+          disabled={!view.canStart || props.busy || (mediaFixed && !hasLocalMovie)}
           accessibilityRole="button"
         >
           {props.busy && <ActivityIndicator color={view.canStart ? colors.background : colors.textMuted} />}
@@ -1038,12 +1249,42 @@ function ReadinessView(props: ReadinessViewProps): React.JSX.Element {
         />
       )}
 
-      {!postStart && selfRole !== null && mediaFixed && !hasLocalMovie && !selfReady && (
+      {selfRole !== null && mediaFixed && !hasLocalMovie && (
         <TransferGetMovie
           view={transfer.view}
           onGetMovie={() => transfer.start()}
           onCancel={transfer.cancel}
           filename={view.mediaSource!.filename}
+        />
+      )}
+
+      {selfRole !== null && mediaFixed && hasLocalMovie && (
+        <TransferSendMovie
+          view={transfer.view}
+          onCancel={transfer.cancel}
+          filename={view.mediaSource!.filename}
+        />
+      )}
+
+      {/*
+        Re-pick path (COUPLE-023C): marked ready server-side but no playable
+        file on this device (app restart / new device). Picking the matching
+        copy restores local possession and sender ability in-session.
+      */}
+      {selfRole !== null && mediaFixed && !hasLocalMovie && selfReady && (
+        <LocalMediaSection
+          disabled={props.busy}
+          confirm={{ source: view.mediaSource! }}
+          onMatched={props.onPartnerMatched}
+          onMediaSelected={props.onMediaSelected}
+          heading="PICK YOUR COPY ON THIS DEVICE"
+          helperText={`This device doesn't have “${view.mediaSource!.filename}” yet. Choose your matching local copy, or get it from your partner above.`}
+          hidePlayer
+          onPlay={props.onPlay}
+          onPause={props.onPause}
+          onTimeUpdate={props.onTimeUpdate}
+          remoteState={props.playbackState.revision > 0 ? playbackStateProp(props.playbackState) : null}
+          applyingRemote={props.applyingRemote}
         />
       )}
 
@@ -1055,6 +1296,7 @@ function ReadinessView(props: ReadinessViewProps): React.JSX.Element {
           onMediaSelected={props.onMediaSelected}
           heading="CONFIRM YOUR LOCAL COPY"
           helperText={`Choose the same movie (“${view.mediaSource!.filename}”) saved on this device. If it matches the fixed movie, you become ready.`}
+          hidePlayer
           onPlay={props.onPlay}
           onPause={props.onPause}
           onTimeUpdate={props.onTimeUpdate}
@@ -1063,7 +1305,7 @@ function ReadinessView(props: ReadinessViewProps): React.JSX.Element {
         />
       )}
 
-      {!postStart && selfRole !== null && mediaFixed && selfReady && (
+      {!postStart && selfRole !== null && mediaFixed && selfReady && hasLocalMovie && (
         <View style={styles.mediaFixedCard}>
           <Text style={styles.sectionLabel}>MOVIE READY</Text>
           <Text style={styles.mutedLeft}>
@@ -1268,6 +1510,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     padding: 16,
     gap: 4,
+  },
+  watchCard: {
+    borderColor: colors.accent,
+    borderRadius: 16,
+    borderWidth: 1,
+    backgroundColor: colors.surface,
+    padding: 16,
+    gap: 10,
   },
   mediaFixedCard: {
     borderColor: colors.accent,
