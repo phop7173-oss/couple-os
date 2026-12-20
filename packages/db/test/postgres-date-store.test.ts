@@ -37,8 +37,10 @@ describe.skipIf(!hasDatabase)("PostgresDateStore (live PostgreSQL)", () => {
     await migrate(db, {
       migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)),
     });
+    // Only clear this suite's own table: the live PostgreSQL suites run in
+    // parallel against one database, so deleting from `couples` here wipes
+    // rows postgres-couple-store.test.ts is asserting on (CI flake).
     await pool.query("DELETE FROM dates");
-    await pool.query("DELETE FROM couples");
     store = new PostgresDateStore(pool);
   });
 
