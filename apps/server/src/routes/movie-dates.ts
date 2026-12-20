@@ -21,6 +21,7 @@ import {
 } from "@couple-os/db";
 import { requireIdParam, requireUser } from "../plugins/auth";
 import type { MovieDateBroadcaster } from "../realtime/broadcast";
+import { getActiveCouple, partnersMatchCouple } from "./activeCouple";
 
 export interface MovieDateRoutesOptions {
   movieDates: MovieDateStore;
@@ -57,6 +58,25 @@ function noCouple(reply: import("fastify").FastifyReply) {
  * on the existing persisted state.
  */
 export function registerMovieDates(app: FastifyInstance, options: MovieDateRoutesOptions): void {
+  /**
+   * Milestone 1 authorization: the caller must belong to an ACTIVE couple
+   * whose partners are exactly this Movie Date's partners (and couple_id
+   * when present). A disconnected ex-partner fails here even though the
+   * stale partner fields still name them.
+   */
+  async function authorizeMovieDate(userId: string, id: string) {
+    const record = await options.movieDates.getById(id);
+    if (record === null) {
+      return { record: null, allowed: false } as const;
+    }
+    const couple = await getActiveCouple(options.couples, userId);
+    const allowed =
+      couple !== null &&
+      partnersMatchCouple(couple, record.partnerAId, record.partnerBId) &&
+      (record.coupleId === null || record.coupleId === couple.id);
+    return { record, allowed } as const;
+  }
+
   app.post(
     httpRoutes.createMovieDate.path,
     {
@@ -75,7 +95,7 @@ export function registerMovieDates(app: FastifyInstance, options: MovieDateRoute
       if (user === null) {
         return reply;
       }
-      const couple = await options.couples.getForUser(user.id);
+      const couple = await getActiveCouple(options.couples, user.id);
       if (couple === null) {
         return noCouple(reply);
       }
@@ -83,6 +103,7 @@ export function registerMovieDates(app: FastifyInstance, options: MovieDateRoute
       const record = await options.movieDates.create({
         id: randomUUID(),
         name: body.name,
+        coupleId: couple.id,
         partnerAId: couple.partnerAId,
         partnerBId: couple.partnerBId,
       });
@@ -113,11 +134,11 @@ export function registerMovieDates(app: FastifyInstance, options: MovieDateRoute
       if (id === null) {
         return reply;
       }
-      const record = await options.movieDates.getById(id);
+      const { record, allowed } = await authorizeMovieDate(user.id, id);
       if (record === null) {
         return notFound(reply);
       }
-      if (!(await options.movieDates.isMember({ id, userId: user.id }))) {
+      if (!allowed) {
         return forbidden(reply);
       }
       return toMovieDateView(record);
@@ -141,7 +162,7 @@ export function registerMovieDates(app: FastifyInstance, options: MovieDateRoute
       if (user === null) {
         return reply;
       }
-      const couple = await options.couples.getForUser(user.id);
+      const couple = await getActiveCouple(options.couples, user.id);
       if (couple === null) {
         return noCouple(reply);
       }
@@ -177,6 +198,13 @@ export function registerMovieDates(app: FastifyInstance, options: MovieDateRoute
         return reply;
       }
       const body = setMovieDateReadinessBodySchema.parse(request.body) as SetMovieDateReadinessBody;
+      const auth = await authorizeMovieDate(user.id, id);
+      if (auth.record === null) {
+        return notFound(reply);
+      }
+      if (!auth.allowed) {
+        return forbidden(reply);
+      }
       try {
         const record = await options.movieDates.setReadiness({
           id,
@@ -223,6 +251,13 @@ export function registerMovieDates(app: FastifyInstance, options: MovieDateRoute
         return reply;
       }
       const body = setMovieDateMediaBodySchema.parse(request.body) as SetMovieDateMediaBody;
+      const auth = await authorizeMovieDate(user.id, id);
+      if (auth.record === null) {
+        return notFound(reply);
+      }
+      if (!auth.allowed) {
+        return forbidden(reply);
+      }
       try {
         const record = await options.movieDates.setMediaSource({ id, userId: user.id, media: body });
         const view = toMovieDateView(record);
@@ -267,6 +302,13 @@ export function registerMovieDates(app: FastifyInstance, options: MovieDateRoute
       const id = requireIdParam(request, reply);
       if (id === null) {
         return reply;
+      }
+      const auth = await authorizeMovieDate(user.id, id);
+      if (auth.record === null) {
+        return notFound(reply);
+      }
+      if (!auth.allowed) {
+        return forbidden(reply);
       }
       try {
         const record = await options.movieDates.start({ id, userId: user.id });

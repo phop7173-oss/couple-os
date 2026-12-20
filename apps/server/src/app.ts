@@ -2,11 +2,19 @@ import type { FastifyInstance } from "fastify";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
-import type { CoupleStore, DatabaseClient, DateStore, MovieDateStore } from "@couple-os/db";
+import {
+  createConnectionStore,
+  type ConnectionStore,
+  type CoupleStore,
+  type DatabaseClient,
+  type DateStore,
+  type MovieDateStore,
+} from "@couple-os/db";
 import { registerHealthRoute } from "./routes/health";
 import { registerMovieDates } from "./routes/movie-dates";
 import { registerCouples } from "./routes/couples";
 import { registerDates } from "./routes/dates";
+import { registerConnection } from "./routes/connection";
 import { registerErrorHandler } from "./plugins/error";
 import { registerAuthSeam } from "./plugins/auth";
 import { registerRealtime } from "./realtime";
@@ -20,6 +28,8 @@ export interface BuildAppOptions {
   movieDates: MovieDateStore;
   couples: CoupleStore;
   dates: DateStore;
+  /** Milestone 1 connection store; defaults to one derived from `database`. */
+  connection?: ConnectionStore;
   /**
    * Optional injected token verifier for tests. Defaults to the verifier
    * derived from `config.auth` (null when no provider is configured).
@@ -32,7 +42,7 @@ export interface BuildAppOptions {
  * process). Everything is wired through `buildApp` so tests can exercise
  * the full app with `app.inject()` or an ephemeral listen.
  */
-export async function buildApp({ config, database, movieDates, couples, dates, authVerifier }: BuildAppOptions): Promise<FastifyInstance> {
+export async function buildApp({ config, database, movieDates, couples, dates, connection, authVerifier }: BuildAppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: { level: config.logLevel },
   });
@@ -54,7 +64,7 @@ export async function buildApp({ config, database, movieDates, couples, dates, a
     // PATCH must be listed explicitly or every browser PATCH (Movie Date
     // readiness + media) is CORS-blocked on the web client. OPTIONS is the
     // CORS preflight itself.
-    methods: ["GET", "POST", "PATCH", "OPTIONS"],
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
   });
 
   registerErrorHandler(app);
@@ -69,7 +79,16 @@ export async function buildApp({ config, database, movieDates, couples, dates, a
     verifier,
     corsOrigin: config.corsOrigin,
     movieDates,
+    couples,
   });
+
+  const evictUserSockets = (userId: string): void => {
+    for (const socket of realtime.sockets.sockets.values()) {
+      if (socket.data.user?.id === userId) {
+        socket.disconnect(true);
+      }
+    }
+  };
 
   registerMovieDates(app, {
     movieDates,
@@ -77,7 +96,14 @@ export async function buildApp({ config, database, movieDates, couples, dates, a
     broadcaster: createMovieDateBroadcaster(realtime),
   });
 
-  registerCouples(app, { couples });
+  registerCouples(app, { couples, evictUserSockets });
+
+  registerConnection(app, {
+    connection: connection ?? createConnectionStore(database, couples),
+    couples,
+    config,
+    evictUserSockets,
+  });
 
   registerDates(app, { dates, couples });
 

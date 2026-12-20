@@ -144,7 +144,7 @@ describe("InMemoryCoupleStore (selected when no database is configured)", () => 
       ).rejects.toBeInstanceOf(NotCoupleMemberError);
     });
 
-    it("dissolves the couple on leave so both partners return to no couple", async () => {
+    it("disconnects on leave so both partners return to no couple (audit row kept, Milestone 1)", async () => {
       const store = createStore();
       await store.create({
         id: "couple-0001",
@@ -156,7 +156,8 @@ describe("InMemoryCoupleStore (selected when no database is configured)", () => 
 
       await store.remove("couple-0001");
 
-      expect(await store.getById("couple-0001")).toBeNull();
+      // The DISCONNECTED row is kept for audit but grants no membership.
+      expect((await store.getById("couple-0001"))?.status).toBe("DISCONNECTED");
       expect(await store.getForUser("user-alpha-01")).toBeNull();
       expect(await store.getForUser("user-bravo-01")).toBeNull();
 

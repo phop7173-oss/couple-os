@@ -23,6 +23,7 @@ export class JwtTokenVerifier implements TokenVerifier {
     private readonly jwks: RemoteJWKSet | LocalJWKSet,
     private readonly issuer?: string,
     private readonly audience?: string,
+    private readonly authorizedParty?: string,
   ) {}
 
   async verify(token: string): Promise<AuthenticatedUser | null> {
@@ -32,7 +33,24 @@ export class JwtTokenVerifier implements TokenVerifier {
         audience: this.audience,
       });
       const id = typeof payload.sub === "string" && payload.sub !== "" ? payload.sub : null;
-      return id === null ? null : { id };
+      if (id === null) {
+        return null;
+      }
+      // Clerk-style authorized-party check: enforced when the token carries
+      // `azp` and one is configured (native tokens may omit it).
+      const azp = (payload as Record<string, unknown>).azp;
+      if (
+        this.authorizedParty !== undefined &&
+        typeof azp === "string" &&
+        azp !== this.authorizedParty
+      ) {
+        return null;
+      }
+      const name = (payload as Record<string, unknown>).name;
+      return {
+        id,
+        ...(typeof name === "string" && name !== "" ? { displayName: name } : {}),
+      };
     } catch {
       return null;
     }
@@ -44,9 +62,15 @@ export function createRemoteTokenVerifier(
   jwksUrl: string,
   issuer: string | null,
   audience: string | null,
+  authorizedParty: string | null = null,
 ): TokenVerifier {
   const jwks = createRemoteJWKSet(new URL(jwksUrl));
-  return new JwtTokenVerifier(jwks, issuer ?? undefined, audience ?? undefined);
+  return new JwtTokenVerifier(
+    jwks,
+    issuer ?? undefined,
+    audience ?? undefined,
+    authorizedParty ?? undefined,
+  );
 }
 
 /** Verifier backed by a local key set (used by tests and tooling). */
@@ -54,7 +78,13 @@ export function createLocalTokenVerifier(
   keys: JWK[],
   issuer: string | null,
   audience: string | null,
+  authorizedParty: string | null = null,
 ): TokenVerifier {
   const jwks = createLocalJWKSet({ keys });
-  return new JwtTokenVerifier(jwks, issuer ?? undefined, audience ?? undefined);
+  return new JwtTokenVerifier(
+    jwks,
+    issuer ?? undefined,
+    audience ?? undefined,
+    authorizedParty ?? undefined,
+  );
 }

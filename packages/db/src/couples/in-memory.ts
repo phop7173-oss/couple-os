@@ -21,6 +21,9 @@ export class InMemoryCoupleStore implements CoupleStore {
 
   async create(input: CreateCoupleInput): Promise<CoupleRecord> {
     for (const record of this.records.values()) {
+      if (record.status === "DISCONNECTED") {
+        continue;
+      }
       if (record.partnerAId === input.partnerAId || record.partnerBId === input.partnerAId) {
         throw new UserAlreadyInCoupleError();
       }
@@ -35,6 +38,9 @@ export class InMemoryCoupleStore implements CoupleStore {
       partnerBId: input.partnerBId,
       aConfirmed: input.confirmedBy === "A",
       bConfirmed: input.confirmedBy === "B",
+      status: "PENDING",
+      pairedAt: null,
+      disconnectedAt: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -48,6 +54,9 @@ export class InMemoryCoupleStore implements CoupleStore {
 
   async getForUser(userId: string): Promise<CoupleRecord | null> {
     for (const record of this.records.values()) {
+      if (record.status === "DISCONNECTED") {
+        continue;
+      }
       if (record.partnerAId === userId || record.partnerBId === userId) {
         return record;
       }
@@ -57,7 +66,7 @@ export class InMemoryCoupleStore implements CoupleStore {
 
   async isMember(input: { id: string; userId: string }): Promise<boolean> {
     const record = this.records.get(input.id);
-    if (record === undefined) {
+    if (record === undefined || record.status === "DISCONNECTED") {
       return false;
     }
     return record.partnerAId === input.userId || record.partnerBId === input.userId;
@@ -65,7 +74,7 @@ export class InMemoryCoupleStore implements CoupleStore {
 
   async confirmMembership(input: { id: string; userId: string }): Promise<CoupleRecord> {
     const record = this.records.get(input.id);
-    if (record === undefined) {
+    if (record === undefined || record.status === "DISCONNECTED") {
       throw new NotCoupleMemberError();
     }
     const confirmed =
@@ -78,14 +87,45 @@ export class InMemoryCoupleStore implements CoupleStore {
       throw new NotCoupleMemberError();
     }
     if (!record[confirmed]) {
-      const updated: CoupleRecord = { ...record, [confirmed]: true, updatedAt: nowIso() };
+      const now = nowIso();
+      const aConfirmed = confirmed === "aConfirmed" ? true : record.aConfirmed;
+      const bConfirmed = confirmed === "bConfirmed" ? true : record.bConfirmed;
+      const active = aConfirmed && bConfirmed;
+      const updated: CoupleRecord = {
+        ...record,
+        [confirmed]: true,
+        status: active ? "ACTIVE" : "PENDING",
+        pairedAt: active ? (record.pairedAt ?? now) : record.pairedAt,
+        updatedAt: now,
+      };
       this.records.set(record.id, updated);
       return updated;
     }
     return record;
   }
 
+  async disconnect(id: string): Promise<CoupleRecord> {
+    const record = this.records.get(id);
+    if (record === undefined) {
+      throw new NotCoupleMemberError();
+    }
+    if (record.status === "DISCONNECTED") {
+      return record;
+    }
+    const now = nowIso();
+    const updated: CoupleRecord = {
+      ...record,
+      status: "DISCONNECTED",
+      disconnectedAt: now,
+      updatedAt: now,
+    };
+    this.records.set(id, updated);
+    return updated;
+  }
+
   async remove(id: string): Promise<void> {
-    this.records.delete(id);
+    if (this.records.has(id)) {
+      await this.disconnect(id);
+    }
   }
 }

@@ -1,5 +1,15 @@
 import {
   coupleViewSchema,
+  createInviteResponseSchema,
+  deviceListSchema,
+  deviceViewSchema,
+  userProfileSchema,
+  type CreateInviteResponse,
+  type DeviceList,
+  type DeviceView,
+  type RegisterDeviceBody,
+  type UpdateProfileBody,
+  type UserProfile,
   dateListSchema,
   dateViewSchema,
   healthResponseSchema,
@@ -19,6 +29,7 @@ import {
   type CreateMovieDateBody,
 } from "@couple-os/contracts";
 import { apiUrl, devAuthEnabled } from "./config";
+import { getAccessToken } from "./session";
 /**
  * Typed API client for the Couple OS backend. URLs and response schemas
  * come from the shared @couple-os/contracts route table, so the mobile
@@ -29,6 +40,20 @@ import { apiUrl, devAuthEnabled } from "./config";
  * `DEV_AUTH_ENABLED=true` and no managed-auth provider is configured.
  */
 const DEV_USER_HEADER = "x-couple-os-dev-user";
+
+/**
+ * Auth headers for one request: a provider bearer token when signed in
+ * through the managed provider, otherwise the dev identity header in dev
+ * mode only. The server ignores the dev header whenever a provider is
+ * configured, and refuses dev auth in production.
+ */
+export function authHeaders(devUser: string): Record<string, string> {
+  const token = getAccessToken();
+  if (token !== null && token !== "") {
+    return { authorization: `Bearer ${token}` };
+  }
+  return devAuthEnabled ? { [DEV_USER_HEADER]: devUser } : {};
+}
 
 export async function fetchHealth(): Promise<import("@couple-os/shared").HealthResponse> {
   const route = httpRoutes.health;
@@ -52,9 +77,7 @@ async function movieDateRequest<T>(
   const headers: Record<string, string> = {
     ...(init.headers as Record<string, string> | undefined),
   };
-  if (devAuthEnabled) {
-    headers[DEV_USER_HEADER] = devUser;
-  }
+  Object.assign(headers, authHeaders(devUser));
   const response = await fetch(`${apiUrl}${path}`, {
     ...init,
     headers,
@@ -105,9 +128,7 @@ export async function fetchMovieDate(id: string, devUser: string): Promise<Movie
  */
 export async function fetchMyMovieDates(devUser: string): Promise<MovieDateList | null> {
   const headers: Record<string, string> = {};
-  if (devAuthEnabled) {
-    headers[DEV_USER_HEADER] = devUser;
-  }
+  Object.assign(headers, authHeaders(devUser));
   const response = await fetch(`${apiUrl}${httpRoutes.listMovieDates.path}`, {
     method: "GET",
     headers,
@@ -179,9 +200,7 @@ export async function startMovieDate(id: string, devUser: string): Promise<Movie
  */
 export async function fetchMyCouple(devUser: string): Promise<CoupleView | null> {
   const headers: Record<string, string> = {};
-  if (devAuthEnabled) {
-    headers[DEV_USER_HEADER] = devUser;
-  }
+  Object.assign(headers, authHeaders(devUser));
   const response = await fetch(`${apiUrl}${httpRoutes.getMyCouple.path}`, { method: "GET", headers });
   if (response.status === 404) {
     return null;
@@ -196,9 +215,7 @@ export async function fetchMyCouple(devUser: string): Promise<CoupleView | null>
 /** Establishes a couple for the authenticated user; the partner must still accept membership. */
 export async function createCouple(body: CreateCoupleBody, devUser: string): Promise<CoupleView> {
   const headers: Record<string, string> = { "content-type": "application/json" };
-  if (devAuthEnabled) {
-    headers[DEV_USER_HEADER] = devUser;
-  }
+  Object.assign(headers, authHeaders(devUser));
   const response = await fetch(`${apiUrl}${httpRoutes.createCouple.path}`, {
     method: "POST",
     headers,
@@ -217,9 +234,7 @@ export async function createCouple(body: CreateCoupleBody, devUser: string): Pro
  */
 export async function joinCouple(devUser: string): Promise<CoupleView> {
   const headers: Record<string, string> = {};
-  if (devAuthEnabled) {
-    headers[DEV_USER_HEADER] = devUser;
-  }
+  Object.assign(headers, authHeaders(devUser));
   const response = await fetch(`${apiUrl}${httpRoutes.joinCouple.path}`, {
     method: "POST",
     headers,
@@ -237,9 +252,7 @@ export async function joinCouple(devUser: string): Promise<CoupleView> {
  */
 export async function leaveCouple(devUser: string): Promise<void> {
   const headers: Record<string, string> = {};
-  if (devAuthEnabled) {
-    headers[DEV_USER_HEADER] = devUser;
-  }
+  Object.assign(headers, authHeaders(devUser));
   const response = await fetch(`${apiUrl}${httpRoutes.leaveCouple.path}`, {
     method: "POST",
     headers,
@@ -253,9 +266,7 @@ async function dateRequest(path: string, init: RequestInit, devUser: string): Pr
   const headers: Record<string, string> = {
     ...(init.headers as Record<string, string> | undefined),
   };
-  if (devAuthEnabled) {
-    headers[DEV_USER_HEADER] = devUser;
-  }
+  Object.assign(headers, authHeaders(devUser));
   const response = await fetch(`${apiUrl}${path}`, { ...init, headers });
   if (!response.ok) {
     throw new Error(await errorMessage(response));
@@ -325,4 +336,85 @@ export async function updateDateStatus(
   );
   const payload: unknown = await response.json();
   return dateViewSchema.parse(payload);
+}
+// --- Milestone 1 connection core -------------------------------------------
+
+async function connectionRequest<T>(
+  path: string,
+  init: RequestInit,
+  devUser: string,
+  parse: (payload: unknown) => T,
+): Promise<T> {
+  const response = await fetch(`${apiUrl}${path}`, {
+    ...init,
+    headers: {
+      ...(init.body !== undefined ? { "content-type": "application/json" } : {}),
+      ...authHeaders(devUser),
+    },
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response));
+  }
+  return parse(await response.json());
+}
+
+export function fetchMe(devUser: string): Promise<UserProfile> {
+  return connectionRequest(httpRoutes.getMe.path, { method: "GET" }, devUser, (payload) =>
+    userProfileSchema.parse(payload),
+  );
+}
+
+export function updateProfile(body: UpdateProfileBody, devUser: string): Promise<UserProfile> {
+  return connectionRequest(
+    httpRoutes.updateProfile.path,
+    { method: "PATCH", body: JSON.stringify(body) },
+    devUser,
+    (payload) => userProfileSchema.parse(payload),
+  );
+}
+
+export function registerDevice(body: RegisterDeviceBody, devUser: string): Promise<DeviceView> {
+  return connectionRequest(
+    httpRoutes.registerDevice.path,
+    { method: "POST", body: JSON.stringify(body) },
+    devUser,
+    (payload) => deviceViewSchema.parse(payload),
+  );
+}
+
+export function listDevices(devUser: string): Promise<DeviceList> {
+  return connectionRequest(httpRoutes.listDevices.path, { method: "GET" }, devUser, (payload) =>
+    deviceListSchema.parse(payload),
+  );
+}
+
+export function revokeDevice(deviceId: string, devUser: string): Promise<DeviceView> {
+  return connectionRequest(
+    httpRoutes.revokeDevice.path.replace(":id", encodeURIComponent(deviceId)),
+    { method: "DELETE" },
+    devUser,
+    (payload) => deviceViewSchema.parse(payload),
+  );
+}
+
+/** Creates a single-use pairing invite; the code is shown once. */
+export function createInvite(devUser: string): Promise<CreateInviteResponse> {
+  return connectionRequest(httpRoutes.createInvite.path, { method: "POST" }, devUser, (payload) =>
+    createInviteResponseSchema.parse(payload),
+  );
+}
+
+/** Accepts a partner's invite code/link, creating the ACTIVE couple. */
+export function acceptInvite(code: string, devUser: string): Promise<CoupleView> {
+  return connectionRequest(
+    httpRoutes.acceptInvite.path,
+    { method: "POST", body: JSON.stringify({ code }) },
+    devUser,
+    (payload) => coupleViewSchema.parse(payload),
+  );
+}
+
+/** Disconnects the couple; both partners lose shared access immediately. */
+export async function disconnectCouple(devUser: string): Promise<void> {
+  await connectionRequest(httpRoutes.disconnectCouple.path, { method: "POST" }, devUser, () => null);
 }

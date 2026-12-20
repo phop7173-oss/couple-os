@@ -6,6 +6,10 @@
  */
 export interface AuthenticatedUser {
   id: string;
+  /** Issuing provider name when known (config or `dev`). */
+  provider?: string;
+  /** Display name claim when the provider includes one. */
+  displayName?: string;
 }
 
 /**

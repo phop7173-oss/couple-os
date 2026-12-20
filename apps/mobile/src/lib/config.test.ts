@@ -54,8 +54,8 @@ describe("dev auth config", () => {
     }
   });
 
-  it("sends the development identity header unless explicitly disabled", () => {
-    expect(devAuthEnabled).toBe(process.env.EXPO_PUBLIC_DEV_AUTH_ENABLED !== "false");
+  it("sends the development identity header only on explicit opt-in (Milestone 1)", () => {
+    expect(devAuthEnabled).toBe(process.env.EXPO_PUBLIC_DEV_AUTH_ENABLED === "true");
     expect(typeof devAuthEnabled).toBe("boolean");
   });
 });

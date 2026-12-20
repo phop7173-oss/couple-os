@@ -14,6 +14,9 @@ function record(overrides: Partial<CoupleRecord> = {}): CoupleRecord {
     partnerBId: "user-bravo-01",
     aConfirmed: true,
     bConfirmed: true,
+    status: "ACTIVE",
+    pairedAt: "2026-08-20T00:00:00.000Z",
+    disconnectedAt: null,
     createdAt: "2026-08-20T00:00:00.000Z",
     updatedAt: "2026-08-20T00:00:00.000Z",
     ...overrides,
@@ -40,10 +43,10 @@ describe("deriveCoupleStatus", () => {
 describe("deriveAwaitingPartnerId", () => {
   it("names the partner who has not accepted yet", () => {
     expect(
-      deriveAwaitingPartnerId(record({ aConfirmed: true, bConfirmed: false })),
+      deriveAwaitingPartnerId(record({ aConfirmed: true, bConfirmed: false, status: "PENDING", pairedAt: null })),
     ).toBe("user-bravo-01");
     expect(
-      deriveAwaitingPartnerId(record({ aConfirmed: false, bConfirmed: true })),
+      deriveAwaitingPartnerId(record({ aConfirmed: false, bConfirmed: true, status: "PENDING", pairedAt: null })),
     ).toBe("user-alpha-01");
   });
 
@@ -109,13 +112,14 @@ describe("toCoupleView", () => {
       partnerA: { id: "user-alpha-01" },
       partnerB: { id: "user-bravo-01" },
       status: "ACTIVE",
+      pairedAt: "2026-08-20T00:00:00.000Z",
       createdAt: "2026-08-20T00:00:00.000Z",
       updatedAt: "2026-08-20T00:00:00.000Z",
     });
   });
 
   it("maps a PENDING record with the awaiting partner exposed", () => {
-    expect(toCoupleView(record({ bConfirmed: false }))).toEqual({
+    expect(toCoupleView(record({ bConfirmed: false, status: "PENDING", pairedAt: null }))).toEqual({
       id: "couple-0001",
       partnerA: { id: "user-alpha-01" },
       partnerB: { id: "user-bravo-01" },

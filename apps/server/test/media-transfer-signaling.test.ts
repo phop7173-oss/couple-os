@@ -64,6 +64,13 @@ describe("COUPLE-023B media-transfer signaling (realtime relay)", () => {
       payload: { partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
     });
     expect(couple.statusCode).toBe(201);
+    // Milestone 1: shared resources require an ACTIVE couple, so the partner accepts membership.
+    const joined = await app.inject({
+      method: "POST",
+      url: "/couple/join",
+      headers: { "x-couple-os-dev-user": DEV_USER_B },
+    });
+    expect(joined.statusCode).toBe(200);
 
     const created = await app.inject({
       method: "POST",

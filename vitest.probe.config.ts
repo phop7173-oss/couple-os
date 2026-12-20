@@ -17,6 +17,9 @@ export default defineConfig({
   test: {
     name: "node",
     environment: "node",
+    // Mobile dev identity is explicit opt-in (Milestone 1); tests opt in.
+    env: { EXPO_PUBLIC_DEV_AUTH_ENABLED: "true" },
+    setupFiles: ["./apps/mobile/src/testing/setup.ts"],
 
     include: [
       "packages/*/test/**/*.test.ts",
@@ -45,6 +48,8 @@ export default defineConfig({
       { find: /^expo-clipboard$/, replacement: `${mobileTestStubs}expo-clipboard.ts` },
       { find: /^expo-file-system$/, replacement: `${mobileTestStubs}expo-file-system.ts` },
       { find: /^react-native-webrtc$/, replacement: `${mobileTestStubs}react-native-webrtc.ts` },
+      { find: /^expo-secure-store$/, replacement: `${mobileTestStubs}expo-secure-store.ts` },
+      { find: /^expo-sqlite$/, replacement: `${mobileTestStubs}expo-sqlite.ts` },
     ],
   },
 });

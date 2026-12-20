@@ -10,6 +10,7 @@ import {
 } from "@couple-os/contracts";
 import type { CoupleStore, DateStore } from "@couple-os/db";
 import { requireIdParam, requireUser } from "../plugins/auth";
+import { getActiveCouple } from "./activeCouple";
 
 export interface DateRoutesOptions {
   dates: DateStore;
@@ -46,7 +47,7 @@ export function registerDates(app: FastifyInstance, options: DateRoutesOptions):
       if (user === null) {
         return reply;
       }
-      const couple = await options.couples.getForUser(user.id);
+      const couple = await getActiveCouple(options.couples, user.id);
       if (couple === null) {
         return noCouple(reply);
       }
@@ -81,7 +82,7 @@ export function registerDates(app: FastifyInstance, options: DateRoutesOptions):
       if (user === null) {
         return reply;
       }
-      const couple = await options.couples.getForUser(user.id);
+      const couple = await getActiveCouple(options.couples, user.id);
       if (couple === null) {
         return noCouple(reply);
       }
@@ -107,7 +108,7 @@ export function registerDates(app: FastifyInstance, options: DateRoutesOptions):
       if (user === null) {
         return reply;
       }
-      const couple = await options.couples.getForUser(user.id);
+      const couple = await getActiveCouple(options.couples, user.id);
       if (couple === null) {
         return noCouple(reply);
       }
@@ -146,7 +147,7 @@ export function registerDates(app: FastifyInstance, options: DateRoutesOptions):
       if (user === null) {
         return reply;
       }
-      const couple = await options.couples.getForUser(user.id);
+      const couple = await getActiveCouple(options.couples, user.id);
       if (couple === null) {
         return noCouple(reply);
       }

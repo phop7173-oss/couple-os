@@ -19,5 +19,5 @@ export function createAuthVerifier(auth: AuthConfig): TokenVerifier | null {
   if (auth.jwksUrl === null) {
     return null;
   }
-  return createRemoteTokenVerifier(auth.jwksUrl, auth.issuer, auth.audience);
+  return createRemoteTokenVerifier(auth.jwksUrl, auth.issuer, auth.audience, auth.authorizedParty);
 }

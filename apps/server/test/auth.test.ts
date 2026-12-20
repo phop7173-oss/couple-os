@@ -25,7 +25,11 @@ function bearer(token: string): Record<string, string> {
  * partner ids. Establishing the couple first lets auth-mode tests create a
  * Movie Date the way the product now requires.
  */
-async function establishCouple(app: FastifyInstance, headers: Record<string, string>): Promise<void> {
+async function establishCouple(
+  app: FastifyInstance,
+  headers: Record<string, string>,
+  partnerHeaders: Record<string, string>,
+): Promise<void> {
   const response = await app.inject({
     method: "POST",
     url: "/couples",
@@ -33,6 +37,9 @@ async function establishCouple(app: FastifyInstance, headers: Record<string, str
     payload: { partnerAId: DEV_USER_A, partnerBId: DEV_USER_B },
   });
   expect(response.statusCode).toBe(201);
+  // Milestone 1: shared resources require an ACTIVE couple.
+  const joined = await app.inject({ method: "POST", url: "/couple/join", headers: partnerHeaders });
+  expect(joined.statusCode).toBe(200);
 }
 
 function makeApp(config: Parameters<typeof loadConfig>[0] = {}, authVerifier?: TestTokenIssuer["verifier"]) {
@@ -82,7 +89,7 @@ describe("authentication modes", () => {
       const app = await makeApp({ DEV_AUTH_ENABLED: "true" });
       await app.ready();
 
-      await establishCouple(app, devHeaders(DEV_USER_A));
+      await establishCouple(app, devHeaders(DEV_USER_A), devHeaders(DEV_USER_B));
 
       const created = await app.inject({
         method: "POST",
@@ -129,7 +136,8 @@ describe("authentication modes", () => {
       );
       await app.ready();
       const token = await issuer.sign(DEV_USER_A);
-      await establishCouple(app, bearer(token));
+      const partnerToken = await issuer.sign(DEV_USER_B);
+      await establishCouple(app, bearer(token), bearer(partnerToken));
     });
 
     afterAll(async () => {
@@ -232,7 +240,8 @@ describe("realtime authentication", () => {
     await app.listen({ host: "127.0.0.1", port: 0 });
     port = (app.server.address() as AddressInfo).port;
     const token = await issuer.sign(DEV_USER_A);
-    await establishCouple(app, bearer(token));
+    const partnerToken = await issuer.sign(DEV_USER_B);
+    await establishCouple(app, bearer(token), bearer(partnerToken));
   });
 
   afterAll(async () => {

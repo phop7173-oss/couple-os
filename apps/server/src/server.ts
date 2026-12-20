@@ -1,4 +1,4 @@
-import { createCoupleStore, createDatabaseClient, createDateStore, createMovieDateStore } from "@couple-os/db";
+import { createConnectionStore, createCoupleStore, createDatabaseClient, createDateStore, createMovieDateStore } from "@couple-os/db";
 import { buildApp } from "./app";
 import { loadConfig } from "./config";
 
@@ -8,7 +8,8 @@ async function main(): Promise<void> {
   const movieDates = createMovieDateStore(database);
   const couples = createCoupleStore(database);
   const dates = createDateStore(database);
-  const app = await buildApp({ config, database, movieDates, couples, dates });
+  const connection = createConnectionStore(database, couples);
+  const app = await buildApp({ config, database, movieDates, couples, dates, connection });
 
   if (database.pool === null) {
     app.log.warn(

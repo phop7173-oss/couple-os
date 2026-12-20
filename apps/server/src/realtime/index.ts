@@ -16,7 +16,7 @@ import {
   type ServerToClientEvents,
   type SocketData,
 } from "@couple-os/contracts";
-import type { MovieDateStore } from "@couple-os/db";
+import type { CoupleStore, MovieDateStore } from "@couple-os/db";
 import { resolveAuthMode } from "../auth/mode";
 import type { TokenVerifier } from "../auth/types";
 import type { AuthConfig } from "../config";
@@ -35,6 +35,8 @@ export interface RealtimeOptions {
   verifier: TokenVerifier | null;
   corsOrigin: string[];
   movieDates: MovieDateStore;
+  /** When provided, room joins require an ACTIVE couple (Milestone 1). */
+  couples?: CoupleStore;
 }
 
 export type RealtimeServer = Server<
@@ -128,7 +130,7 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
       const raw = (socket.handshake.auth as Record<string, unknown>).devUser;
       const parsed = idSchema.safeParse(typeof raw === "string" ? raw : "");
       if (parsed.success) {
-        socket.data.user = { id: parsed.data };
+        socket.data.user = { id: parsed.data, provider: "dev" };
         next();
       } else {
         next(new Error("devUser identity required"));
@@ -188,7 +190,7 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
             return;
           }
           const roomKey = parsed.data.roomKey;
-          const result = await joinMovieDateRoom(socket, options.movieDates, presence, roomKey);
+          const result = await joinMovieDateRoom(socket, options.movieDates, options.couples, presence, roomKey);
           // Attach the room's current playback state on successful join so
           // reconnecting clients can resync playback immediately.
           if (result.status === "joined") {
@@ -407,6 +409,7 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
 async function joinMovieDateRoom(
   socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>,
   movieDates: MovieDateStore,
+  couples: CoupleStore | undefined,
   presence: RoomPresenceTracker,
   movieDateId: string,
 ): Promise<RoomJoinResult> {
@@ -414,7 +417,22 @@ async function joinMovieDateRoom(
   if (userId === undefined) {
     return { status: "rejected", roomKey: movieDateId };
   }
-  const allowed = await movieDates.isMember({ id: movieDateId, userId });
+  let allowed = await movieDates.isMember({ id: movieDateId, userId });
+  if (allowed && couples !== undefined) {
+    // Milestone 1: stale partner fields are not enough — the caller must
+    // still belong to the ACTIVE couple that owns this Movie Date.
+    const [record, couple] = await Promise.all([
+      movieDates.getById(movieDateId),
+      couples.getForUser(userId),
+    ]);
+    allowed =
+      record !== null &&
+      couple !== null &&
+      couple.status === "ACTIVE" &&
+      ((couple.partnerAId === record.partnerAId && couple.partnerBId === record.partnerBId) ||
+        (couple.partnerAId === record.partnerBId && couple.partnerBId === record.partnerAId)) &&
+      (record.coupleId === null || record.coupleId === couple.id);
+  }
   if (allowed) {
     await socket.join(movieDateRoom(movieDateId));
     presence.join(socket.id, movieDateRoom(movieDateId), userId);

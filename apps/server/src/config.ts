@@ -22,6 +22,14 @@ export interface AuthConfig {
    * provider (jwksUrl or provider name) is configured.
    */
   devAuthEnabled: boolean;
+  /**
+   * Expected `azp` (authorized party) claim when the provider sends one
+   * (Clerk). Checked only when present — native tokens may omit it, so
+   * issuer pinning remains the binding check.
+   */
+  authorizedParty: string | null;
+  /** Runtime environment; `production` makes dev auth impossible. */
+  environment: string;
 }
 
 export interface ServerConfig {
@@ -73,6 +81,22 @@ function parseBoolean(raw: string | undefined): boolean {
  * All values have safe defaults so the server starts without any `.env`.
  */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
+  const environment = env.NODE_ENV ?? "development";
+  const devAuthEnabled = parseBoolean(env.DEV_AUTH_ENABLED);
+  const jwksUrl = parseStringOrNull(env.AUTH_JWKS_URL);
+  const issuer = parseStringOrNull(env.AUTH_ISSUER);
+  // Fail closed: dev impersonation must be impossible in production, and a
+  // production token verifier without issuer pinning would accept tokens
+  // from any tenant of the same provider.
+  if (environment === "production" && devAuthEnabled) {
+    throw new Error("DEV_AUTH_ENABLED must never be enabled in production");
+  }
+  if (environment === "production" && jwksUrl !== null && issuer === null) {
+    throw new Error("AUTH_ISSUER is required in production when AUTH_JWKS_URL is set");
+  }
+  if (environment === "production" && jwksUrl !== null && !jwksUrl.startsWith("https://")) {
+    throw new Error("AUTH_JWKS_URL must use https in production");
+  }
   return {
     host: env.HOST ?? "0.0.0.0",
     port: parsePort(env.PORT),
@@ -81,10 +105,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     databaseUrl: env.DATABASE_URL === "" ? undefined : env.DATABASE_URL,
     auth: {
       provider: parseStringOrNull(env.AUTH_PROVIDER),
-      jwksUrl: parseStringOrNull(env.AUTH_JWKS_URL),
-      issuer: parseStringOrNull(env.AUTH_ISSUER),
+      jwksUrl,
+      issuer,
       audience: parseStringOrNull(env.AUTH_AUDIENCE),
-      devAuthEnabled: parseBoolean(env.DEV_AUTH_ENABLED),
+      devAuthEnabled,
+      authorizedParty: parseStringOrNull(env.AUTH_AUTHORIZED_PARTY),
+      environment,
     },
   };
 }

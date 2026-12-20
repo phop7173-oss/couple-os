@@ -27,6 +27,13 @@ async function establishCouple(
     payload: { partnerAId: creator, partnerBId: partner },
   });
   expect(response.statusCode).toBe(201);
+  // Milestone 1: shared resources require an ACTIVE couple, so the partner accepts membership.
+  const joined = await app.inject({
+    method: "POST",
+    url: "/couple/join",
+    headers: devHeaders(partner),
+  });
+  expect(joined.statusCode).toBe(200);
 }
 
 describe("Movie Date creation & readiness HTTP API", () => {

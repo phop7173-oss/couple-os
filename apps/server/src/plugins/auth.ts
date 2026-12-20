@@ -80,7 +80,7 @@ export function registerAuthSeam(app: FastifyInstance, options: AuthSeamOptions)
       }
       const parsed = idSchema.safeParse(raw);
       if (parsed.success) {
-        request.user = { id: parsed.data };
+        request.user = { id: parsed.data, provider: "dev" };
       }
     });
     return;
