@@ -24,7 +24,12 @@ import {
 } from "@couple-os/shared";
 import {
   httpRoutes,
+  registerPushTokenResponseSchema,
+  revokePushTokenResponseSchema,
   type CreateCoupleBody,
+  type RegisterPushTokenBody,
+  type RegisterPushTokenResponse,
+  type RevokePushTokenResponse,
   type CreateDateBody,
   type CreateMovieDateBody,
 } from "@couple-os/contracts";
@@ -417,4 +422,30 @@ export function acceptInvite(code: string, devUser: string): Promise<CoupleView>
 /** Disconnects the couple; both partners lose shared access immediately. */
 export async function disconnectCouple(devUser: string): Promise<void> {
   await connectionRequest(httpRoutes.disconnectCouple.path, { method: "POST" }, devUser, () => null);
+}
+
+/** Registers an Expo push token for the signed-in user (Milestone 2). */
+export function registerPushToken(
+  body: RegisterPushTokenBody,
+  devUser: string,
+): Promise<RegisterPushTokenResponse> {
+  return connectionRequest(
+    httpRoutes.registerPushToken.path,
+    { method: "POST", body: JSON.stringify(body) },
+    devUser,
+    (payload) => registerPushTokenResponseSchema.parse(payload),
+  );
+}
+
+/** Revokes one of the signed-in user's push tokens (Milestone 2). */
+export function revokePushToken(
+  token: string,
+  devUser: string,
+): Promise<RevokePushTokenResponse> {
+  return connectionRequest(
+    httpRoutes.revokePushToken.path,
+    { method: "DELETE", body: JSON.stringify({ token }) },
+    devUser,
+    (payload) => revokePushTokenResponseSchema.parse(payload),
+  );
 }

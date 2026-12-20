@@ -14,8 +14,10 @@ import { authProvider, mobileAuthMode } from "./config";
 import { getSupabaseClient, supabaseSessionToStored } from "./supabase";
 import {
   getOrCreateInstallationId,
+  loadRegisteredDeviceId,
   secureSessionStore,
   setAccessToken,
+  setRegisteredDeviceId,
   type SessionStore,
   type StoredSession,
 } from "./session";
@@ -65,7 +67,7 @@ export interface IdentityProviderProps {
 async function defaultRegisterCurrentDevice(userId: string): Promise<void> {
   const { registerDevice } = await import("./api");
   const installationId = await getOrCreateInstallationId();
-  await registerDevice(
+  const device = await registerDevice(
     {
       installationId,
       name: Platform.OS === "android" ? "Android phone" : "Phone",
@@ -73,6 +75,9 @@ async function defaultRegisterCurrentDevice(userId: string): Promise<void> {
     },
     userId,
   );
+  // Milestone 2: remember the server device id so realtime sockets bind
+  // to this device (revocation then disconnects exactly this phone).
+  await setRegisteredDeviceId(device.id);
 }
 
 export function IdentityProvider(props: IdentityProviderProps): React.JSX.Element {
@@ -99,6 +104,8 @@ export function IdentityProvider(props: IdentityProviderProps): React.JSX.Elemen
   );
 
   useEffect(() => {
+    // Restore the registered device id for realtime handshake binding.
+    void loadRegisteredDeviceId().catch(() => undefined);
     let cancelled = false;
     const supabase = supabaseRef.current;
     if (supabase !== null) {
@@ -193,6 +200,7 @@ export function IdentityProvider(props: IdentityProviderProps): React.JSX.Elemen
     interactedRef.current = true;
     applySession(null);
     void storeRef.current.clear().catch(() => undefined);
+    void setRegisteredDeviceId(null).catch(() => undefined);
     // Revoke the Supabase session too; local state is already cleared, so a
     // network failure here must not resurrect the signed-in UI.
     void supabaseRef.current?.auth.signOut().catch(() => undefined);
