@@ -33,3 +33,5 @@ export default async function diagGlobalSetup(): Promise<void> {
     );
   }
 }
+
+// diag trigger
