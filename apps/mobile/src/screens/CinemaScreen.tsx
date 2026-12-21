@@ -1,7 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CoupleMascot } from "../components/CoupleMascot";
 import { EmptyState } from "../components/EmptyState";
 import { SectionCard } from "../components/SectionCard";
 import { ShellHeader } from "../components/ShellHeader";
@@ -25,9 +25,7 @@ export function CinemaScreen(): React.JSX.Element {
 
         <SectionCard label="READY WHEN YOU ARE">
           <View style={styles.hero}>
-            <View style={styles.iconWrap}>
-              <Ionicons name="film" size={28} color={colors.accent} />
-            </View>
+            <CoupleMascot mood="watching" size={190} />
             <Text style={styles.heroTitle}>Movie Date</Text>
             <Text style={styles.heroBody}>
               Create or join a Movie Date, confirm your readiness together, and start the shared
@@ -72,14 +70,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
   },
-  iconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.sm,
-    backgroundColor: "#201A31",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   heroTitle: {
     color: colors.text,
     fontSize: 22,
@@ -99,7 +89,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   ctaPressed: {
-    backgroundColor: "#201A31",
+    backgroundColor: colors.surfaceSoft,
   },
   ctaLabel: {
     color: colors.accent,

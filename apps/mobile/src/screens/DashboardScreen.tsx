@@ -4,6 +4,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Link } from "expo-router";
 import { dateStatusColor, dateStatusLabel, type DateView, type MovieDateView } from "@couple-os/shared";
 import { CoupleHeader } from "../components/CoupleHeader";
+import { CoupleMascot } from "../components/CoupleMascot";
+import { FadeInView } from "../components/motion";
 import { QuickAction } from "../components/QuickAction";
 import { SectionCard } from "../components/SectionCard";
 import { ServerStatus } from "../components/ServerStatus";
@@ -47,6 +49,10 @@ export function DashboardScreen(): React.JSX.Element {
           title="Your shared space"
           subtitle="A private place for the two of you — plan, watch, and remember together."
         />
+
+        <FadeInView delay={80}>
+          <CoupleMascot mood={couple !== null ? "happy" : "idle"} size={200} />
+        </FadeInView>
 
         <CoupleHeader couple={couple} signedInUserId={userId} />
 
@@ -335,7 +341,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   pressed: {
-    backgroundColor: "#201A31",
+    backgroundColor: colors.surfaceSoft,
   },
   featureTitle: {
     color: colors.text,

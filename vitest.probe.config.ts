@@ -57,6 +57,14 @@ export default defineConfig({
       { find: /^react-native-webrtc$/, replacement: `${mobileTestStubs}react-native-webrtc.ts` },
       { find: /^expo-secure-store$/, replacement: `${mobileTestStubs}expo-secure-store.ts` },
       { find: /^expo-sqlite$/, replacement: `${mobileTestStubs}expo-sqlite.ts` },
+      {
+        find: /^react-native-reanimated$/,
+        replacement: `${mobileTestStubs}react-native-reanimated.tsx`,
+      },
+      {
+        find: /^@expo\/vector-icons$/,
+        replacement: `${mobileTestStubs}expo-vector-icons.tsx`,
+      },
     ],
   },
 });

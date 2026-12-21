@@ -21,6 +21,7 @@ export function MemoriesScreen(): React.JSX.Element {
 
         <SectionCard label="YOUR MEMORIES">
           <EmptyState
+            mascot="waiting"
             badge="COMING SOON"
             title="No memories yet"
             body="Memories arrive in a future update. When they do, your shared moments and experiences will live here."

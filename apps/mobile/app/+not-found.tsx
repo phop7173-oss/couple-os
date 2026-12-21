@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   buttonPressed: {
-    backgroundColor: "#201A31",
+    backgroundColor: colors.surfaceSoft,
   },
   buttonLabel: {
     color: colors.accent,
