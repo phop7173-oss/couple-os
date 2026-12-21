@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   rowPressed: {
-    backgroundColor: "#201A31",
+    backgroundColor: colors.surfaceSoft,
   },
   rowHint: {
     color: colors.accent,

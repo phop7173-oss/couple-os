@@ -14,6 +14,8 @@ import { DEV_PARTNERS } from "../lib/devPartners";
 import { useIdentity } from "../lib/identity";
 import { getSupabaseClient, signInWithEmail, signUpWithEmail } from "../lib/supabase";
 import { colors, radius, spacing } from "../constants/theme";
+import { CoupleMascot } from "../components/CoupleMascot";
+import { FadeInView } from "../components/motion";
 
 export interface SignInScreenProps {
   message?: string;
@@ -88,6 +90,9 @@ export function SignInScreen(props: SignInScreenProps): React.JSX.Element {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.container}>
+        <FadeInView>
+          <CoupleMascot mood="happy" size={170} />
+        </FadeInView>
         <Text style={styles.eyebrow}>COUPLE OS</Text>
         <Text style={styles.title}>
           {mobileAuthMode === "dev"

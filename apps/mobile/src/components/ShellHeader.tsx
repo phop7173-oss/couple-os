@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { colors, spacing } from "../constants/theme";
+import { FadeInView } from "./motion";
 
 export interface ShellHeaderProps {
   eyebrow: string;
@@ -10,11 +11,11 @@ export interface ShellHeaderProps {
 /** Consistent screen header for every Couple OS shell area. */
 export function ShellHeader(props: ShellHeaderProps): React.JSX.Element {
   return (
-    <View style={styles.container}>
+    <FadeInView style={styles.container}>
       <Text style={styles.eyebrow}>{props.eyebrow}</Text>
       <Text style={styles.title}>{props.title}</Text>
       {props.subtitle !== undefined && <Text style={styles.subtitle}>{props.subtitle}</Text>}
-    </View>
+    </FadeInView>
   );
 }
 
@@ -31,7 +32,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 30,
+    fontSize: 32,
     fontWeight: "800",
     lineHeight: 38,
   },

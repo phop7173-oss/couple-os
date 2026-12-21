@@ -4,11 +4,11 @@
     "slug": "couple-os",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "scheme": "coupleos",
     "newArchEnabled": true,
     "splash": {
-      "backgroundColor": "#0D0B14"
+      "backgroundColor": "#FFF6EF"
     },
     "ios": {
       "supportsTablet": true,

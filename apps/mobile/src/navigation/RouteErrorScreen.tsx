@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   retryPressed: {
-    backgroundColor: "#201A31",
+    backgroundColor: colors.surfaceSoft,
   },
   retryLabel: {
     color: colors.accent,

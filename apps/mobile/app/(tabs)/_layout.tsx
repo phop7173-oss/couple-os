@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { colors } from "../../src/constants/theme";
+import { colors, shadows } from "../../src/constants/theme";
 import { type TabAreaId } from "../../src/navigation/areas";
 
 const tabIcon: Record<TabAreaId, { active: keyof typeof Ionicons.glyphMap; inactive: keyof typeof Ionicons.glyphMap }> = {
@@ -26,10 +26,16 @@ export default function TabsLayout(): React.JSX.Element {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
+          borderTopLeftRadius: 26,
+          borderTopRightRadius: 26,
+          height: 70,
+          paddingTop: 8,
+          paddingBottom: 10,
+          ...shadows.card,
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: "600",
+          fontWeight: "700",
         },
       }}
     >

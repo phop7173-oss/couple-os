@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, radius, spacing } from "../constants/theme";
+import { colors, radius, shadows, spacing } from "../constants/theme";
+import { FadeInView } from "./motion";
 
 /**
  * The minimal genuine couple information the dashboard can display: the
@@ -26,6 +27,7 @@ export interface CoupleHeaderProps {
 export function CoupleHeader(props: CoupleHeaderProps): React.JSX.Element {
   if (props.couple !== null) {
     return (
+      <FadeInView>
       <View style={styles.card}>
         <Text style={styles.label}>YOUR COUPLE</Text>
         <Text style={styles.coupleName}>You and {props.couple.partnerUserId}</Text>
@@ -33,10 +35,12 @@ export function CoupleHeader(props: CoupleHeaderProps): React.JSX.Element {
           Your private shared space · Couple code {props.couple.coupleId}
         </Text>
       </View>
+      </FadeInView>
     );
   }
 
   return (
+    <FadeInView>
     <View style={styles.card}>
       <Text style={styles.label}>YOUR COUPLE</Text>
       <Text style={styles.setupTitle}>Your couple space isn’t connected yet.</Text>
@@ -52,6 +56,7 @@ export function CoupleHeader(props: CoupleHeaderProps): React.JSX.Element {
         <Text style={styles.identity}>Not signed in yet.</Text>
       )}
     </View>
+    </FadeInView>
   );
 }
 
@@ -61,6 +66,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     backgroundColor: colors.surface,
+    ...shadows.card,
     padding: spacing.lg,
     gap: spacing.xs,
   },
