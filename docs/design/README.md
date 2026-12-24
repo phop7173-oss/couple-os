@@ -13,3 +13,6 @@ Product design for Couple OS (not prototype throwaways — these decisions carry
 - couple-os-3d-asset-pipeline-plan.md — 3D model/motion preparation
 - couple-os-background-music-shortlist.md — approved instrumental music set
 - FURNITURE_REFERENCE.md / REFERENCE_PIPELINE.md — references (inspiration only, never copied assets)
+- couple-os-refrigerator-inventory-research.md — fridge inventory + interaction motion
+- couple-os-window-layout-research.md — window placement + furniture layout clearances
+- INTEGRATION_PLAN.md — prototype -> original app integration status, route options, milestones
