@@ -6,5 +6,5 @@ import { part2 } from "./houseBundle.part2";
 import { part3 } from "./houseBundle.part3";
 import { part4 } from "./houseBundle.part4";
 
-export const HOUSE_BUNDLE_VERSION = "2026-12-24";
+export const HOUSE_BUNDLE_VERSION = "2026-12-24-m2";
 export const houseHtml: string = part1 + part2 + part3 + part4;

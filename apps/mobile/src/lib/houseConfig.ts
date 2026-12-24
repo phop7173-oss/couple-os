@@ -22,5 +22,6 @@ export const houseConfig = {
     chat: false, // Milestone 5
     wardrobe: false, // future, after model/rig approval
     backgroundMusic: false, // until MP3 assets ship in the repo
+    realtimeSync: true, // Milestone 2: live partner character sync
   } satisfies HouseFeatureFlags,
 } as const;
