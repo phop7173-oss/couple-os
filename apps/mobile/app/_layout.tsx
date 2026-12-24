@@ -38,6 +38,7 @@ export default function RootLayout(): React.JSX.Element {
             >
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="couple" />
+              <Stack.Screen name="house" />
               <Stack.Screen name="movie-date" />
               <Stack.Screen name="date" />
               <Stack.Screen name="+not-found" />
