@@ -12,6 +12,7 @@
  *   dates       → app/(tabs)/dates.tsx      Dates
  *   memories    → app/(tabs)/memories.tsx   Memories
  *   couple      → app/couple.tsx            Couple
+ *   house       → app/house.tsx             House (3D, integration M1)
  *   settings    → app/(tabs)/settings.tsx   Settings
  *   movie-date  → app/movie-date.tsx        Movie Date (inside Cinema)
  *   dateDetails → app/date.tsx              Date details (inside Dates)
@@ -22,6 +23,7 @@ export const appRoutes = {
   dates: "/dates",
   memories: "/memories",
   couple: "/couple",
+  house: "/house",
   settings: "/settings",
   movieDate: "/movie-date",
   dateDetails: "/date",

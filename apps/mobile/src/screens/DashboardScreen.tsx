@@ -55,6 +55,12 @@ export function DashboardScreen(): React.JSX.Element {
         <SectionCard label="QUICK ACTIONS">
           <View style={styles.grid}>
             <QuickAction
+              title="Our House"
+              subtitle="3D home"
+              href={appRoutes.house}
+              icon="home-outline"
+            />
+            <QuickAction
               title="Cinema"
               subtitle="Movie Date"
               href={appRoutes.cinema}
