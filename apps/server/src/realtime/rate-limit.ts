@@ -28,7 +28,10 @@ export type RateLimitedEvent =
   | "webrtc:signal"
   | "transfer:request"
   | "transfer:accept"
-  | "transfer:state";
+  | "transfer:state"
+  | "house:join"
+  | "house:state"
+  | "house:action";
 
 export const DEFAULT_RATE_LIMITS: Record<RateLimitedEvent, RateLimitRule> = {
   ping: { limit: 60, windowMs: 60_000 },
@@ -43,6 +46,10 @@ export const DEFAULT_RATE_LIMITS: Record<RateLimitedEvent, RateLimitRule> = {
   "transfer:request": { limit: 30, windowMs: 60_000 },
   "transfer:accept": { limit: 30, windowMs: 60_000 },
   "transfer:state": { limit: 600, windowMs: 60_000 },
+  // House M2: state is throttled client-side to ~4Hz; 600/min ceiling.
+  "house:join": { limit: 30, windowMs: 60_000 },
+  "house:state": { limit: 600, windowMs: 60_000 },
+  "house:action": { limit: 120, windowMs: 60_000 },
 };
 
 export interface RateLimitDecision {

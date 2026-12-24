@@ -5,6 +5,10 @@ import { chatMessageRequestSchema, idSchema, nowIso, type ChatMessage } from "@c
 import {
   coupleEventRequestSchema,
   coupleJoinPayloadSchema,
+  houseActionRequestSchema,
+  houseInviteRequestSchema,
+  houseInviteResponseSchema,
+  houseStateUpdateSchema,
   mediaTransferAcceptPayloadSchema,
   mediaTransferRequestPayloadSchema,
   mediaTransferStateUpdatePayloadSchema,
@@ -41,6 +45,7 @@ import {
 } from "./rate-limit";
 import type { PushDispatcher } from "../push";
 import { PlaybackStateManager } from "./playback";
+import { HouseStateManager } from "./house";
 import { MediaTransferCoordinator } from "./signaling";
 
 export interface RealtimeOptions {
@@ -132,6 +137,7 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
   const couplePartners = new Map<string, [string, string]>();
   const playback = new PlaybackStateManager();
   const transfers = new MediaTransferCoordinator(options.movieDates);
+  const house = new HouseStateManager();
 
   if (mode === "token") {
     if (options.verifier === null) {
@@ -670,6 +676,284 @@ export function registerRealtime(app: FastifyInstance, options: RealtimeOptions)
           } catch {
             // Ack itself failed; nothing further can be signalled.
           }
+        });
+      });
+
+
+      // --- House Integration M2: realtime character sync ----------------
+      // Same authorization as couple:event: authenticated socket, joined
+      // couple room, ACTIVE membership re-verified for durable actions.
+      // Sender identity is server-derived; couple resolved from
+      // membership, never client-supplied. Position/action state is
+      // ephemeral (not persisted); mode/action/invite go to the durable
+      // couple event log for replay. Receiver-mode gating is enforced
+      // here, not trusted to the client.
+      const houseContext = async (): Promise<
+        | { userId: string; coupleId: string; partnerId: string }
+        | null
+      > => {
+        const userId = socket.data.user?.id;
+        const coupleId = socket.data.coupleId;
+        if (
+          userId === undefined ||
+          coupleId === undefined ||
+          !socket.rooms.has(coupleRoom(coupleId)) ||
+          options.couples === undefined
+        ) {
+          return null;
+        }
+        const couple = await options.couples.getForUser(userId);
+        if (couple === null || couple.status !== "ACTIVE" || couple.id !== coupleId) {
+          await socket.leave(coupleRoom(coupleId));
+          socket.data.coupleId = undefined;
+          return null;
+        }
+        return {
+          userId,
+          coupleId,
+          partnerId:
+            couple.partnerAId === userId ? couple.partnerBId : couple.partnerAId,
+        };
+      };
+
+      socket.on("house:join", (ack) => {
+        const reply = typeof ack === "function" ? ack : () => undefined;
+        const decision = checkRate("house:join");
+        if (!decision.allowed) {
+          reply({ status: "rejected", reason: "rate_limited" });
+          punishAbuse("house:join", decision);
+          return;
+        }
+        void (async () => {
+          const ctx = await houseContext();
+          if (ctx === null) {
+            reply({ status: "rejected", reason: "no_active_couple" });
+            return;
+          }
+          reply({
+            status: "joined",
+            snapshot: house.snapshot(ctx.coupleId, nowIso()),
+          });
+        })().catch((error: unknown) => {
+          app.log.error({ err: error, event: "house:join" }, "realtime handler failed");
+          try { reply({ status: "rejected", reason: "server_error" }); } catch { /* ack failed */ }
+        });
+      });
+
+      socket.on("house:state", (payload) => {
+        const decision = checkRate("house:state");
+        if (!decision.allowed) {
+          punishAbuse("house:state", decision);
+          return;
+        }
+        void (async () => {
+          const parsed = houseStateUpdateSchema.safeParse(payload);
+          if (!parsed.success) {
+            reject("house:state");
+            return;
+          }
+          const userId = socket.data.user?.id;
+          const coupleId = socket.data.coupleId;
+          if (
+            userId === undefined ||
+            coupleId === undefined ||
+            !socket.rooms.has(coupleRoom(coupleId))
+          ) {
+            return;
+          }
+          const previousMode = house.modeOf(coupleId, userId);
+          const broadcast = house.updateState(coupleId, userId, parsed.data, nowIso());
+          socket.to(coupleRoom(coupleId)).emit("house:state", broadcast);
+          // Mode is durable: append to the couple log on change only, so
+          // replay/snapshot rebuild receiver gating after reconnect.
+          if (parsed.data.mode !== previousMode && options.realtimeStore !== undefined) {
+            const { event, created } = await options.realtimeStore.appendEvent({
+              id: randomUUID(),
+              coupleId,
+              type: "house.mode",
+              actorUserId: userId,
+              payload: { mode: parsed.data.mode, roomId: parsed.data.roomId },
+              clientEventId: `house-mode-${randomUUID()}`,
+            });
+            if (created) io.to(coupleRoom(coupleId)).emit("couple:event", toEnvelope(event));
+          }
+        })().catch((error: unknown) => {
+          app.log.error({ err: error, event: "house:state" }, "realtime handler failed");
+        });
+      });
+
+      socket.on("house:action", (payload, ack) => {
+        const reply = typeof ack === "function" ? ack : () => undefined;
+        const decision = checkRate("house:action");
+        if (!decision.allowed) {
+          reply({ status: "rejected", reason: "rate_limited" });
+          punishAbuse("house:action", decision);
+          return;
+        }
+        void (async () => {
+          const parsed = houseActionRequestSchema.safeParse(payload);
+          if (!parsed.success) {
+            reject("house:action");
+            reply({ status: "rejected", reason: "invalid_action" });
+            return;
+          }
+          const ctx = await houseContext();
+          if (ctx === null || options.realtimeStore === undefined) {
+            reply({ status: "rejected", reason: "unauthorized" });
+            return;
+          }
+          const { action, params, clientEventId } = parsed.data;
+          if (!house.canReceive(ctx.coupleId, ctx.partnerId, action)) {
+            reply({
+              status: "rejected",
+              reason: "receiver_mode",
+              receiverMode: house.modeOf(ctx.coupleId, ctx.partnerId),
+            });
+            return;
+          }
+          const { event, created } = await options.realtimeStore.appendEvent({
+            id: randomUUID(),
+            coupleId: ctx.coupleId,
+            type: "house.action",
+            actorUserId: ctx.userId,
+            payload: { action, ...(params !== undefined ? { params } : {}) },
+            clientEventId,
+          });
+          const broadcast = {
+            v: 1 as const,
+            action,
+            ...(params !== undefined ? { params } : {}),
+            actorUserId: ctx.userId,
+            clientEventId,
+            createdAt: event.createdAt,
+          };
+          if (created) {
+            io.to(coupleRoom(ctx.coupleId)).emit("house:action", broadcast);
+            io.to(coupleRoom(ctx.coupleId)).emit("couple:event", toEnvelope(event));
+          }
+          reply({ status: "sent", event: broadcast });
+        })().catch((error: unknown) => {
+          app.log.error({ err: error, event: "house:action" }, "realtime handler failed");
+          try { reply({ status: "rejected", reason: "server_error" }); } catch { /* ack failed */ }
+        });
+      });
+
+      socket.on("house:invite", (payload, ack) => {
+        const reply = typeof ack === "function" ? ack : () => undefined;
+        const decision = checkRate("house:action");
+        if (!decision.allowed) {
+          reply({ status: "rejected", reason: "rate_limited" });
+          punishAbuse("house:invite", decision);
+          return;
+        }
+        void (async () => {
+          const parsed = houseInviteRequestSchema.safeParse(payload);
+          if (!parsed.success) {
+            reject("house:invite");
+            reply({ status: "rejected", reason: "invalid_action" });
+            return;
+          }
+          const ctx = await houseContext();
+          if (ctx === null || options.realtimeStore === undefined) {
+            reply({ status: "rejected", reason: "unauthorized" });
+            return;
+          }
+          const inviteId = randomUUID();
+          const { event, created } = await options.realtimeStore.appendEvent({
+            id: inviteId,
+            coupleId: ctx.coupleId,
+            type: "house.invite",
+            actorUserId: ctx.userId,
+            payload: { kind: parsed.data.kind, inviteId },
+            clientEventId: parsed.data.clientEventId,
+          });
+          const broadcast = {
+            v: 1 as const,
+            inviteId: event.id,
+            kind: parsed.data.kind,
+            fromUserId: ctx.userId,
+            createdAt: event.createdAt,
+          };
+          if (created) {
+            house.addInvite(ctx.coupleId, broadcast);
+            io.to(coupleRoom(ctx.coupleId)).emit("house:invite", broadcast);
+            io.to(coupleRoom(ctx.coupleId)).emit("couple:event", toEnvelope(event));
+          }
+          reply({
+            status: "sent",
+            event: {
+              v: 1 as const,
+              action: `invite.${parsed.data.kind}`,
+              actorUserId: ctx.userId,
+              clientEventId: parsed.data.clientEventId,
+              createdAt: event.createdAt,
+            },
+          });
+        })().catch((error: unknown) => {
+          app.log.error({ err: error, event: "house:invite" }, "realtime handler failed");
+          try { reply({ status: "rejected", reason: "server_error" }); } catch { /* ack failed */ }
+        });
+      });
+
+      socket.on("house:invite-response", (payload, ack) => {
+        const reply = typeof ack === "function" ? ack : () => undefined;
+        const decision = checkRate("house:action");
+        if (!decision.allowed) {
+          reply({ status: "rejected", reason: "rate_limited" });
+          punishAbuse("house:invite-response", decision);
+          return;
+        }
+        void (async () => {
+          const parsed = houseInviteResponseSchema.safeParse(payload);
+          if (!parsed.success) {
+            reject("house:invite-response");
+            reply({ status: "rejected", reason: "invalid_action" });
+            return;
+          }
+          const ctx = await houseContext();
+          if (ctx === null || options.realtimeStore === undefined) {
+            reply({ status: "rejected", reason: "unauthorized" });
+            return;
+          }
+          const invite = house.resolveInvite(ctx.coupleId, parsed.data.inviteId, ctx.userId);
+          if (invite === null) {
+            reply({ status: "rejected", reason: "invalid_action" });
+            return;
+          }
+          const { event, created } = await options.realtimeStore.appendEvent({
+            id: randomUUID(),
+            coupleId: ctx.coupleId,
+            type: "house.invite-response",
+            actorUserId: ctx.userId,
+            payload: {
+              inviteId: invite.inviteId,
+              kind: invite.kind,
+              response: parsed.data.response,
+            },
+            clientEventId: parsed.data.clientEventId,
+          });
+          if (created) {
+            io.to(coupleRoom(ctx.coupleId)).emit("house:invite", {
+              ...invite,
+              response: parsed.data.response,
+              responderUserId: ctx.userId,
+              createdAt: event.createdAt,
+            });
+            io.to(coupleRoom(ctx.coupleId)).emit("couple:event", toEnvelope(event));
+          }
+          reply({
+            status: "sent",
+            event: {
+              v: 1 as const,
+              action: `invite.${parsed.data.response}`,
+              actorUserId: ctx.userId,
+              clientEventId: parsed.data.clientEventId,
+              createdAt: event.createdAt,
+            },
+          });
+        })().catch((error: unknown) => {
+          app.log.error({ err: error, event: "house:invite-response" }, "realtime handler failed");
+          try { reply({ status: "rejected", reason: "server_error" }); } catch { /* ack failed */ }
         });
       });
 
