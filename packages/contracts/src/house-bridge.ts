@@ -41,6 +41,8 @@ export const houseFeatureFlagsSchema = z.looseObject({
   wardrobe: z.boolean().default(false),
     /** Background music; off until MP3 assets ship in the repo. */
   backgroundMusic: z.boolean().default(false),
+  /** Realtime character sync (Integration Milestone 2). */
+  realtimeSync: z.boolean().default(false),
 });
 export type HouseFeatureFlags = z.infer<typeof houseFeatureFlagsSchema>;
 
@@ -78,9 +80,32 @@ export type HouseActionIntentMessage = z.infer<
 >;
 
 /** Every message the house page may send to the app. */
+/**
+ * House -> app: hero live state (mode/room/position/action), throttled
+ * by the injected bridge (~4Hz, on change). App forwards it as the
+ * ephemeral `house:state` realtime event; never persisted.
+ */
+export const houseHeroStateMessageSchema = z.object({
+  v: z.literal(HOUSE_BRIDGE_VERSION),
+  type: z.literal("heroState"),
+  payload: z.object({
+    mode: z.enum(["happy", "sulk", "sad"]),
+    roomId: z.string().min(1).max(64),
+    position: z.object({
+      x: z.number().min(-50).max(50),
+      z: z.number().min(-50).max(50),
+      yaw: z.number().min(-7).max(7).optional(),
+    }),
+    action: z.string().min(1).max(128),
+    characterId: houseCharacterIdSchema.nullable().optional(),
+  }),
+});
+export type HouseHeroStateMessage = z.infer<typeof houseHeroStateMessageSchema>;
+
 export const houseToAppMessageSchema = z.discriminatedUnion("type", [
   houseReadyMessageSchema,
   houseActionIntentMessageSchema,
+  houseHeroStateMessageSchema,
 ]);
 export type HouseToAppMessage = z.infer<typeof houseToAppMessageSchema>;
 
@@ -124,9 +149,51 @@ export type HousePartnerPresenceMessage = z.infer<
 >;
 
 /** Every message the app may send to the house page. */
+/**
+ * App -> house: real partner character state from the realtime socket
+ * (Milestone 2). `stale: true` = last-known while partner offline;
+ * the house labels it and never simulates movement for it.
+ */
+export const housePartnerStateMessageSchema = z.object({
+  v: z.literal(HOUSE_BRIDGE_VERSION),
+  type: z.literal("partnerState"),
+  payload: z.object({
+    partnerUserId: idSchema,
+    mode: z.enum(["happy", "sulk", "sad"]),
+    roomId: z.string().min(1).max(64),
+    position: z.object({
+      x: z.number().min(-50).max(50),
+      z: z.number().min(-50).max(50),
+      yaw: z.number().min(-7).max(7).optional(),
+    }),
+    action: z.string().min(1).max(128),
+    stale: z.boolean(),
+    updatedAt: z.string().datetime(),
+  }),
+});
+export type HousePartnerStateMessage = z.infer<
+  typeof housePartnerStateMessageSchema
+>;
+
+/** App -> house: a validated partner action/reaction/invite event. */
+export const housePartnerActionMessageSchema = z.object({
+  v: z.literal(HOUSE_BRIDGE_VERSION),
+  type: z.literal("partnerAction"),
+  payload: z.object({
+    action: z.string().min(1).max(128),
+    actorUserId: idSchema,
+    params: z.record(z.string(), z.unknown()).optional(),
+  }),
+});
+export type HousePartnerActionMessage = z.infer<
+  typeof housePartnerActionMessageSchema
+>;
+
 export const appToHouseMessageSchema = z.discriminatedUnion("type", [
   houseHeroIdentityMessageSchema,
   housePartnerPresenceMessageSchema,
+  housePartnerStateMessageSchema,
+  housePartnerActionMessageSchema,
 ]);
 export type AppToHouseMessage = z.infer<typeof appToHouseMessageSchema>;
 
