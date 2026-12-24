@@ -443,6 +443,8 @@
   .toast p{margin:0 0 8px;font-size:13px;font-weight:900;color:#5b4a6e;line-height:1.35}
   .toast p b{color:#c2547e}
   .toast .trow{display:flex;gap:7px}
+  .toast .trow.many{flex-wrap:wrap}
+  .toast .trow.many button{flex:1 1 40%}
   .toast button{flex:1;min-height:44px;border-radius:13px;border:none;
     font-family:"Baloo 2","Nunito",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-size:14px;font-weight:800;
     background:#f6e9f2;color:#8a6a96;padding:4px 8px}
@@ -1092,16 +1094,30 @@
     font-size:12.5px;white-space:nowrap}
   #partnerChip .pstat{display:block;font-size:10.5px;font-weight:800;color:#a08bb0;
     white-space:normal;line-height:1.18;overflow-wrap:break-word}
-  #cookRing{position:fixed;z-index:25;width:74px;height:74px;margin:-37px 0 0 -37px;
-    display:none;pointer-events:none;text-align:center}
-  #cookRing.show{display:block}
-  #cookRing svg{width:74px;height:74px;transform:rotate(-90deg)}
-  #cookRing .bgc{fill:rgba(255,251,247,.92);stroke:rgba(180,160,200,.35);stroke-width:6}
-  #cookRing .fgc{fill:none;stroke:#3fbf72;stroke-width:6;stroke-linecap:round}
+  /* cooking wait: a small pill floating above the station — thin
+     progress ring + time, never a big disc over the characters */
+  #cookRing{position:fixed;z-index:25;left:0;top:0;display:none;
+    pointer-events:none;transform:translate(-50%,calc(-100% - 10px));
+    align-items:center;gap:7px;padding:4px 11px 4px 5px;
+    border-radius:999px;background:rgba(255,251,247,.9);
+    border:1.5px solid rgba(246,201,220,.95);
+    box-shadow:0 6px 18px rgba(150,100,140,.28);
+    font-family:"Baloo 2","Nunito",ui-rounded,system-ui,sans-serif}
+  #cookRing.show{display:flex}
+  #cookRing .ringwrap{position:relative;width:30px;height:30px;flex:none}
+  #cookRing svg{width:30px;height:30px;transform:rotate(-90deg);display:block}
+  #cookRing .bgc{fill:none;stroke:rgba(180,160,200,.28);stroke-width:3.5}
+  #cookRing .fgc{fill:none;stroke:#3fbf72;stroke-width:3.5;stroke-linecap:round}
   #cookRing .ric{position:absolute;inset:0;display:flex;align-items:center;
-    justify-content:center;font-size:26px}
-  #cookRing .rtime{position:absolute;left:0;right:0;bottom:-4px;font-size:11px;
-    font-weight:900;color:#2f9e5f;text-shadow:0 1px 0 #fff}
+    justify-content:center;font-size:13px;line-height:1}
+  #cookRing .rtime{font-size:12.5px;font-weight:900;color:#2f9e5f;
+    white-space:nowrap;font-variant-numeric:tabular-nums}
+  #cookRing.ready{border-color:rgba(127,191,106,.85);
+    background:rgba(240,255,244,.95)}
+  body.night #cookRing{background:rgba(52,44,74,.92);
+    border-color:rgba(249,195,216,.45)}
+  body.night #cookRing .rtime{color:#8fe3ae}
+  body.night #cookRing.ready{background:rgba(38,66,52,.94)}
   .recipebtn{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;
     border:0;border-radius:16px;cursor:pointer;font:inherit;text-align:left;
     background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1.5px rgba(242,120,159,.25);
@@ -1284,10 +1300,141 @@
   body.night #objBubbleBtns button{background:rgba(255,255,255,.12);
     border-color:rgba(249,195,216,.35);color:#f6ecfa}
   body.night #objBubbleBtns button.primary{color:#fff}
+  /* a label pops in only once the hero has arrived near its object */
+  .objlabel.near{animation:labelpop .38s cubic-bezier(.3,1.4,.45,1)}
+  @keyframes labelpop{0%{box-shadow:0 0 0 0 rgba(242,120,159,.55)}
+    100%{box-shadow:0 3px 10px rgba(120,80,120,.22)}}
+  .sheethint{margin:10px 2px 0;font-size:12px;font-weight:800;
+    color:#a08bb0;line-height:1.4;text-align:center}
+  /* partner bubble: Hug/Kiss/Comfort/Gift appear only when the two
+     characters are actually near each other — never in the toolbar */
+  #pairBubble{position:fixed;z-index:38;left:0;top:0;display:none;
+    width:min(300px,calc(100vw - 100px));
+    background:rgba(255,251,247,.97);backdrop-filter:blur(10px);
+    border:2px solid #f6c9dc;border-radius:22px;padding:11px 12px 12px;
+    box-shadow:0 14px 34px rgba(150,100,140,.36);will-change:transform}
+  #pairBubble.show{display:block;animation:panelin .3s cubic-bezier(.3,1.3,.45,1)}
+  #pairBubble h3{margin:0 34px 2px 2px;
+    font-family:"Baloo 2","Nunito",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
+    font-size:15.5px;color:#463a56;line-height:1.15}
+  #pairActReason{margin:0 30px 9px 2px;font-size:12px;font-weight:800;
+    color:#a08bb0;line-height:1.35}
+  #pairActReason:empty{display:none}
+  .pairgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .pairgrid .act{min-height:48px}
+  .pairfollow{width:100%;min-height:42px;margin-top:7px;border-radius:999px;
+    border:2px solid #f0d7e6;background:#fff;color:#6b4a63;cursor:pointer;
+    font-family:"Baloo 2","Nunito",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
+    font-size:13.5px;font-weight:800}
+  .pairfollow.sel{background:#fde3ee;border-color:#f2789f;color:#c2547e}
+  #pairBubbleClose{position:absolute;top:7px;right:7px;width:34px;height:34px;
+    border-radius:50%;border:2px solid #f3e2ee;background:#fff;
+    font-size:14px;font-weight:900;color:#a08bb0;cursor:pointer}
+  body.night #pairBubble{background:rgba(52,44,74,.96);
+    border-color:rgba(249,195,216,.45)}
+  body.night #pairBubble h3{color:#f6ecfa}
+  body.night #pairActReason{color:#cbb8dd}
+  body.night .pairfollow{background:rgba(255,255,255,.12);
+    border-color:rgba(249,195,216,.35);color:#f6ecfa}
   @media (prefers-reduced-motion:reduce){
     #destChip{transition:none}
     #destChip .destdot{animation:none}
-    #objBubble.show{animation:none}
+    #objBubble.show,#pairBubble.show{animation:none}
+    .objlabel.near{animation:none}
+  }
+  /* ===== refrigerator inventory: compact right-side panel (the
+     fridge + hero stay visible on the left), shelf grid like a real
+     fridge interior — top leftovers, middle snacks, crisper below.
+     Slots are big tap targets; freshness is a thin bar + words. */
+  #fridgePanel{position:fixed;z-index:36;right:calc(10px + env(safe-area-inset-right,0px));
+    top:50%;transform:translate(0,-50%);display:none;
+    width:min(318px,calc(100vw - 104px));
+    max-height:min(88dvh,640px);overflow-y:auto;overscroll-behavior:contain;
+    background:linear-gradient(180deg,rgba(240,250,255,.97),rgba(255,251,247,.97));
+    border:2px solid #bfe0f2;border-radius:22px;padding:12px 12px 13px;
+    box-shadow:0 16px 42px rgba(70,110,150,.34);
+    font-family:"Nunito",ui-rounded,system-ui,sans-serif}
+  #fridgePanel.show{display:block;animation:fridgein .3s cubic-bezier(.3,1.3,.45,1)}
+  @keyframes fridgein{from{opacity:0;transform:translate(18px,-50%) scale(.97)}
+    to{opacity:1;transform:translate(0,-50%) scale(1)}}
+  #fridgePanel .fhead{display:flex;align-items:center;gap:9px;margin-bottom:2px}
+  #fridgePanel .fic{width:40px;height:40px;border-radius:14px;flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:21px;
+    background:linear-gradient(160deg,#cdeac0,#a9d6f2);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.8)}
+  #fridgePanel h3{margin:0;font-family:"Baloo 2","Nunito",ui-rounded,system-ui,sans-serif;
+    font-size:17px;color:#3d4a63;line-height:1.1}
+  #fridgeSub{margin:1px 0 0;font-size:11.5px;font-weight:900;color:#7d93ad}
+  #fridgeClose{margin-left:auto;width:38px;height:38px;border-radius:50%;flex:none;
+    border:2px solid #d7e8f4;background:#fff;font-size:14px;font-weight:900;
+    color:#7d93ad;cursor:pointer}
+  #fridgeClose:active{transform:scale(.92)}
+  .fshelf{margin-top:9px}
+  .fshelf .flabel{display:flex;justify-content:space-between;align-items:baseline;
+    font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+    color:#8aa6bd;margin:0 2px 5px}
+  .fshelf .flabel span:last-child{letter-spacing:0;text-transform:none;
+    font-size:10.5px;color:#a9bfd2}
+  .fslots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+    padding:7px;border-radius:16px;
+    background:linear-gradient(180deg,rgba(214,236,250,.75),rgba(233,246,255,.55));
+    box-shadow:inset 0 2px 7px rgba(110,160,200,.28),inset 0 -3px 0 rgba(255,255,255,.9)}
+  .fslot{position:relative;min-height:58px;border-radius:13px;cursor:pointer;
+    border:2px solid rgba(255,255,255,.95);background:rgba(255,255,255,.72);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:1px;padding:4px 2px 5px;color:#5b6b82;font:inherit;
+    box-shadow:0 3px 8px rgba(110,160,200,.18)}
+  .fslot:active{transform:scale(.95)}
+  .fslot .fic2{font-size:23px;line-height:1.05}
+  .fslot .fname{font-size:9px;font-weight:900;line-height:1.05;text-align:center;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fslot .fqty{position:absolute;top:3px;right:3px;min-width:17px;height:17px;
+    padding:0 4px;border-radius:999px;background:#5cb58c;color:#fff;
+    font-size:10px;font-weight:900;line-height:17px;text-align:center}
+  .fslot .ffresh{width:82%;height:4px;border-radius:99px;background:#dcebf5;
+    overflow:hidden;margin-top:2px}
+  .fslot .ffresh i{display:block;height:100%;border-radius:99px;background:#5cb58c}
+  .fslot.soon .ffresh i{background:#f2a65e}
+  .fslot.spoiled{opacity:.62;filter:grayscale(.55)}
+  .fslot.spoiled .ffresh i{background:#c2547e;width:100%!important}
+  .fslot.sel{border-color:#f2789f;background:#fff0f6;
+    box-shadow:0 5px 14px rgba(236,95,146,.32)}
+  .fslot.empty{cursor:default;background:rgba(255,255,255,.34);
+    border-style:dashed;border-color:rgba(150,190,220,.55);box-shadow:none}
+  .fslot.empty .fic2{font-size:15px;color:#a9c6dc}
+  #fridgeDetail{margin-top:10px;border-radius:16px;padding:10px 11px;
+    background:rgba(255,255,255,.82);border:2px solid #e3eff8}
+  #fridgeDetail .dtitle{font-family:"Baloo 2","Nunito",ui-rounded,system-ui,sans-serif;
+    font-size:15px;font-weight:800;color:#463a56;line-height:1.15}
+  #fridgeDetail .dsub{font-size:11.5px;font-weight:800;color:#8a7a99;
+    line-height:1.4;margin:2px 0 8px}
+  #fridgeDetail .drow{display:flex;gap:7px;flex-wrap:wrap}
+  #fridgeDetail button{flex:1 1 auto;min-height:46px;border-radius:999px;
+    border:2px solid #f0d7e6;background:#fff;color:#6b4a63;cursor:pointer;
+    font-family:"Baloo 2","Nunito",ui-rounded,system-ui,sans-serif;
+    font-size:13.5px;font-weight:800;padding:5px 12px}
+  #fridgeDetail button.primary{border-color:transparent;color:#fff;
+    background:linear-gradient(160deg,#f79cbb,#ec5f92);
+    box-shadow:0 7px 18px rgba(236,95,146,.38)}
+  #fridgeDetail button.danger{color:#c2547e}
+  #fridgeDetail button:active{transform:scale(.95)}
+  #fridgeDetail button[disabled]{opacity:.45;filter:grayscale(.5)}
+  body.night #fridgePanel{background:linear-gradient(180deg,rgba(44,54,84,.97),rgba(52,44,74,.97));
+    border-color:rgba(169,214,242,.4)}
+  body.night #fridgePanel h3{color:#eaf4ff}
+  body.night #fridgeDetail{background:rgba(255,255,255,.1);border-color:rgba(169,214,242,.3)}
+  body.night #fridgeDetail .dtitle{color:#f6ecfa}
+  body.night #fridgeDetail .dsub{color:#cbb8dd}
+  body.night .fslot{background:rgba(255,255,255,.14);color:#eaf4ff;
+    border-color:rgba(255,255,255,.35)}
+  body.night .fslot.sel{background:rgba(242,120,159,.28)}
+  @media (max-width:560px){
+    #fridgePanel{width:min(300px,calc(100vw - 96px));padding:10px 10px 11px}
+    .fslot{min-height:54px}
+    .fslot .fic2{font-size:21px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #fridgePanel.show{animation:none}
   }
 </style>
 </head>
@@ -1329,10 +1476,10 @@ window.addEventListener("error",function(e){
 </button>
 <button id="btnMe" aria-label="Back to my character">⌖ Me</button>
 <div id="cookRing" aria-hidden="true">
-  <svg viewBox="0 0 74 74"><circle class="bgc" cx="37" cy="37" r="31"/>
-  <circle class="fgc" id="cookRingFg" cx="37" cy="37" r="31"/></svg>
-  <div class="ric" id="cookRingIcon">🍳</div>
-  <div class="rtime" id="cookRingTime">0:45</div>
+  <span class="ringwrap"><svg viewBox="0 0 36 36"><circle class="bgc" cx="18" cy="18" r="15"/>
+  <circle class="fgc" id="cookRingFg" cx="18" cy="18" r="15"/></svg>
+  <span class="ric" id="cookRingIcon">🍳</span></span>
+  <span class="rtime" id="cookRingTime">0:45</span>
 </div>
 <div id="roomFade" aria-hidden="true"></div>
 <div id="scene" aria-label="3D dollhouse. Drag to look around. Tap a house object and your character walks there."></div>
@@ -1348,6 +1495,34 @@ window.addEventListener("error",function(e){
   <h3 id="objBubbleTitle">Object</h3>
   <p id="objBubbleNote"></p>
   <div id="objBubbleBtns"></div>
+</div>
+<div id="pairBubble" role="dialog" aria-label="Partner actions">
+  <button id="pairBubbleClose" aria-label="Close">✕</button>
+  <h3 id="pairBubbleTitle">Together ♥</h3>
+  <p id="pairActReason"></p>
+  <div class="pairgrid" id="pairActs">
+    <button class="act a-hug" data-act="hug">♥ Hug</button>
+    <button class="act a-kiss" data-act="kiss">Kiss</button>
+    <button class="act a-comfort" data-act="comfort">Comfort</button>
+    <button class="act a-gift" data-act="gift">🎁 Gift</button>
+  </div>
+  <button class="pairfollow" id="btnPairFollow">Follow partner: off</button>
+</div>
+
+<!-- refrigerator inventory: shelves of stored dishes + snacks.
+     Opens only while the hero stands at the open fridge; ✕ closes
+     the door with the push + magnetic-seal sequence. -->
+<div id="fridgePanel" role="dialog" aria-label="Refrigerator inventory">
+  <div class="fhead">
+    <div class="fic" aria-hidden="true">🧊</div>
+    <div>
+      <h3>Refrigerator</h3>
+      <p id="fridgeSub">Cold &amp; tidy ♥</p>
+    </div>
+    <button id="fridgeClose" aria-label="Close refrigerator door">✕</button>
+  </div>
+  <div id="fridgeShelves"></div>
+  <div id="fridgeDetail"></div>
 </div>
 
 <div id="topbar">
@@ -1369,8 +1544,9 @@ window.addEventListener("error",function(e){
 <button class="queuepill" id="queueAstrea" aria-label="Astrea queued plan, tap to cancel next"></button>
 <button class="queuepill" id="queueHito" aria-label="Hito queued plan, tap to cancel next"></button>
 
-<!-- one person panel: mode + partner actions + react only.
-     Behaviours live on the objects (arrival bubble), never here. -->
+<!-- one person panel (toolbar): reactions only.
+     Partner actions live in the proximity bubble that appears when
+     the two are near; behaviours live on the objects. -->
 <div class="sheet" id="charsheet" aria-label="Person options">
   <div class="sheethead">
     <div class="avatar astrea" id="sheetAvatar">A</div>
@@ -1383,19 +1559,9 @@ window.addEventListener("error",function(e){
   <div id="sheetMeter"><span>Make-up</span>
     <span class="track"><span class="fill" id="sheetMeterFill" style="display:block"></span></span>
     <span>♥</span></div>
-  <div class="sheetlabel" id="modeLabel">Astrea · feeling</div>
-  <div class="chips" id="modeChips"></div>
-  <div class="sheetlabel" id="actLabel">Astrea → Hito</div>
-  <div class="actgrid" id="sheetActs">
-    <button class="act a-hug" data-act="hug">♥ Hug</button>
-    <button class="act a-kiss" data-act="kiss">Kiss</button>
-    <button class="act a-comfort" data-act="comfort">Comfort</button>
-    <button class="act a-gift" data-act="gift">🎁 Gift</button>
-  </div>
-  <p class="actreason" id="sheetActReason"></p>
   <div class="sheetlabel" id="reactLabel">Astrea · react</div>
   <div class="reactgrid" id="reactGrid"></div>
-  <button class="rowbtn wide" id="btnFollow" style="margin-top:7px">Follow partner: off</button>
+  <p class="sheethint" id="sheetHint"></p>
 </div>
 
 <!-- Rooms: camera only, 6 rooms + whole-house overview -->
@@ -1434,7 +1600,7 @@ window.addEventListener("error",function(e){
     night follow your device clock. Sleep opens at night (21:00–06:00)
     in the bedroom 🌙</p>
   <div class="sheetlabel">Object labels</div>
-  <button class="rowbtn wide" id="btnObjLabels" aria-pressed="true">🏷 Object labels · On</button>
+  <button class="rowbtn wide" id="btnObjLabels" aria-pressed="true">🏷 Object labels · On tap</button>
   <div class="sheetlabel">Graphics quality</div>
   <div class="qrow" id="qualityRow">
     <button class="qbtn sel" data-q="auto">Auto</button>
@@ -1465,6 +1631,8 @@ window.addEventListener("error",function(e){
     <a href="https://pixabay.com/music/solo-piano-lofi-piano-633798/" target="_blank" rel="noopener">Pixabay</a><br>
     ☾ “Cozy Ambience” — leberch ·
     <a href="https://pixabay.com/music/ambient-cozy-ambience-603940/" target="_blank" rel="noopener">Pixabay</a></p>
+  <div class="sheetlabel" id="myModeLabel">My feeling</div>
+  <div class="chips" id="myModeChips"></div>
   <div class="sheetlabel">Prototype · I am</div>
   <div class="idrow" id="identityRow">
     <button class="idbtn sel-astrea" data-identity="astrea">♥ I am Astrea</button>
@@ -1994,7 +2162,7 @@ function camResolveState(){
      dest!==Cam.focusRoom)||(dest&&dest!==myRoom)))
     return "ROOM_TRANSITION";
   if(ch.sleeping||p==="sleep"||p==="sadBed")return "SLEEPING";
-  if(p==="cook"||p==="snack")return "COOKING";
+  if(p==="cook"||p==="snack"||p.indexOf("fridge")===0||p==="eatSnack"||p==="carrySnack")return "COOKING";
   if(ch.seated||p==="sit"||p==="read"||p==="work"||p==="doze"||
      p==="sulk"||p==="sadSit"||p==="movieWait"||p==="eat"||p==="saveWork")
     return "SITTING";
@@ -2848,22 +3016,20 @@ cutBackWall(living,0,0,4.5,PAL.wall); /* door to the hallway */
   put(living,inner,-0.8,0.03,-1.22);
 })();
 
-/* window on the left wall + cushion + bunny */
-windowUnit(living,-5.16,2.62,-1.5,Math.PI/2,2.15,2.15);
-(function(){
-  var cushion=cyl(0.52,0.58,0.2,PAL.blue,1);put(living,cushion,-4.35,0.1,-1.5);
-  put(living,cyl(0.44,0.5,0.12,0xd9e9fa,1),-4.35,0.24,-1.5);
-  tag(cushion,"window");
-  var b=new THREE.Group();b.position.set(-4.95,1.34,-0.55);b.rotation.y=Math.PI/2;living.add(b);
-  var bb=sph(0.17,0xfff1f5,1);bb.scale.set(1,1.12,0.9);put(b,bb,0,0.14,0);
-  put(b,sph(0.135,0xfff1f5,1),0,0.42,0);
-  [-0.07,0.07].forEach(function(x){
-    put(b,capsule(0.04,0.16,0xfff1f5,1),x,0.66,0,0,0,x*1.6);
-    put(b,capsule(0.02,0.11,0xf6b8cd,1),x,0.66,0.035,0,0,x*1.6);
-  });
-  [-0.05,0.05].forEach(function(x){put(b,sph(0.018,0x453c52,0.5),x,0.44,0.125);});
-  put(b,sph(0.02,0xf2789f,0.6),0,0.4,0.135);
-})();
+/* WINDOW LOGIC (researched house planning, applied house-wide):
+   windows only ever sit on EXTERIOR walls — never on a shared wall
+   between two rooms and never on a hallway wall. The living room is
+   the middle room (kitchen on its left, bedroom on its right,
+   hallway behind), so it has no exterior side wall: its old left
+   window looked straight into the kitchen wall and is removed.
+   That wall is now the gallery/reading wall (heart neon + pictures
+   + reading armchair + task lamp), and the window seat cushion and
+   bunny moved to the kitchen's real exterior window. Every other
+   room's window was re-placed the same way: kitchen left exterior
+   wall by the dining nook, bedroom right exterior wall over the
+   desk (bed wall stays solid), dressing back exterior wall beside
+   the mirror for side light, bathroom high on the back exterior
+   wall over the tub for privacy, library left exterior wall. */
 
 /* ---- TV + console on back wall ---- */
 var tvCanvas=canvasTex(640,360,null);
@@ -3257,18 +3423,18 @@ var deskLaptop;
   tag(g,"plant");
 })();
 floorLamp(living,1.75,0.35);
-plant(living,-4.68,0.72,1.05,0xfff1e2);
+floorLamp(living,-4.55,0.72); /* task light for the reading armchair */
 plant(living,-4.6,3.35,0.95,0xf6b8cd);
 plant(living,2.35,-3.6,0.8,0xcdbcf0);
 plant(living,-4.65,-3.6,0.7,0xbcd7f2);
 
-picture(living,-3.6,3.35,-4.15,0.72,0.72,function(ctx){
+picture(living,-5.14,2.95,-3.15,0.72,0.72,function(ctx){
   ctx.fillStyle="#fff6ec";ctx.fillRect(0,0,256,256);
   ctx.fillStyle="#f2789f";heartPath(ctx,128,128,58);ctx.fill();
   ctx.fillStyle="#f2c14e";starPath(ctx,182,72,26,11);ctx.fill();
   ctx.fillStyle="#cdbcf0";starPath(ctx,66,190,18,8);ctx.fill();
-});
-picture(living,1.55,3.45,-4.15,0.6,0.78,function(ctx){
+},Math.PI/2);
+picture(living,-5.14,2.95,0.35,0.6,0.78,function(ctx){
   ctx.fillStyle="#2c2a5e";ctx.fillRect(0,0,256,256);
   ctx.fillStyle="#fff";
   for(var i=0;i<40;i++){ctx.beginPath();ctx.arc((i*61)%256,(i*43)%180,2.4,0,Math.PI*2);ctx.fill();}
@@ -3277,7 +3443,7 @@ picture(living,1.55,3.45,-4.15,0.6,0.78,function(ctx){
   ctx.fillStyle="#241f4a";ctx.beginPath();ctx.moveTo(0,256);
   ctx.quadraticCurveTo(128,168,256,216);ctx.lineTo(256,256);ctx.fill();
   ctx.fillStyle="#f2789f";heartPath(ctx,128,196,17);ctx.fill();
-});
+},Math.PI/2);
 heartNeon(living,-5.14,3.95,-1.5,Math.PI/2);
 stringLights(living,0,0);
 (function(){
@@ -3473,8 +3639,16 @@ function drawBedroomClock(){
   tag(g,"clock");
 })();
 
-/* moon window back-right */
-windowUnit(bedroom,BX+3.55,2.62,-4.16,0,1.9,2.05);
+/* moon window on the RIGHT exterior wall, over the desk: morning
+   light on the work surface, bed wall stays solid (no window
+   behind the headboard), and it no longer faces the hallway.
+   The low cutaway wall rises into a window bay panel here. */
+(function(){
+  var bay=box(0.26,3.54,2.15,0xfdeedd,0.95);
+  put(bedroom,bay,BX+5.32,2.95,1.55);bay.castShadow=false;
+  put(bedroom,box(0.34,0.14,2.15,0xffffff,0.9),BX+5.32,4.72,1.55);
+})();
+windowUnit(bedroom,BX+5.16,2.6,1.55,-Math.PI/2,1.7,1.95);
 /* wardrobe right (simple_library A: white doors, wood top, thick legs) */
 (function(){
   var w=new THREE.Group();w.position.set(BX+4.55,0,-1.35);w.rotation.y=-Math.PI/2;
@@ -3497,7 +3671,7 @@ windowUnit(bedroom,BX+3.55,2.62,-4.16,0,1.9,2.05);
 })();
 /* footstool by the bed (vanity now lives in the dressing room) */
 (function(){
-  var fs=new THREE.Group();fs.position.set(BX-3.35,0,0.95);bedroom.add(fs);
+  var fs=new THREE.Group();fs.position.set(BX-0.6,0,0.18);bedroom.add(fs); /* bench at the foot of the bed */
   put(fs,rbox(0.85,0.09,0.85,PAL.whiteTop,0.7),0,0.52,0);
   [[-0.3,-0.3],[0.3,-0.3],[-0.3,0.3],[0.3,0.3]].forEach(function(p){
     put(fs,rbox(0.16,0.4,0.16,PAL.legWood,0.8),p[0],0.2,p[1]);});
@@ -3523,7 +3697,7 @@ windowUnit(bedroom,BX+3.55,2.62,-4.16,0,1.9,2.05);
   window.__bedDeskChair=simpleChair(bedroom,BX+3.68,2.25,Math.PI/2);
 })();
 
-floorLamp(bedroom,BX-4.6,1.9);
+floorLamp(bedroom,BX-4.55,3.5); /* front corner, clear of the door swing */
 plant(bedroom,BX+4.65,-3.6,1.0,0xf6b8cd);
 plant(bedroom,BX-4.7,-0.6,0.85,0xcdbcf0);
 picture(bedroom,BX-3.4,3.3,-4.15,0.66,0.66,function(ctx){
@@ -3622,6 +3796,69 @@ function diningChair(parent,x,z,ry){
   return c;
 }
 
+/* ================= REFRIGERATOR (geometry + door state) ======
+   Researched real-fridge behaviour, applied as game logic:
+   - magnetic gasket: the seal resists the first degrees of opening
+     (suction pop), then pulls the door in over the final inch and
+     compresses with a soft thud on closing;
+   - cam hinge: from ~15° the door's own weight self-closes it, so
+     it never rests ajar (and an interrupted door closes itself);
+   - interior light + cold-air spill while open, door alarm beep if
+     left open, door bins, crisper drawer, freezer above.
+   The door is a MovableProp on a hinge: it only ever moves while a
+   hand drives it (or the cam finishes the last degrees), its swing
+   sector is reserved floor, and the open panel is a real obstacle
+   for routing/capsules — nobody walks through it, chair-style. */
+var FRIDGE={
+  x:-17.55,z:-1.6,               /* cabinet centre */
+  hingeX:-17.05,hingeZ:-1.025,   /* hinge axis, +z edge of the door */
+  openAngle:1.78,                /* ~102°: fully open, bins clear */
+  angle:0,                       /* current door angle, radians */
+  state:"closed",                /* closed|opening|open|closing */
+  owner:null,                    /* character using it (claim) */
+  panel:false,selected:null,     /* inventory panel + chosen slot */
+  openSince:0,beeped:false,autoCloseAt:0,shudder:0,
+  suppressRelease:false,         /* our own clearTasks must not trip
+                                    the interrupt auto-close */
+  group:null,door:null,light:null,lightPanel:null,note:null,
+  mist:[],items:[],              /* items: 12 slots, see inventory */
+  /* staging points, all validated clear of the door swing sector
+     (radius 1.15 from the hinge) and of the open panel segment */
+  handleSpot:{id:"fridgeHandle",x:-16.48,z:-2.42,y:0,face:-Math.PI/2},
+  clearSpot:{id:"fridgeClear",x:-16.05,z:-2.30,y:0,face:-Math.PI/2},
+  frontSpot:{id:"fridgeFront",x:-16.52,z:-1.60,y:0,face:-Math.PI/2},
+  shelfY:[1.24,0.86,0.46],       /* top / middle / crisper shelf */
+  slotZ:[-0.375,-0.125,0.125,0.375]  /* columns, fridge-local z */
+};
+function fridgeDoorTip(){
+  var a=FRIDGE.angle;
+  return {x:FRIDGE.hingeX+1.15*Math.sin(a),
+          z:FRIDGE.hingeZ-1.15*Math.cos(a)};
+}
+function fridgePanelDist(x,z){
+  /* distance from a floor point to the door panel segment */
+  var tip=fridgeDoorTip(),hx=FRIDGE.hingeX,hz=FRIDGE.hingeZ;
+  var dx=tip.x-hx,dz=tip.z-hz;
+  var len2=dx*dx+dz*dz||1;
+  var u=clamp(((x-hx)*dx+(z-hz)*dz)/len2,0,1);
+  return Math.hypot(x-(hx+dx*u),z-(hz+dz*u));
+}
+function fridgeSweepContains(x,z,pad){
+  /* inside the sector the door sweeps through (hinge radius 1.15),
+     between closed and fully-open panel directions */
+  var dx=x-FRIDGE.hingeX,dz=z-FRIDGE.hingeZ;
+  var d=Math.hypot(dx,dz);
+  if(d>1.15+(pad||0))return false;
+  var ang=Math.atan2(dx,-dz); /* 0 = closed panel dir, + = opening */
+  return ang>-0.32&&ang<FRIDGE.openAngle+0.32;
+}
+function fridgeDoorBlocked(x,z,pad){
+  /* the open/moving panel as a capsule obstacle (both-sides mask:
+     CharacterCapsule hits MovableProp, the door never yields) */
+  if(FRIDGE.angle<0.04)return false;
+  return fridgePanelDist(x,z)<0.07+(pad||0);
+}
+
 /* ================= KITCHEN ================= */
 var kitchen=new THREE.Group();scene.add(kitchen);ROOM_GROUPS.kitchen=kitchen;
 roomShell(kitchen,-13,0,0xfdf3e3,0xe8f3e4);
@@ -3669,22 +3906,115 @@ rugRect(kitchen,-11.4,0.9,4.6,3.6,0xf9c3d8,0xfde3ee);
   for(var j=0;j<6;j++)
     put(kitchen,cyl(0.11,0.11,0.3,[0xffffff,0xf6b8cd,0xcdbcf0,0xbcd7f2][j%4],0.5),
       -16.6+j*0.55,2.7,-4.05);
-  /* fridge on the left wall, magnets + note */
-  var fridge=new THREE.Group();fridge.position.set(-17.55,0,-1.6);kitchen.add(fridge);
-  put(fridge,rbox(0.95,2.5,1.25,0xcdeac0,0.55),0,1.25,0);
-  put(fridge,rbox(0.05,0.9,1.1,0xffffff,0.6),0.49,1.95,0);
-  /* interior revealed only when the door is pulled open by hand */
-  put(fridge,rbox(0.04,1.2,1.04,0xeaf6ff,0.4),0.465,0.82,0);
-  [0.5,0.88,1.26].forEach(function(y){
-    put(fridge,rbox(0.03,0.035,1.0,0xffffff,0.5),0.49,y,0);});
-  [[0.72,-0.3,0xf2789f],[0.72,0.05,0xf2c14e],[0.72,0.34,0x7fbf6a],
-   [1.1,-0.18,0xffffff],[1.1,0.22,0xf6b8cd],[1.44,0,0xbcd7f2]
-  ].forEach(function(f){
-    put(fridge,cyl(0.09,0.09,0.24,f[2],0.55),0.5,f[0],f[1]);});
-  var fridgeDoor=new THREE.Group();fridgeDoor.position.set(0.49,0,0.55);
-  fridge.add(fridgeDoor);window.__fridgeDoor=fridgeDoor;
-  put(fridgeDoor,rbox(0.05,1.25,1.1,0xf4fbf0,0.6),0,0.82,-0.55);
-  put(fridgeDoor,cyl(0.03,0.03,0.55,PAL.wood,0.5),0.06,1.05,-1.0);
+  /* fridge on the left wall: a real cabinet with a hollow cavity,
+     glass shelves, crisper, door bins + gasket, freezer above with
+     magnets + note. Footprint unchanged (nav/obstacles stay true);
+     the door hinges on its +z edge and swings a reserved sector. */
+  var fridge=new THREE.Group();fridge.position.set(FRIDGE.x,0,FRIDGE.z);
+  kitchen.add(fridge);FRIDGE.group=fridge;window.__fridgeGroup=fridge;
+  var cabC=0xcdeac0,innerC=0xf2f9ff;
+  /* cabinet shell: sides, back, top, plinth, freezer divider */
+  put(fridge,rbox(0.95,2.5,0.09,cabC,0.55),0,1.25,0.58);
+  put(fridge,rbox(0.95,2.5,0.09,cabC,0.55),0,1.25,-0.58);
+  put(fridge,rbox(0.09,2.5,1.25,cabC,0.55),-0.43,1.25,0);
+  put(fridge,rbox(0.95,0.09,1.25,cabC,0.55),0,2.455,0);
+  put(fridge,rbox(0.9,0.12,1.18,0xb7d9a8,0.7),-0.02,0.06,0); /* plinth */
+  put(fridge,rbox(0.86,0.08,1.1,innerC,0.6),0.02,1.5,0);     /* divider */
+  /* cavity lining: back + floor of the fridge compartment */
+  put(fridge,rbox(0.04,1.36,1.08,innerC,0.5),-0.36,0.8,0);
+  put(fridge,rbox(0.8,0.04,1.08,innerC,0.5),0.04,0.14,0);
+  put(fridge,rbox(0.8,1.36,0.03,innerC,0.5),0.04,0.8,0.525);
+  put(fridge,rbox(0.8,1.36,0.03,innerC,0.5),0.04,0.8,-0.525);
+  /* glass shelves (item slots sit on these three levels) */
+  FRIDGE.shelfY.forEach(function(y){
+    var sh=rbox(0.62,0.025,1.04,0xd9efff,0.25);
+    sh.material=mat(0xd9efff,0.25,{transparent:true,opacity:0.72});
+    sh.castShadow=false;
+    put(fridge,sh,-0.02,y-0.013,0);
+    put(fridge,rbox(0.03,0.045,1.04,0xffffff,0.5),0.3,y-0.01,0);
+  });
+  /* crisper drawer under the bottom shelf, translucent front */
+  var crisper=rbox(0.56,0.26,0.98,0xcfe8d8,0.4);
+  crisper.material=mat(0xcfe8d8,0.4,{transparent:true,opacity:0.66});
+  put(fridge,crisper,-0.04,0.29,0);
+  put(fridge,rbox(0.04,0.05,0.4,0xffffff,0.5),0.26,0.38,0);
+  /* interior light: emissive panel + one small point light, both
+     driven by door angle (off when sealed, like a real fridge) */
+  var lightPanel=rbox(0.3,0.03,0.16,0xfff6d8,0.4);
+  lightPanel.material=mat(0xfff6d8,0.4,{emissive:0xffedb5,
+    emissiveIntensity:0});
+  put(fridge,lightPanel,0.05,1.44,0);
+  FRIDGE.lightPanel=lightPanel;
+  var spill=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.3),
+    new THREE.MeshBasicMaterial({color:0xcfeaff,transparent:true,
+      opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,
+      side:THREE.DoubleSide}));
+  spill.position.set(0.42,0.8,0);spill.rotation.y=Math.PI/2;
+  fridge.add(spill);FRIDGE.light=spill;
+  /* freezer door above (stays shut): panel, handle, magnets, note */
+  put(fridge,rbox(0.07,0.92,1.14,0xe4f3d8,0.55),0.5,1.99,0);
+  put(fridge,cyl(0.028,0.028,0.5,PAL.wood,0.5),0.6,1.78,-0.48);
+  [[0.2,2.18,0xf2789f],[-0.25,1.92,0xf2c14e],[0.05,1.68,0x8b76c9]
+  ].forEach(function(m){
+    var heart=goldHeart(0.8);heart.material=mat(m[2],0.5);
+    put(fridge,heart,0.55,m[1],m[0],0,Math.PI/2,0);});
+  var note=rbox(0.03,0.42,0.34,0xfff6ec,0.9);
+  put(fridge,note,0.55,1.9,-0.3,0,0,0.08);
+  FRIDGE.note=note; /* flutters when the seal thuds shut */
+  /* main door on its hinge: panel, gasket, bins, handle.
+     Hinge-local: panel spans z 0..-1.15, front face x +0.045. */
+  var fridgeDoor=new THREE.Group();
+  fridgeDoor.position.set(FRIDGE.hingeX-FRIDGE.x,0,FRIDGE.hingeZ-FRIDGE.z);
+  fridge.add(fridgeDoor);FRIDGE.door=fridgeDoor;
+  window.__fridgeDoor=fridgeDoor;
+  put(fridgeDoor,rbox(0.09,1.36,1.15,0xeaf6e2,0.55),0,0.8,-0.575);
+  put(fridgeDoor,rbox(0.03,1.24,1.03,0xf7fbf2,0.6),-0.055,0.8,-0.575);
+  /* magnetic gasket around the inner rim (compresses on seal) */
+  [[1.44,-0.575,0.035,1.05],[0.16,-0.575,0.035,1.05]].forEach(function(g){
+    put(fridgeDoor,rbox(0.035,g[2],g[3],0xd8e4dc,0.9),-0.075,g[0],g[1]);});
+  [[-0.06],[-1.09]].forEach(function(g){
+    put(fridgeDoor,rbox(0.035,1.28,0.035,0xd8e4dc,0.9),-0.075,0.8,g[0]);});
+  /* door bins with condiment jars (move with the door, never clip
+     the shelves: bins end at fridge-local x 0.31 when closed) */
+  [0.52,0.92,1.28].forEach(function(y,bi){
+    var bin=rbox(0.11,0.16,0.92,0xeaf6ff,0.4);
+    bin.material=mat(0xeaf6ff,0.4,{transparent:true,opacity:0.6});
+    bin.castShadow=false;
+    put(fridgeDoor,bin,-0.115,y,-0.575);
+    put(fridgeDoor,rbox(0.12,0.025,0.94,0xffffff,0.5),-0.115,y-0.09,-0.575);
+    if(bi<2)[[-0.85,0xe0547f],[-0.58,0xf2c14e],[-0.32,0x7fbf6a]
+    ].forEach(function(j,ji){
+      if(bi===1&&ji===1)return;
+      put(fridgeDoor,cyl(0.045,0.045,0.13,j[1],0.5),-0.115,y+0.05,j[0]);
+      put(fridgeDoor,cyl(0.048,0.048,0.03,0xffffff,0.5),-0.115,y+0.125,j[0]);
+    });
+  });
+  /* handle: vertical bar on standoffs, grip height ~1.0 */
+  put(fridgeDoor,cyl(0.032,0.032,0.52,PAL.wood,0.5),0.13,1.02,-1.02);
+  [0.82,1.22].forEach(function(y){
+    put(fridgeDoor,cyl(0.022,0.022,0.1,PAL.woodD,0.5),0.085,y,-1.02,
+      0,0,Math.PI/2);});
+  /* hinge barrels */
+  [0.24,1.36].forEach(function(y){
+    put(fridge,cyl(0.045,0.045,0.16,0xb8b2c8,0.4),
+      FRIDGE.hingeX-FRIDGE.x,y,FRIDGE.hingeZ-FRIDGE.z);});
+  /* cold-air mist puffs: pooled sprites that spill out and sink
+     while the door is open (updated in updateFridge) */
+  for(var mi=0;mi<10;mi++){
+    var mist=new THREE.Sprite(new THREE.SpriteMaterial({
+      color:0xeaf6ff,transparent:true,opacity:0,depthWrite:false}));
+    mist.scale.set(0.4,0.28,1);mist.visible=false;
+    mist.userData={life:Math.random(),x:0,y:0,z:0};
+    fridge.add(mist);FRIDGE.mist.push(mist);
+  }
+  tag(fridge,"fridge");
+  fridge.traverse(function(o){
+    if(o.isMesh&&o.geometry){
+      if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
+      var r=o.geometry.boundingSphere?o.geometry.boundingSphere.radius:0;
+      if(r<0.52)o.castShadow=false;
+    }
+  });
   /* oven door under the stove, hinged at the bottom */
   var ovenDoor=new THREE.Group();ovenDoor.position.set(-15.6,0.14,-3.27);
   kitchen.add(ovenDoor);window.__ovenDoor=ovenDoor;
@@ -3692,11 +4022,6 @@ rugRect(kitchen,-11.4,0.9,4.6,3.6,0xf9c3d8,0xfde3ee);
   put(ovenDoor,rbox(0.8,0.34,0.055,0x2c2740,0.35),0,0.34,0.005);
   put(ovenDoor,cyl(0.025,0.025,0.8,PAL.wood,0.5),0,0.58,0.07,0,0,Math.PI/2);
   tag(ovenDoor,"cook");
-  [[0.2,2.1,0xf2789f],[-0.25,1.85,0xf2c14e],[0.05,1.6,0x8b76c9]].forEach(function(m){
-    var heart=goldHeart(0.8);heart.material=mat(m[2],0.5);
-    put(fridge,heart,0.53,m[1],m[0],0,Math.PI/2,0);});
-  put(fridge,rbox(0.03,0.42,0.34,0xfff6ec,0.9),0.53,1.78,-0.32,0,0,0.08);
-  tag(fridge,"fridge");
   /* dining table + 4 chairs + fruit bowl + plates */
   var table=new THREE.Group();table.position.set(-11.4,0,0.9);kitchen.add(table);
   var top=cyl(1.02,0.96,0.14,PAL.wood,0.7,32);top.scale.set(1.25,1,0.95);
@@ -3728,12 +4053,29 @@ rugRect(kitchen,-11.4,0.9,4.6,3.6,0xf9c3d8,0xfde3ee);
     chair.userData.owner=m[2].toLowerCase();
   });
 })();
-windowUnit(kitchen,-12.1,2.75,-4.16,0,1.7,1.7);
-pendant(kitchen,-11.4,0.9,0xf6b8cd);
-pendant(kitchen,-15.6,-2.2,0xa9d6f2);
+/* window on the LEFT exterior wall by the dining nook (the old one
+   faced the hallway): daylight where they eat, window seat under
+   it, herbs in the corner — counters/fridge keep the solid walls */
+windowUnit(kitchen,-18.16,2.62,1.7,Math.PI/2,1.9,2.0);
+(function(){
+  var cushion=cyl(0.52,0.58,0.2,PAL.blue,1);put(kitchen,cushion,-17.35,0.1,1.7);
+  put(kitchen,cyl(0.44,0.5,0.12,0xd9e9fa,1),-17.35,0.24,1.7);
+  tag(cushion,"window");
+  var b=new THREE.Group();b.position.set(-17.95,1.34,2.62);b.rotation.y=Math.PI/2;kitchen.add(b);
+  var bb=sph(0.17,0xfff1f5,1);bb.scale.set(1,1.12,0.9);put(b,bb,0,0.14,0);
+  put(b,sph(0.135,0xfff1f5,1),0,0.42,0);
+  [-0.07,0.07].forEach(function(x){
+    put(b,capsule(0.04,0.16,0xfff1f5,1),x,0.66,0,0,0,x*1.6);
+    put(b,capsule(0.02,0.11,0xf6b8cd,1),x,0.66,0.035,0,0,x*1.6);
+  });
+  [-0.05,0.05].forEach(function(x){put(b,sph(0.018,0x453c52,0.5),x,0.44,0.125);});
+  put(b,sph(0.02,0xf2789f,0.6),0,0.4,0.135);
+})();
+pendant(kitchen,-11.4,0.9,0xf6b8cd); /* centred over the dining table */
+pendant(kitchen,-15.6,-2.2,0xa9d6f2); /* task light over the cook zone */
 plant(kitchen,-8.55,3.35,1.0,0xcdeac0);
 plant(kitchen,-17.6,3.4,0.9,0xf6b8cd);
-floorLamp(kitchen,-8.6,-2.9);
+plant(kitchen,-8.6,-2.9,1.0,0xcdeac0); /* greenery by the door, not a floor lamp in a kitchen */
 picture(kitchen,-16.9,3.5,-4.15,0.66,0.66,function(ctx){
   ctx.fillStyle="#fff6ec";ctx.fillRect(0,0,256,256);
   ctx.fillStyle="#f2789f";heartPath(ctx,128,140,52);ctx.fill();
@@ -3797,7 +4139,7 @@ armchairUnit(library,-11.35,-9.55,-0.55,0xa9d6f2,0xd6ecfa,"armchair");
   tag(g,"plant");
 })();
 windowUnit(library,-18.16,2.62,-12.5,Math.PI/2,2.0,2.05);
-floorLamp(library,-17.55,-8.15);
+floorLamp(library,-13.05,-10.95); /* task light shared by both reading armchairs */
 plant(library,-8.55,-13.9,1.0,0xcdbcf0);
 plant(library,-17.6,-7.35,0.85,0xf6b8cd);
 picture(library,-13.2,3.9,-15.15,0.7,0.55,function(ctx){
@@ -3897,17 +4239,17 @@ rugRect(dressing,0.2,-10.4,5.4,4.0,0xf9c3d8,0xfde3ee);
   put(fs,rbox(0.44,0.09,0.34,0xbcd7f2,0.95),0.8,0.14,0.1,0,-0.1,0);
   tag(fs,"mirror");
 })();
-windowUnit(dressing,-5.16,2.62,-11.6,Math.PI/2,1.9,2.0);
+windowUnit(dressing,1.45,2.62,-15.16,0,1.3,1.9); /* back exterior wall, side light for the mirror */
 pendant(dressing,0.4,-11.2,0xf6b8cd);
 plant(dressing,-4.65,-7.5,0.95,0xf6b8cd);
-floorLamp(dressing,4.6,-8.1);
-picture(dressing,1.35,3.45,-15.15,0.62,0.78,function(ctx){
+floorLamp(dressing,0.32,-14.5); /* task light beside the vanity */
+picture(dressing,-5.14,2.95,-11.6,0.62,0.78,function(ctx){
   ctx.fillStyle="#fdf0f5";ctx.fillRect(0,0,256,256);
   ctx.fillStyle="#f6b8cd";ctx.beginPath();
   ctx.moveTo(128,60);ctx.lineTo(170,120);ctx.lineTo(196,210);ctx.lineTo(60,210);
   ctx.lineTo(86,120);ctx.closePath();ctx.fill();
   ctx.fillStyle="#f2789f";heartPath(ctx,128,150,24);ctx.fill();
-});
+},Math.PI/2);
 stringLights(dressing,0,-11);
 
 /* ================= BATHROOM ================= */
@@ -3985,8 +4327,9 @@ lowRightWall(bathroom,BX,-11,0xdff0ea);
     put(tub,bub,rand(-0.85,0.85),0.84,rand(-0.45,0.45));
   }
   tag(tub,"tub");
-  /* towel rail + towels on the left wall */
-  var rail=new THREE.Group();rail.position.set(BX-5.05,0,-11.8);bathroom.add(rail);
+  /* towel rail + towels on the back wall beside the tub, within
+     reach of the bath (not across the room on the far wall) */
+  var rail=new THREE.Group();rail.position.set(BX+1.55,0,-15.0);rail.rotation.y=Math.PI/2;bathroom.add(rail);
   put(rail,cyl(0.03,0.03,1.9,PAL.wood,0.6),0,1.95,0,Math.PI/2,0,0);
   [[-0.55,0xf6b8cd],[0.05,0xa9d6f2],[0.62,0xcdeac0]].forEach(function(tw){
     put(rail,rbox(0.09,0.95,0.5,tw[1],1),0.06,1.45,tw[0]);
@@ -3999,14 +4342,14 @@ lowRightWall(bathroom,BX,-11,0xdff0ea);
   put(basket,sph(0.3,0xf6b8cd,1),-0.08,0.66,0.05);
   put(basket,sph(0.26,0xbcd7f2,1),0.16,0.7,-0.1);
   tag(basket,"tub");
-  var stool=new THREE.Group();stool.position.set(BX+1.9,0,-9.2);bathroom.add(stool);
+  var stool=new THREE.Group();stool.position.set(BX+1.55,0,-11.25);bathroom.add(stool); /* bath stool beside the tub */
   put(stool,rbox(0.76,0.1,0.64,PAL.whiteTop,0.7),0,0.28,0);
   put(stool,rbox(0.68,0.07,0.56,0xa9d6f2,1),0,0.355,0);
   [[-0.28,-0.24],[0.28,-0.24],[-0.28,0.24],[0.28,0.24]].forEach(function(p){
     put(stool,rbox(0.15,0.26,0.15,PAL.legWood,0.8),p[0],0.13,p[1]);});
   tag(stool,"tub");
 })();
-windowUnit(bathroom,BX+0.9,2.85,-15.16,0,1.6,1.55);
+windowUnit(bathroom,BX+3.35,3.05,-15.16,0,1.5,1.25); /* high + small over the tub: privacy + steam out */
 pendant(bathroom,BX-0.5,-11.4,0xa9d6f2);
 plant(bathroom,BX+4.6,-8.2,1.0,0xa9d6f2);
 plant(bathroom,BX-4.6,-14.2,0.8,0xcdeac0);
@@ -4865,6 +5208,11 @@ function makeCharacter(cfg){
   put(brushProp,rbox(0.04,0.085,0.02,0xbfe3f5,0.9),0,0.25,-0.038);
   brushProp.position.set(0,-0.36,0.06);brushProp.rotation.set(-0.5,0,0.35);
   brushProp.visible=false;armR.elbow.add(brushProp);
+  /* held fridge snack/drink: contents swapped by setSnackProp,
+     visible exactly while ch.heldSnack is set (hand contact truth) */
+  var snackProp=new THREE.Group();
+  snackProp.position.set(0,-0.4,0.06);snackProp.rotation.x=0.55;
+  snackProp.visible=false;armR.elbow.add(snackProp);
 
   scene.add(root);
   var ch={
@@ -4875,7 +5223,8 @@ function makeCharacter(cfg){
     mouthOpen:mouthOpenG,mouthO:mouthO,mouthPout:mouthPout,
     phonesHead:phonesHead,phonesNeck:phonesNeck,
     book:book,laptopProp:laptopProp,pillowProp:pillowProp,gift:gift,cloth:cloth,broom:broom,
-    cupProp:cupProp,spoonProp:spoonProp,brushProp:brushProp,
+    cupProp:cupProp,spoonProp:spoonProp,brushProp:brushProp,snackProp:snackProp,
+    heldSnack:null,fridgeArm:"R",fridgeReachY:1,
     bunny:bunny,heartEyes:heartEyes,visualScale:cfg.id==="astrea"?0.96:1,
     dayColors:{torso:cfg.torso,sleeve:cfg.sleeve,leg:cfg.leg},
     pajamaColors:cfg.pajama,
@@ -4989,6 +5338,7 @@ function hideProps(ch){
   ch.cloth.visible=false;ch.broom.visible=false;
   if(ch.cupProp){ch.cupProp.visible=false;ch.spoonProp.visible=false;
     ch.brushProp.visible=false;}
+  if(ch.snackProp&&!ch.heldSnack)ch.snackProp.visible=false;
 }
 
 /* ================= behaviour brain =================
@@ -5079,9 +5429,9 @@ var SPOTS={
   armchair:{id:"armchair",x:-3.12,z:1.48,y:SEAT_Y,face:0.72,seat:true,approach:{x:-2.52,z:2.16}},
   deskChair:{id:"deskChair",x:3.6,z:0.62,y:-0.14,face:Math.PI/2,seat:true,
     approach:{x:2.65,z:0.62},alignFace:Math.PI/2},
-  cushion:{id:"cushion",x:-4.35,z:-1.5,y:-0.27,face:-2.72,seat:true,approach:{x:-3.28,z:-1.5}},
+  cushion:{id:"cushion",x:-17.35,z:1.7,y:-0.27,face:-1.95,seat:true,approach:{x:-16.28,z:1.7}}, /* kitchen window seat */
   shelf:{id:"shelf",x:2.72,z:-2.9,y:0,face:Math.PI},
-  windowStand:{id:"windowStand",x:-3.15,z:-1.5,y:0,face:-Math.PI/2},
+  windowStand:{id:"windowStand",x:-16.35,z:2.9,y:0,face:-2.25}, /* beside the kitchen window seat */
   plant:{id:"plant",x:3.9,z:-2.7,y:0,face:0.7},
   rug:{id:"rug",x:-0.8,z:1.15,y:0,face:0.3},
   center:{id:"center",x:0.7,z:1.9,y:0,face:-0.4},
@@ -5099,7 +5449,7 @@ var SPOTS={
   vanity:{id:"vanity",x:-0.9,z:-13.63,y:SEAT_Y,face:Math.PI,seat:true,approach:{x:-0.9,z:-12.5}},
   bedDeskChair:{id:"bedDeskChair",x:BX+3.68,z:2.25,y:-0.14,face:Math.PI/2,seat:true,
     approach:{x:BX+2.73,z:2.25},alignFace:Math.PI/2},
-  windowB:{id:"windowB",x:BX+3.55,z:-3.12,y:0,face:Math.PI},
+  windowB:{id:"windowB",x:BX+4.3,z:0.62,y:0,face:1.3}, /* bedroom exterior window, beside the desk */
   wardrobe:{id:"wardrobe",x:-3.2,z:-13.5,y:0,face:Math.PI},
   bedsideH:{id:"bedsideH",x:BX-2.85,z:-1.62,y:0,face:Math.PI/2},
   bedsideR:{id:"bedsideR",x:BX+1.58,z:-1.7,y:0,face:-Math.PI/2},
@@ -5113,7 +5463,7 @@ var SPOTS={
   cookSink:{id:"cookSink",x:-13.1,z:-2.8,y:0,face:Math.PI},
   cookCounter:{id:"cookCounter",x:-14.35,z:-2.8,y:0,face:Math.PI},
   cookSide:{id:"cookSide",x:-14.95,z:-1.85,y:0,face:Math.PI},
-  fridgeSpot:{id:"fridgeSpot",x:-16.5,z:-1.6,y:0,face:-Math.PI/2},
+  fridgeSpot:{id:"fridgeSpot",x:-16.48,z:-2.42,y:0,face:-Math.PI/2},
   diningH:{id:"diningH",x:-12.75,z:0.9,y:-0.15,face:Math.PI/2,seat:true,approach:{x:-13.7,z:0.9}},
   diningR:{id:"diningR",x:-10.05,z:0.9,y:-0.15,face:-Math.PI/2,seat:true,approach:{x:-9.1,z:0.9}},
   diningN:{id:"diningN",x:-11.4,z:-0.55,y:-0.15,face:0,seat:true,approach:{x:-11.4,z:-1.5}},
@@ -5137,9 +5487,11 @@ var SPOTS={
   brushH:{id:"brushH",x:BX-2.6,z:-13.45,y:0,face:Math.PI},
   brushR:{id:"brushR",x:BX-1.1,z:-13.45,y:0,face:Math.PI},
   tubEdge:{id:"tubEdge",x:BX+3.35,z:-12.15,y:0.35,face:0,seat:true,approach:{x:BX+3.35,z:-10.9}},
-  bathStool:{id:"bathStool",x:BX+1.86,z:-9.13,y:SEAT_Y,face:-0.6,seat:true,approach:{x:BX+1.3,z:-8.22}},
+  bathStool:{id:"bathStool",x:BX+1.58,z:-11.18,y:SEAT_Y,face:-0.9,seat:true,approach:{x:BX+0.85,z:-10.35}},
   bathCenter:{id:"bathCenter",x:BX+0.3,z:-10.8,y:0,face:-0.3},
   cleanBath:{id:"cleanBath",x:BX-0.6,z:-12.85,y:0,face:Math.PI},
+  dressWindow:{id:"dressWindow",x:1.45,z:-13.55,y:0,face:Math.PI},
+  bathWindow:{id:"bathWindow",x:BX+3.35,z:-11.68,y:0,face:Math.PI},
   hallMid:{id:"hallMid",x:0,z:-5.5,y:0,face:0}
 };
 var BED_SLEEP={astrea:{x:BX-1.4,z:-1.98},hito:{x:BX+0.2,z:-1.98}};
@@ -5147,26 +5499,26 @@ var OBSTACLES=[
   [-2.62,-0.86,1.02,0.14],[-1.92,-3.36,0.32,-2.2],[-3.86,0.76,-2.46,2.14],
   [-4.54,1.56,-3.76,2.34],[3.72,-0.58,4.84,1.68],[2.98,0.18,3.88,1.06],
   [1.82,-4.18,3.62,-3.5],[-2.68,-4.18,1.08,-3.42],[1.42,0.02,2.08,0.68],
-  [-5.02,-2.18,-3.68,-0.82],[-5.06,-2.88,-4.38,-2.18],[-5.05,0.25,-4.3,1.2],
+  [-5.06,-2.88,-4.38,-2.18],[-5.05,0.25,-4.3,1.2],
   [-5.05,2.85,-4.1,3.85],[1.95,-3.95,2.72,-3.2],[-5.05,-4.05,-4.2,-3.15],
   [BX-2.38,-3.88,BX+1.18,-0.62],[BX-3.55,-4.0,BX-2.6,-3.1],[BX+1.35,-4.0,BX+2.3,-3.1],
   [BX+4.08,-2.52,BX+5.02,-0.18],[BX+3.78,1.32,BX+4.88,3.08],[BX+3.08,1.82,BX+3.92,2.68],
-  [BX-5.05,1.45,BX-4.15,2.35],[BX+4.15,-4.05,BX+5.05,-3.1],[BX-5.05,-1.05,BX-4.3,-0.15],
-  [BX+0.3,2.85,BX+1.5,3.95],[BX-3.85,0.45,BX-2.85,1.45],
+  [BX-5.0,3.05,BX-4.1,3.95],[BX+4.15,-4.05,BX+5.05,-3.1],[BX-5.05,-1.05,BX-4.3,-0.15],
+  [BX+0.3,2.85,BX+1.5,3.95],[BX-1.12,-0.28,BX-0.08,0.64],
   /* kitchen */ [-17.85,-4.3,-11.15,-3.2],[-18.1,-2.3,-17.0,-0.9],
   [-12.75,-0.05,-10.05,1.85],[-9.0,2.9,-8.1,3.8],[-9.05,-3.35,-8.15,-2.45],
-  [-18.05,2.95,-17.15,3.85],
+  [-18.05,2.95,-17.15,3.85],[-17.95,1.05,-16.75,2.35],
   /* library */ [-17.35,-15.2,-10.95,-14.4],[-15.45,-10.45,-13.95,-8.95],
   [-12.1,-10.3,-10.6,-8.8],[-13.29,-9.14,-12.51,-8.36],
   [-10.02,-11.58,-8.92,-9.32],[-10.77,-10.82,-9.87,-9.94],
   [-17.95,-13.1,-16.75,-11.9],[-18.1,-13.95,-17.35,-13.15],
-  [-18.0,-8.6,-17.1,-7.7],[-9.0,-14.35,-8.1,-13.45],[-18.05,-7.8,-17.15,-6.9],
+  [-13.5,-11.4,-12.6,-10.5],[-9.0,-14.35,-8.1,-13.45],[-18.05,-7.8,-17.15,-6.9],
   /* dressing */ [-4.65,-15.2,-1.75,-14.3],[-1.8,-15.05,0.0,-14.2],
   [-1.35,-14.0,-0.45,-13.1],[2.3,-15.1,3.5,-14.15],[4.1,-12.65,5.05,-10.15],
-  [-0.1,-9.8,0.9,-8.8],[-5.1,-7.95,-4.2,-7.05],[4.15,-8.55,5.05,-7.65],
+  [-0.1,-9.8,0.9,-8.8],[-5.1,-7.95,-4.2,-7.05],[-0.08,-14.95,0.72,-14.05],
   /* bathroom */ [9.55,-15.1,12.65,-14.1],[15.0,-14.2,17.7,-12.1],
-  [7.85,-12.85,8.35,-10.75],[8.1,-8.6,9.0,-7.7],
-  [BX+1.45,-9.65,BX+2.35,-8.75],[BX+4.15,-8.65,BX+5.05,-7.75],
+  [BX+0.65,-15.25,BX+2.45,-14.75],[8.1,-8.6,9.0,-7.7],
+  [BX+1.1,-11.65,BX+2.0,-10.85],[BX+4.15,-8.65,BX+5.05,-7.75],
   [BX-5.05,-14.65,BX-4.15,-13.75],
   /* hallway plants */ [-17.95,-5.95,-17.05,-5.05],[17.05,-5.95,17.95,-5.05],
   [-6.95,-6.35,-6.05,-5.45],[6.05,-5.55,6.95,-4.65]
@@ -5204,6 +5556,9 @@ OBSTACLES.forEach(function(o,idx){
 function blocked(x,z,pad){
   pad=pad==null?0.28:pad;
   if(!insideHouse(x,z))return true;
+  /* MovableProp door panel: characters collide with the open fridge
+     door exactly like furniture — never pass through it */
+  if(typeof FRIDGE!=="undefined"&&fridgeDoorBlocked(x,z,pad))return true;
   var bucket=OBSTACLE_BUCKETS[Math.floor(x/4)+","+Math.floor(z/4)];
   if(!bucket)return false;
   for(var i=0;i<bucket.length;i++){
@@ -5336,6 +5691,8 @@ function findPath(from,to,avoid){
   function cellBlocked(i,j){
     if(i<NAV_I0||i>=NAV_I0+NAV_W||j<NAV_J0||j>=NAV_J0+NAV_H)return true;
     if(_navBlocked[cellIdx(i,j)])return true;
+    if(typeof FRIDGE!=="undefined"&&
+       fridgeDoorBlocked(i*step,j*step,0.3))return true;
     if(avoid&&Math.hypot(i*step-avoid.x,j*step-avoid.z)<0.66)return true;
     return false;
   }
@@ -5417,11 +5774,14 @@ function findPath(from,to,avoid){
       if(ni<NAV_I0||ni>=NAV_I0+NAV_W||nj<NAV_J0||nj>=NAV_J0+NAV_H)continue;
       var nIdx=cellIdx(ni,nj);
       if(_navBlocked[nIdx])continue;
+      if(typeof FRIDGE!=="undefined"&&
+         fridgeDoorBlocked(ni*step,nj*step,0.3))continue;
       if(avoid&&Math.hypot(ni*step-avoid.x,nj*step-avoid.z)<0.66)continue;
       if(di&&dj&&(_navBlocked[cellIdx(ci+di,cj)]||
           _navBlocked[cellIdx(ci,cj+dj)]))continue; /* no corner cutting */
       var cost=(di&&dj)?1.41421:1;
-      if(_navNear[nIdx])cost*=1.55; /* prefer open floor, keep clearance */
+      if(_navNear[nIdx])cost*=2.05; /* prefer open floor: route AROUND
+         furniture with real clearance, never squeeze past it */
       var g=g0+cost;
       if(_navSeen[nIdx]!==gen||g<_navG[nIdx]-1e-9){
         _navSeen[nIdx]=gen;_navG[nIdx]=g;_navCame[nIdx]=curIdx;
@@ -5456,7 +5816,7 @@ function findPath(from,to,avoid){
   /* string-pulling with clearance so routes curve naturally */
   var pts=[{x:from.x,z:from.z}],anchor=pts[0];
   for(var i2=1;i2<cells.length;i2++){
-    if(!los(anchor,cells[i2],0.24)){pts.push(cells[i2-1]);anchor=cells[i2-1];}
+    if(!los(anchor,cells[i2],0.3)){pts.push(cells[i2-1]);anchor=cells[i2-1];}
   }
   var lastCell=cells[cells.length-1];
   if(found&&los(anchor,{x:to.x,z:to.z},0.14)){
@@ -5591,7 +5951,7 @@ var PREP_AUDIT=[
   "laptop: pull chair, sit, hand lifts lid, hands home row; save, hand closes lid, stand, push chair in",
   "book/bookshelf: browse spines, finger picks, pull book out, open cover, page turns; close book, reshelve / set down",
   "TV/movie: sit, place popcorn, partner joins adjacent, remote picked from armrest, point+press, blanket arranged across laps; leave: remote back, blanket folded, popcorn cleared",
-  "kitchen: open fridge/oven by handle, take utensil+ingredients, close door, cook at station; dish carried by hand, placed, eaten only own dish",
+  "kitchen: fridge handle-side staging, grip, seal-break, pull stepping clear of the swing, browse shelves, reach by shelf height, push + magnetic seal; store/take dishes+snacks in 12 slots; oven by handle; dish carried by hand, placed, eaten only own dish",
   "dining: marked chair pull/sit, dish placed for owner, eat, stand, push chair in",
   "bathroom: pick toothbrush, paste, brush, rinse, towel pat; mirror groom: pick brush, brush hair, set down",
   "wardrobe/mirror: coming-soon room feature (no fake action); outfit twirl preps at mirror when enabled",
@@ -5607,9 +5967,19 @@ function claimObject(id,ch){
 function releaseObject(ch){
   if(ch.claimedObject&&objectClaims[ch.claimedObject]===ch)
     delete objectClaims[ch.claimedObject];
+  /* fridge interrupt: the cam hinge self-closes the door (never
+     left ajar, never slammed through anyone — updateFridge waits
+     for the swing sector to clear). Claim stays until sealed. */
+  if(typeof FRIDGE!=="undefined"&&
+     FRIDGE.owner===ch&&FRIDGE.state!=="closed"&&
+     !FRIDGE.suppressRelease){
+    ch.claimedObject=null;
+    if(typeof fridgeInterrupt==="function")fridgeInterrupt(ch);
+    if(typeof ovenDoorTarget!=="undefined")ovenDoorTarget=0;
+    return;
+  }
   ch.claimedObject=null;
   /* restore object state on interrupt/finish */
-  if(typeof fridgeDoorTarget!=="undefined")fridgeDoorTarget=0;
   if(typeof ovenDoorTarget!=="undefined")ovenDoorTarget=0;
 }
 /* queue a preparation beat: a readable pose with hand contact that
@@ -5635,7 +6005,7 @@ function queuePrep(ch,kind,opts){
     }});
   return true;
 }
-var fridgeDoorAmt=0,fridgeDoorTarget=0,ovenDoorAmt=0,ovenDoorTarget=0;
+var ovenDoorAmt=0,ovenDoorTarget=0;
 var sofaBlanketAmt=0,sofaBlanketTarget=0,popcornAmt=0,popcornTarget=0;
 function updateObjects(dt){
   /* MovableProp friction: a released chair slides a touch, then
@@ -5653,10 +6023,8 @@ function updateObjects(dt){
       ud.state=ud.off<0.04?"in":ud.off>c.pull-0.04?"out":"scooted";
     }
   });
-  /* doors/blanket/popcorn only ever move toward a state a hand set */
-  fridgeDoorAmt=lerp(fridgeDoorAmt,fridgeDoorTarget,1-Math.exp(-dt*4.2));
-  if(window.__fridgeDoor)
-    window.__fridgeDoor.rotation.y=-fridgeDoorAmt*1.85;
+  /* fridge door moves only under a hand or its cam hinge */
+  if(typeof updateFridge==="function")updateFridge(dt);
   ovenDoorAmt=lerp(ovenDoorAmt,ovenDoorTarget,1-Math.exp(-dt*4.2));
   if(window.__ovenDoor)
     window.__ovenDoor.rotation.x=ovenDoorAmt*1.25;
@@ -5847,13 +6215,6 @@ function startTask(ch,task){
         var outPt=armchairStagePoint(exitSpot,ch);
         path.push({type:"entry",x:outPt.x,z:outPt.z,clearSeat:true});
         cur=outPt;
-      }else if(exitSpot.id==="cushion"){
-        /* window cushion pocket is nav-enclosed: leave via the sofa
-           corridor west mouth, the one real gap beside the sofa */
-        path.push({type:"exit",x:exitSpot.approach.x,z:exitSpot.approach.z,
-          spot:exitSpot});
-        path.push({type:"entry",x:-3.15,z:-1.5,clearSeat:true});
-        cur={x:-3.15,z:-1.5};
       }else{
         /* stool/bed edge: step off the front, then one more step to
            a free tile clear of the furniture before routing */
@@ -5922,12 +6283,6 @@ function startTask(ch,task){
             path.push({type:"entry",x:outX.x,z:outX.z,clearSeat:true});
           }
           cur=outX;
-        }else if(ex.id==="cushion"){
-          if(Math.hypot(cur.x+3.15,cur.z+1.5)>0.35){
-            path.push({type:"exit",x:ex.approach.x,z:ex.approach.z,spot:ex});
-            path.push({type:"entry",x:-3.15,z:-1.5,clearSeat:true});
-          }
-          cur={x:-3.15,z:-1.5};
         }else{
           path.push({type:"exit",x:ex.approach.x,z:ex.approach.z,spot:ex});
           var clearX=seatClearPoint(ex);
@@ -5977,18 +6332,7 @@ function startTask(ch,task){
         path.push({type:"sitDown",x:spot.x,z:spot.z,face:spot.face,
           dur:sitDurFor(ch,spot)});
       }else{
-        if(spot.id==="cushion"){
-          /* route to the corridor west mouth on open floor, then
-             step in beside the sofa to the cushion approach */
-          var mouthC={x:-3.15,z:-1.5};
-          if(Math.hypot(cur.x-spot.approach.x,
-               cur.z-spot.approach.z)>0.35){
-            if(Math.hypot(cur.x-mouthC.x,cur.z-mouthC.z)>0.12)
-              path=path.concat(findPath(cur,mouthC,partnerAvoid(ch)));
-            path.push({type:"entry",x:spot.approach.x,
-              z:spot.approach.z});
-          }
-        }else if(seatKindOf(spot)==="armchair"&&!chairFor(spot)){
+        if(seatKindOf(spot)==="armchair"&&!chairFor(spot)){
           var stagePt=armchairStagePoint(spot,ch);
           if(Math.hypot(cur.x-stagePt.x,cur.z-stagePt.z)>0.12)
             path=path.concat(findPath(cur,stagePt,partnerAvoid(ch)));
@@ -6104,8 +6448,10 @@ function updateSeq(ch,task,dt){
   ch.lieT=lerp(task.from.lie,ph.toLie,e);ch.lieTarget=ch.lieT;
   ch.faceTarget=task.from.face+angDiff(task.from.face,ph.face)*e;
   ch.root.rotation.y=ch.faceTarget;
+  if(ph.onTick)ph.onTick(q,e);
   if(task.t>=1){task.i++;task.from=null;
-    if(ch.motion)ch.motion.kind=null;}
+    if(ch.motion)ch.motion.kind=null;
+    if(ph.onEnd)ph.onEnd();}
 }
 /* PULLABLE CHAIRS (desk + dining): real chair use, state tracked.
    home = tucked in, out = pulled 0.52 toward the approach side,
@@ -6752,9 +7098,13 @@ function updateTasks(ch,dt){
      scripted entry/exit/shuffle point makes her orbit it forever,
      never inside its arrival radius */
   if(!target.type&&nextWp&&!nextWp.type&&dist<0.6){
-    var blend=(0.6-dist)/0.6*0.55;
-    steerX=lerp(target.x,nextWp.x,blend);
-    steerZ=lerp(target.z,nextWp.z,blend);
+    var blend=(0.6-dist)/0.6*0.38;
+    var lx=lerp(target.x,nextWp.x,blend);
+    var lz=lerp(target.z,nextWp.z,blend);
+    /* never cut the corner through a furniture margin: the blended
+       steer point is only used when the whole segment to it is
+       clear of obstacles, otherwise aim at the waypoint itself */
+    if(!segmentBlocked(pos,{x:lx,z:lz},0.24)){steerX=lx;steerZ=lz;}
   }
   var sdx=steerX-pos.x,sdz=steerZ-pos.z,sdist=Math.hypot(sdx,sdz)||1;
   var dvx=sdx/sdist*speed,dvz=sdz/sdist*speed;
@@ -6765,7 +7115,12 @@ function updateTasks(ch,dt){
   if(!target.type){
     var turnDiff=Math.abs(angDiff(ch.root.rotation.y,
       Math.atan2(dvx,dvz)));
-    var turnFactor=clamp(1.12-turnDiff*0.55,0.2,1);
+    /* route bends back the other way: pivot/turn around FIRST,
+       then walk — never stride backwards or sideways into whatever
+       is behind (often the object just used) */
+    ch.faceTarget=Math.atan2(dvx,dvz);
+    var turnFactor=turnDiff>1.9?0.07
+      :clamp(1.12-turnDiff*0.6,0.16,1);
     dvx*=turnFactor;dvz*=turnFactor;
   }
   var p=ch.partner;
@@ -6809,6 +7164,49 @@ function updateTasks(ch,dt){
       }
     }
   }
+  /* predictive routing: whisker probes look ~1m ahead along the
+     desired heading. If something blocks the way, steer around the
+     clearer side EARLY — and if it is close, stop and replan a new
+     route (turn around / go the other way) instead of walking
+     straight at the blocking object and pushing against it. */
+  task.blockRepathCd=Math.max(0,(task.blockRepathCd||0)-dt);
+  task.pivotT=Math.max(0,(task.pivotT||0)-dt);
+  if(!target.type&&!target.final&&dist>0.85&&
+     !blocked(pos.x,pos.z,0.2)){
+    var dlen=Math.hypot(dvx,dvz);
+    if(dlen>0.05){
+      var ux=dvx/dlen,uz=dvz/dlen,hit=1e9;
+      for(var hs=0.35;hs<=1.05;hs+=0.14){
+        if(blocked(pos.x+ux*hs,pos.z+uz*hs,0.2)){hit=hs;break;}
+      }
+      if(hit<1e8){
+        var sideClear=function(sign){
+          var ca=Math.cos(sign*0.65),sa=Math.sin(sign*0.65);
+          var rx=ux*ca-uz*sa,rz=ux*sa+uz*ca;
+          for(var ss=0.35;ss<=1.0;ss+=0.16)
+            if(blocked(pos.x+rx*ss,pos.z+rz*ss,0.2))return ss;
+          return 1.15;
+        };
+        var sign=sideClear(1)>=sideClear(-1)?1:-1;
+        var bend=(1-hit/1.15)*0.95+0.25;
+        var bca=Math.cos(sign*bend),bsa=Math.sin(sign*bend);
+        var ndvx=(dvx*bca-dvz*bsa)*0.82;
+        var ndvz=(dvx*bsa+dvz*bca)*0.82;
+        dvx=ndvx;dvz=ndvz;
+        ch.faceTarget=Math.atan2(dvx,dvz);
+        if(hit<=0.5&&task.blockRepathCd<=0&&
+           (task.repaths||0)<8){
+          task.blockRepathCd=1.8;
+          if(repathWalk(ch,task)){
+            ch.vel.x*=0.25;ch.vel.z*=0.25;
+            task.pivotT=0.3; /* turn toward the new route first */
+            return;
+          }
+        }
+      }
+    }
+  }
+  if(task.pivotT>0){dvx*=0.3;dvz*=0.3;}
   var accel=1-Math.exp(-dt*(target.final?6.2:10));
   ch.vel.x=lerp(ch.vel.x,dvx,accel);
   ch.vel.z=lerp(ch.vel.z,dvz,accel);
@@ -6821,6 +7219,14 @@ function updateTasks(ch,dt){
     nx=swept.x;nz=swept.z;
     if(swept.hit&&(Math.abs(nx-pos.x)+Math.abs(nz-pos.z))<1e-4){
       ch.vel.x*=0.3;ch.vel.z*=0.3;
+      /* actually touching a blocker with no progress: replan NOW
+         (turn around / find another route), don't keep walking
+         into it until the stall timer gives up */
+      if(!target.final&&dist>0.5&&(task.blockRepathCd||0)<=0&&
+         (task.repaths||0)<8){
+        task.blockRepathCd=1.8;
+        if(repathWalk(ch,task)){task.pivotT=0.3;return;}
+      }
     }
   }
   var intentional=target.type==="exit"||
@@ -7231,6 +7637,25 @@ function applyExpression(ch,p,name,t){
   return en;
 }
 
+/* fridge arm assignment: the working arm drives the door/item; the
+   other arm carries the dish, holds the snack, or balances. Values
+   are authored for the RIGHT arm and mirrored when the dish occupies
+   it (left hand opens the fridge, like a real person carrying). */
+function fridgeArms(p,ch,wx,wz,elb,ox,oz,oelb){
+  if(ch.fridgeArm==="L"){
+    p.armLX=wx;p.armLZ=-wz;p.elbL=elb;
+    p.armRX=ox;p.armRZ=-oz;p.elbR=oelb;
+  }else{
+    p.armRX=wx;p.armRZ=wz;p.elbR=elb;
+    p.armLX=ox;p.armLZ=-oz;p.elbL=oelb;
+  }
+}
+function fridgeOtherArm(ch){
+  /* [x,z,elb] for the non-working arm, authored as a right arm */
+  if(ch.carrying)return [-0.55,-0.18,-1.38];       /* dish palm-under */
+  if(ch.heldSnack)return [-0.62,-0.22,-1.3];       /* snack at chest */
+  return [0.14,0.34,-0.32];                        /* balance, swung back */
+}
 function computePose(ch,t){
   var p=_pose;
   p.armLX=0;p.armLZ=-0.16;p.elbL=-0.15;
@@ -9119,18 +9544,143 @@ function computePose(ch,t){
       p.bob=Math.abs(Math.sin(t*6.2+ph))*0.055;
       p.sway=lv*0.05;
       break;}
-    case "snack":{ /* fridge snack: reach in, bite, happy chew, close door */
-      var sn=(t*0.24+ph)%1;
-      var reach=sn<0.3?Math.sin(sn/0.3*Math.PI*0.5)
-        :sn<0.45?1:Math.max(0,1-(sn-0.45)/0.2);
-      var bite2=sn>=0.55?Math.sin(clamp((sn-0.55)/0.4,0,1)*Math.PI):0;
-      p.armRX=-0.4-reach*0.85-bite2*0.25;
-      p.elbR=-0.5-reach*0.25-bite2*1.5;p.armRZ=-0.15;
-      p.armLX=-0.55;p.armLZ=0.35;p.elbL=-0.8;
-      p.headX=0.18-reach*0.06-bite2*0.12;p.torsoX=0.12+reach*0.08;
-      if(bite2>0.4)p.mouthScale=0.75+Math.sin(t*14+ph)*0.2;
-      p.bob=Math.abs(Math.sin(t*3.4+ph))*0.028;p.blush=0.9;
-      p.kneeL=0.14;p.kneeR=0.14+Math.max(0,Math.sin(t*4.2+ph))*0.12;
+    case "fridgeGrip":{ /* look at the handle, reach, wrap fingers,
+        lean in against the magnetic seal's first resistance */
+      var fg=motionProg(ch,"fridgeGrip");if(fg==null)fg=0.5;
+      var gr=keysAt([[0,0],[0.55,1],[1,1]],fg);
+      var oa=fridgeOtherArm(ch);
+      fridgeArms(p,ch,lerp(-0.15,-1.28,gr),lerp(0.15,0.38,gr),
+        lerp(-0.3,-0.22,gr)-Math.sin(gr*Math.PI)*0.12,oa[0],oa[1],oa[2]);
+      p.torsoX=0.05+gr*0.13;p.torsoY=gr*0.14;
+      p.headX=0.1+gr*0.12;p.headY=gr*0.3; /* eyes on the handle */
+      p.kneeL=0.14+gr*0.1;p.kneeR=p.kneeL;p.rootDrop=-gr*0.02;
+      p.breathe=1+Math.sin(t*1.7+ph)*0.012;p.blush=0.72;
+      break;}
+    case "fridgePull":{ /* pull + step back clear of the swing: arm
+        follows the handle arc, weight shifts heel-ward, head watches
+        the door edge pass — never standing in its path */
+      var fp=motionProg(ch,"fridgePull");if(fp==null)fp=0.5;
+      var oa2=fridgeOtherArm(ch);
+      fridgeArms(p,ch,
+        keysAt([[0,-1.28],[0.4,-1.08],[0.75,-0.82],[1,-0.58]],fp),
+        keysAt([[0,0.38],[0.55,0.12],[1,-0.22]],fp),
+        keysAt([[0,-0.22],[0.5,-0.55],[1,-0.92]],fp),
+        oa2[0],oa2[1],oa2[2]);
+      p.torsoX=keysAt([[0,0.18],[0.28,-0.05],[0.7,0.0],[1,0.05]],fp);
+      p.torsoY=keysAt([[0,0.14],[1,-0.1]],fp);
+      p.headY=keysAt([[0,0.3],[0.6,0.05],[1,-0.32]],fp);
+      p.headX=0.16;
+      var stepB=Math.sin(fp*Math.PI*2.2);
+      p.legLX=stepB*0.3;p.legRX=-stepB*0.3;
+      p.kneeL=0.22+Math.max(0,stepB)*0.3;
+      p.kneeR=0.22+Math.max(0,-stepB)*0.3;
+      p.bob=Math.abs(Math.cos(fp*Math.PI*2.2))*0.03;
+      p.rootDrop=-0.018;p.blush=0.74;
+      break;}
+    case "fridgeStep":{ /* shuffle in/out of the opening, facing the
+        fridge, hand trailing the door edge then letting go */
+      var fs=motionProg(ch,"fridgeStep");if(fs==null)fs=0.5;
+      var oa3=fridgeOtherArm(ch);
+      fridgeArms(p,ch,
+        keysAt([[0,-0.58],[0.45,-0.85],[1,-0.4]],fs),
+        keysAt([[0,-0.22],[1,0.05]],fs),
+        keysAt([[0,-0.92],[0.45,-0.5],[1,-0.85]],fs),
+        oa3[0],oa3[1],oa3[2]);
+      var stepS2=Math.sin(fs*Math.PI*3);
+      p.legLX=stepS2*0.26;p.legRX=-stepS2*0.26;
+      p.kneeL=0.2+Math.max(0,stepS2)*0.3;
+      p.kneeR=0.2+Math.max(0,-stepS2)*0.3;
+      p.torsoX=0.1;p.headX=0.18;p.headY=Math.sin(fs*Math.PI)*0.18;
+      p.bob=Math.abs(Math.cos(fs*Math.PI*3))*0.028;p.blush=0.76;
+      break;}
+    case "fridgeBrowse":{ /* standing in the cold light, scanning
+        shelves top to bottom, weight shifting, one hand on hip */
+      var scan=Math.sin(t*0.62+ph);
+      var oa4=fridgeOtherArm(ch);
+      fridgeArms(p,ch,-0.34+scan*0.08,-0.42,-1.15,oa4[0],oa4[1],oa4[2]);
+      p.headY=scan*0.42;p.headX=0.14+Math.sin(t*0.45+ph)*0.13;
+      p.headZ=Math.sin(t*0.8+ph)*0.05;
+      p.torsoX=0.09;p.torsoZ=Math.sin(t*0.5+ph)*0.045;
+      p.torsoY=scan*0.12;
+      p.kneeL=0.13;p.kneeR=0.13+Math.max(0,Math.sin(t*1.1+ph))*0.07;
+      p.bob=Math.sin(t*1.7+ph)*0.012;
+      p.breathe=1+Math.sin(t*1.7+ph)*0.014;p.blush=0.8;
+      break;}
+    case "fridgeReach":{ /* reach to the shelf the item lives on:
+        top = tiptoe stretch, middle = straight reach, crisper =
+        crouch. Grip tug at contact, then withdraw with the item. */
+      var fr=motionProg(ch,"fridgeReach");if(fr==null)fr=0.5;
+      var shelf=ch.fridgeReachY==null?1:ch.fridgeReachY;
+      var reachK=keysAt([[0,0],[0.38,1],[0.62,1],[1,0.12]],fr);
+      var gripK=Math.sin(clamp((fr-0.38)/0.24,0,1)*Math.PI);
+      var armTop=[-1.78,-0.14,-0.06,0.035,-0.2];
+      var armMid=[-1.32,-0.2,0.2,-0.015,0.16];
+      var armLow=[-0.98,-0.32,0.44,-0.15,0.4];
+      var av=shelf===0?armTop:shelf===2?armLow:armMid;
+      var oa5=fridgeOtherArm(ch);
+      fridgeArms(p,ch,lerp(-0.4,av[0],reachK),
+        lerp(-0.1,-0.02,reachK),lerp(-0.85,av[1],reachK)-gripK*0.16,
+        oa5[0],oa5[1],oa5[2]);
+      p.torsoX=lerp(0.09,av[2],reachK);
+      p.rootDrop=av[3]*reachK;
+      p.headX=lerp(0.14,av[4],reachK);
+      p.headY=0.08*reachK;
+      if(shelf===0){p.kneeL=0.05;p.kneeR=0.05;}        /* tiptoe */
+      else if(shelf===2){p.kneeL=0.16+reachK*0.62;     /* crouch */
+        p.kneeR=p.kneeL;p.legLX=0.24*reachK;p.legRX=-0.24*reachK;}
+      else{p.kneeL=0.16+reachK*0.12;p.kneeR=p.kneeL;}
+      p.blush=0.8;
+      break;}
+    case "fridgePush":{ /* palm on the door front, push while
+        stepping back clear, final lean-in press as the magnetic
+        gasket pulls the last inch and seals */
+      var fpu=motionProg(ch,"fridgePush");if(fpu==null)fpu=0.5;
+      var oa6=fridgeOtherArm(ch);
+      fridgeArms(p,ch,
+        keysAt([[0,-0.72],[0.5,-1.14],[1,-1.3]],fpu),
+        keysAt([[0,-0.3],[1,0.28]],fpu),
+        keysAt([[0,-0.72],[0.6,-0.34],[1,-0.16]],fpu),
+        oa6[0],oa6[1],oa6[2]);
+      p.torsoX=keysAt([[0,0.05],[0.75,0.2],[1,0.3]],fpu);
+      p.torsoY=keysAt([[0,-0.08],[1,0.16]],fpu);
+      p.headX=0.2;p.headY=keysAt([[0,-0.2],[1,0.28]],fpu);
+      var stepP2=Math.sin(fpu*Math.PI*2.4);
+      p.legLX=stepP2*0.27;p.legRX=-stepP2*0.27;
+      p.kneeL=0.22+Math.max(0,stepP2)*0.28;
+      p.kneeR=0.22+Math.max(0,-stepP2)*0.28;
+      p.bob=Math.abs(Math.cos(fpu*Math.PI*2.4))*0.026;
+      p.rootDrop=-0.015;p.blush=0.74;
+      break;}
+    case "carrySnack":{ /* snack/drink held at chest, careful steps */
+      if(sitting)sitLegs(0.12);
+      p.armRX=-0.62;p.armRZ=-0.22;p.elbR=-1.3;
+      p.armLX=Math.sin(t*1.7+ph)*0.07;p.armLZ=-0.2;p.elbL=-0.3;
+      p.torsoX=0.05;p.headX=0.2;p.headZ=0.07;
+      p.bob=Math.sin(t*1.7+ph)*0.009;
+      p.breathe=1+Math.sin(t*1.7+ph)*0.013;
+      p.kneeL=0.12;p.kneeR=0.12;p.blush=0.84;
+      break;}
+    case "eatSnack":
+    case "snack":{ /* bite/sip cycles with the real held item:
+        hand to mouth, chew, happy wiggle, look at partner */
+      if(sitting)sitLegs(0.12);
+      var es=(t*0.3+ph)%1;
+      var bite=es<0.42?Math.sin(es/0.42*Math.PI)
+        :es<0.62?Math.sin((es-0.42)/0.2*Math.PI)*0.55:0;
+      var drink=ch.heldSnack&&
+        typeof SNACKS!=="undefined"&&SNACKS[ch.heldSnack]&&
+        SNACKS[ch.heldSnack].kind==="drink";
+      p.armRX=-0.62-bite*(drink?0.42:0.3);
+      p.elbR=-1.3-bite*(drink?0.55:0.85);p.armRZ=-0.22+bite*0.08;
+      p.armLX=-0.5;p.armLZ=0.32;p.elbL=-0.85;
+      p.headX=0.16-bite*(drink?0.34:0.1);
+      p.headZ=Math.sin(t*2.2+ph)*0.07;
+      p.torsoX=0.08+bite*0.05;
+      if(bite>0.35&&!drink)p.mouthScale=0.75+Math.sin(t*14+ph)*0.2;
+      if(bite>0.35)p.mouthOpen=0.35;
+      p.bob=Math.abs(Math.sin(t*3.4+ph))*0.026;p.blush=0.92;
+      if(!sitting){p.kneeL=0.14;
+        p.kneeR=0.14+Math.max(0,Math.sin(t*4.2+ph))*0.12;}
       break;}
     case "greetWave":{ /* greeting: look up, wave or nod, small bounce */
       if(sitting)sitLegs(0.11);
@@ -9365,6 +9915,7 @@ function applyPose(ch,t,dt){
     ch.spoonProp.visible=effPose==="cook"||effPose==="eat"||
       effPose==="cookPause";
     ch.brushProp.visible=effPose==="brush";
+    if(ch.snackProp)ch.snackProp.visible=!!ch.heldSnack;
   }
   /* pupils follow gaze / screen scan */
   if(ch.eyes.pupils){
@@ -9441,7 +9992,7 @@ function applyPose(ch,t,dt){
     var handsBusy=ch.book.visible||ch.laptopProp.visible||ch.gift.visible||
       ch.cloth.visible||ch.broom.visible||ch.cupProp.visible||
       ch.spoonProp.visible||ch.brushProp.visible||ch.pillowProp.visible||
-      !!ch.carryDish||ch.seated||ch.sleeping||!!ch.actionLock;
+      !!ch.carryDish||!!ch.heldSnack||ch.seated||ch.sleeping||!!ch.actionLock;
     ch.bunny.visible=!handsBusy;
   }
   if(ch.heartEyes){
@@ -10142,11 +10693,11 @@ var BEHAVIOURS={
   work:{icon:"💻",label:"Work",room:"library"},
   sit:{icon:"🪑",label:"Sit",room:"living"},
   dance:{icon:"💃",label:"Dance",room:"living"},
-  window:{icon:"🪟",label:"Window",room:"living"},
+  window:{icon:"🪟",label:"Window",room:"library"},
   plant:{icon:"🌱",label:"Water plant",room:"living"},
   nap:{icon:"😴",label:"Sofa nap",room:"living"},
   clean:{icon:"🧹",label:"Clean",room:"living"},
-  flower:{icon:"🌸",label:"By the flowers",room:"living"},
+  flower:{icon:"🌸",label:"By the flowers",room:"library"},
   bed:{icon:"🛏️",label:"Sit on bed",room:"bedroom"}
 };
 var MODE_BEHAVIOURS={
@@ -10219,7 +10770,7 @@ function defaultPlan(ch){
         hide();ch.pillowProp.visible=true;});
     }
     if(ch.mode==="sad")
-      return P(SPOTS.cushion,"sadSit","sitting quietly",function(){
+      return P(SPOTS.libCushion,"sadSit","sitting quietly",function(){
         hide();ch.pillowProp.visible=true;});
     var seat=pickSofaSpot(ch,{})||SPOTS.rug;
     return P(seat,seat.sofa?"sofaSit":"standIdle",
@@ -10229,7 +10780,7 @@ function defaultPlan(ch){
     return P({id:"danceSpot",x:ch.id==="astrea"?-1.6:0.1,z:1.3,y:0,face:0.3},
       "danceSway","dancing ♪",hide);
   if(b==="window"){
-    var wspot=ch.homeRoom==="bedroom"?SPOTS.windowB:SPOTS.windowStand;
+    var wspot=ch.homeRoom==="bedroom"?SPOTS.windowB:SPOTS.libCushion;
     return P(wspot,"look","looking out the window",hide);
   }
   if(b==="plant")
@@ -10241,7 +10792,7 @@ function defaultPlan(ch){
       function(){hide();if(nseat.sofa)ch.pillowProp.visible=true;});
   }
   if(b==="flower")
-    return P(SPOTS.cushion,"sadSit","sitting by the flowers",function(){
+    return P(SPOTS.libCushion,"sadSit","sitting by the flowers",function(){
       hide();ch.pillowProp.visible=true;});
   if(b==="bed"){
     if(ch.id==="hito")
@@ -10509,6 +11060,10 @@ var ACTIVITY_LABEL={
   dance:"Dancing",doze:"Dozing",window:"By the window",yawn:"Yawning",
   cook:"Cooking",eat:"Eating",brush:"Freshening up",outfit:"Changing outfit",
   snack:"Having a fridge snack",applause:"Applauding",danceSway:"Swaying",
+  fridgeGrip:"Opening the fridge",fridgePull:"Opening the fridge",
+  fridgeStep:"At the fridge",fridgeBrowse:"Looking in the fridge",
+  fridgeReach:"Reaching into the fridge",fridgePush:"Closing the fridge",
+  eatSnack:"Eating a snack",carrySnack:"Holding a snack",
   singHum:"Humming a tune",shiver:"Shivering, cold",fanHot:"Fanning, warm",
   ideaPose:"Having an idea",lovestruck:"Love-struck",notice:"Noticing",
   concernLook:"Worried about partner",smallWave:"Small wave"
@@ -10527,7 +11082,8 @@ function showToast(id,html,buttons,timeout){
   var el=document.createElement("div");
   el.className="toast";el.id="toast-"+id;
   var p=document.createElement("p");p.innerHTML=html;el.appendChild(p);
-  var row=document.createElement("div");row.className="trow";
+  var row=document.createElement("div");
+  row.className=(buttons||[]).length>=4?"trow many":"trow";
   (buttons||[]).forEach(function(b){
     var btn=document.createElement("button");
     btn.textContent=b.label;
@@ -10541,7 +11097,7 @@ function showToast(id,html,buttons,timeout){
   var x=document.createElement("button");
   x.className="tclose";x.textContent="✕";x.setAttribute("aria-label","Dismiss");
   x.addEventListener("click",function(){pop();hideToast(id);});
-  row.appendChild(x);
+  if((buttons||[]).length<4)row.appendChild(x); /* Ignore = dismiss */
   el.appendChild(row);
   box.appendChild(el);
   while(box.children.length>3){
@@ -10647,6 +11203,7 @@ function closePanels(){
   if(mem)mem.classList.remove("show");
   var info=document.getElementById("infosheet");
   if(info)info.classList.remove("show");
+  if(typeof hideFridgePanel==="function")hideFridgePanel();
   refreshChrome();
 }
 function openRooms(){
@@ -10782,8 +11339,7 @@ document.getElementById("navChat").addEventListener("click",function(){
 function refreshSheet(){
   var ch=sheetChar;if(!ch)return;
   var isMe=(typeof myId==="undefined"||ch.id===myId);
-  ["modeLabel","modeChips",
-   "reactLabel","reactGrid","btnFollow"].forEach(function(id){
+  ["reactLabel","reactGrid","sheetHint"].forEach(function(id){
     var el=document.getElementById(id);
     if(el)el.style.display=isMe?"":"none";
   });
@@ -10795,47 +11351,27 @@ function refreshSheet(){
       .replace("sulking and cleaning","cleaning")
       .replace("sulking and sweeping","sweeping")+" · "+
     ch.mode.charAt(0).toUpperCase()+ch.mode.slice(1);
-  document.getElementById("modeLabel").textContent=ch.name+" · feeling";
-  document.getElementById("actLabel").textContent=
-    (typeof me==="function"?me().name:ch.name)+" → "+
-    (typeof me==="function"?me().partner.name:ch.partner.name)+
-    (isMe?"":" · partner");
   document.getElementById("reactLabel").textContent=ch.name+" · react";
-  var fb=document.getElementById("btnFollow");
-  if(fb){
-    fb.textContent="Follow "+ch.partner.name+": "+(ch.followPartner?"on ♥":"off");
-    fb.classList.toggle("sel",!!ch.followPartner);
-  }
+  var hint=document.getElementById("sheetHint");
+  if(hint)hint.textContent="Tap "+ch.partner.name+" to walk over — "+
+    "Hug, Kiss, Comfort & Gift appear only when you tap them and you're close ♥";
   var meter=document.getElementById("sheetMeter");
   meter.classList.toggle("show",ch.mode==="sulk");
   document.getElementById("sheetMeterFill").style.width=ch.affection+"%";
-  var chips=document.getElementById("modeChips").children;
-  for(var i=0;i<chips.length;i++)
-    chips[i].className="mode"+(ch.mode===MODES[i].id?" sel-"+ch.id:"");
-  document.querySelectorAll("#sheetActs .act").forEach(function(b){
-    b.classList.toggle("primary",
-      b.dataset.act==="comfort"&&(ch.partner.mode==="sulk"||ch.partner.mode==="sad"));
-  });
 }
 function openSheet(ch){
+  /* toolbar panel is MY reactions only; tapping the
+     partner walks me over to them (actions appear when near) */
+  if(typeof myId!=="undefined"&&ch.id!==myId){
+    if(typeof goToPartner==="function")goToPartner();
+    return;
+  }
   if(typeof cancelObjectWalk==="function")cancelObjectWalk();
     closeExpand(true);closeChat(true);closeRooms(true);hideChip();
   sheetChar=ch;
   var av=document.getElementById("sheetAvatar");
   av.className="avatar "+ch.id;av.textContent=ch.name[0];
   document.getElementById("sheetName").textContent=ch.name;
-  var wrap=document.getElementById("modeChips");
-  wrap.innerHTML="";
-  MODES.forEach(function(m){
-    var b=document.createElement("button");
-    b.className="mode"+(ch.mode===m.id?" sel-"+ch.id:"");
-    b.textContent=m.label;
-    b.setAttribute("aria-label",ch.name+" mode: "+m.label);
-    b.addEventListener("click",function(){
-      pop();setMode(ch,m.id);
-    });
-    wrap.appendChild(b);
-  });
   var rwrap=document.getElementById("reactGrid");
   rwrap.innerHTML="";
   REACTIONS.forEach(function(r){
@@ -10844,7 +11380,11 @@ function openSheet(ch){
     b.innerHTML="<span class='ric'>"+r.icon+"</span>"+r.label;
     b.setAttribute("aria-label",ch.name+" reaction: "+r.label);
     b.addEventListener("click",function(){
-      pop();playReaction(ch,r.id);
+      pop();
+      /* close the reactions bar first so it never covers the
+         character's reaction animation */
+      closeSheet();
+      playReaction(ch,r.id);
     });
     rwrap.appendChild(b);
   });
@@ -10861,11 +11401,15 @@ document.getElementById("sheetClose").addEventListener("click",function(){
   pop();closeSheet();
 });
 document.getElementById("dockAstrea").addEventListener("click",function(){
-  pop();selectChar(astrea);
+  pop();
+  if(astrea!==me()){goToPartner();return;}
+  selectChar(astrea);
   if(sheetChar===astrea)closeSheet();else openSheet(astrea);
 });
 document.getElementById("dockHito").addEventListener("click",function(){
-  pop();selectChar(hito);
+  pop();
+  if(hito!==me()){goToPartner();return;}
+  selectChar(hito);
   if(sheetChar===hito)closeSheet();else openSheet(hito);
 });
 /* move ONLY this person to that room's default spot for their mode */
@@ -10887,6 +11431,8 @@ function goToRoom(ch,room,opts){
     refreshChrome();return;
   }
   if(actionLock)cancelAction();
+  if(typeof clearPairWant==="function")clearPairWant();
+  pauseEating(ch);
   var prevActivity=ch.activity;
   if(ch.inMovie){
     if(room==="living"){
@@ -10913,8 +11459,26 @@ function goToRoom(ch,room,opts){
   refreshChrome();
 }
 
+function buildMyModeChips(){
+  var ch=me(),wrap=document.getElementById("myModeChips");
+  if(!wrap)return;
+  document.getElementById("myModeLabel").textContent=
+    ch.name+" · my feeling";
+  wrap.innerHTML="";
+  MODES.forEach(function(m){
+    var b=document.createElement("button");
+    b.className="mode"+(ch.mode===m.id?" sel-"+ch.id:"");
+    b.textContent=m.label;
+    b.setAttribute("aria-label",ch.name+" mode: "+m.label);
+    b.addEventListener("click",function(){
+      pop();setMode(me(),m.id);buildMyModeChips();
+    });
+    wrap.appendChild(b);
+  });
+}
 function openExpand(){
   if(typeof cancelObjectWalk==="function")cancelObjectWalk();
+  buildMyModeChips();
     closeSheet(true);closeChat(true);closeRooms(true);hideChip();
   expandOpen=true;
   var expandEl=document.getElementById("expandsheet");
@@ -10947,6 +11511,7 @@ document.getElementById("btnReset").addEventListener("click",function(){
 });
 function resetHouse(){
   if(typeof clearObjectSelection==="function")clearObjectSelection();
+  if(typeof clearPairWant==="function")clearPairWant();
   closePanels();clearToasts();
   pendingAction=null;actionLock=false;pairClose=false;
   [astrea,hito].forEach(function(ch){
@@ -10961,6 +11526,14 @@ function resetHouse(){
   });
   stopTV();
   cookSession=null;hideCookRing();
+  if(typeof FRIDGE!=="undefined"){
+    FRIDGE.angle=0;FRIDGE.state="closed";FRIDGE.owner=null;
+    FRIDGE.autoCloseAt=0;FRIDGE.autoClosing=false;FRIDGE.selected=null;
+    hideFridgePanel();
+    if(objectClaims.fridge)delete objectClaims.fridge;
+    [astrea,hito].forEach(function(ch){
+      ch.heldSnack=null;setSnackProp(ch,null);});
+  }
   applyRealTimeLight();
   followCam=null;camMode="room";overview=false;
   sun.castShadow=shadowsWanted();renderer.shadowMap.needsUpdate=true;
@@ -11075,11 +11648,13 @@ function refreshActionButtons(){
       (btn.dataset.act==="hug"||btn.dataset.act==="kiss");
     var gated=!gate.ok||actor.sleeping||(actionLock&&!bothTap);
     btn.classList.toggle("gated",gated);
+    btn.classList.toggle("primary",btn.dataset.act==="comfort"&&
+      (receiver.mode==="sulk"||receiver.mode==="sad"));
     btn.setAttribute("aria-disabled",gated?"true":"false");
     btn.title=actor.sleeping?actor.name+" is sleeping":gate.ok?"":gate.reason;
   });
-  var sr=document.getElementById("sheetActReason");
-  if(sr&&sheetChar){
+  var sr=document.getElementById("pairActReason");
+  if(sr){
     var meCh=(typeof me==="function")?me():sheetChar;
     sr.textContent=meCh.sleeping
       ?meCh.name+" is sleeping — wake up first ☾"
@@ -11431,6 +12006,7 @@ function doAction(kind,actorWanted){
   var gate=actionAllowed(kind,actor,target);
   if(!gate.ok){refusal(target,kind,gate.reason);return;}
   if(actionLock)return;
+  if(typeof clearPairWant==="function")clearPairWant();
   if(typeof clearObjectSelection==="function")clearObjectSelection();
   closePanels();
   if(camMode==="movie"&&personRoom(target)!=="living")camMode="room";
@@ -12017,6 +12593,7 @@ var cookSession=null; /* {recipe,workDone,cooks:{},phase,portion,...} */
    single active dish (carried or placed); never shared, never eaten
    by the other. Marked chairs: diningH=Astrea, diningR=Hito. */
 var dishes={astrea:null,hito:null};
+var EAT_SECONDS=3; /* every dish: 3s of eating, then it disappears */
 function markedSeat(ch){return ch.id==="astrea"?SPOTS.diningH:SPOTS.diningR;}
 function dishOf(ch){return dishes[ch.id];}
 function canEat(ch){
@@ -12160,6 +12737,14 @@ function goCookStation(ch){
   setStatus("<b>"+ch.name+"</b> goes to the stove 🍳");
   refreshChrome();
 }
+function ignoreCooking(ch,cook){
+  /* ignore = partner keeps their current job untouched, the cook
+     goes solo; joining later via the stove stays open */
+  say(ch,"I'll keep doing my thing ♡",1.8);
+  setStatus("<b>"+ch.name+"</b> ignores cooking — <b>"+cook.name+
+    "</b> cooks solo 🍳 Tap the stove anytime to join.");
+  refreshChrome();
+}
 function startCooking(ch,recipeId,owner){
   var recipe=RECIPES[recipeId];
   if(!recipe||cookSession)return false;
@@ -12191,7 +12776,6 @@ function startCooking(ch,recipeId,owner){
   queuePrep(ch,"cook-prep",{dur:1.35,face:spot.face,object:"kitchen",
     onStart:function(){
       if(recipe.station==="oven")ovenDoorTarget=1;
-      if(recipe.station==="stove")fridgeDoorTarget=0;
       ch.spoonProp.visible=false;
     },
     onEnd:function(){
@@ -12209,10 +12793,12 @@ function startCooking(ch,recipeId,owner){
   var p=ch.partner;
   if(!p.sleeping&&!p.inMovie){
     showToast("cookInvite","<b>"+p.name+"</b>, "+ch.name+" is cooking "+
-      recipe.icon+" "+recipe.name+" — join to halve the time?",
-      [{label:"🍳 Join cooking",primary:true,fn:function(){joinCooking(p);}},
-       {label:"🪑 Wait at table",fn:function(){waitAtTable(p);}},
-       {label:"💬 Request dish",fn:function(){requestDish(p);}}],30000);
+      recipe.icon+" "+recipe.name+" — join to halve the time, "+
+      "wait, request, or ignore?",
+      [{label:"🍳 Join",primary:true,fn:function(){joinCooking(p);}},
+       {label:"🪑 Wait",fn:function(){waitAtTable(p);}},
+       {label:"💬 Request",fn:function(){requestDish(p);}},
+       {label:"Ignore",fn:function(){ignoreCooking(p,ch);}}],30000);
   }
   followToRoom(ch,"kitchen");
   refreshChrome();
@@ -12281,6 +12867,7 @@ function waitAtTable(ch){
   refreshChrome();
 }
 function standFromTable(ch){
+  pauseEating(ch);
   clearTasks(ch);ch.busy=false;
   queueWalk(ch,SPOTS.kitchenCenter,{});
   queueDo(ch,9999,"standIdle",{face:0.4});
@@ -12314,26 +12901,32 @@ function startEating(ch){
 }
 function finishDish(ch){
   var d=dishes[ch.id];if(!d)return;
-  d.state="empty";
-  if(d.mesh.userData.food)d.mesh.userData.food.visible=false;
+  var recipe=RECIPES[d.recipeId];
+  /* 3s eaten: the dish disappears by itself, no plate to clear */
+  d.state="done";d.portion=0;
+  d.mesh.visible=false;
+  if(d.mesh.userData.food){
+    d.mesh.userData.food.visible=true; /* reset for the next dish */
+    d.mesh.userData.food.scale.set(1,1,1);
+  }
+  dishes[ch.id]=null;
+  if(cookSession&&cookSession.phase==="done")cookSession=null;
   ch.busy=false;say(ch,"so full ♥",2);
   spawnParticles(headPos(ch),"heart",5,{size:0.28});
-  setStatus("🍽 <b>"+ch.name+"</b> finished — empty plate");
-  recordMoment("🍽",ch.name+" finished "+RECIPES[d.recipeId].name);
-  showToast("clearDish","<b>"+ch.name+"</b>'s plate is empty",
-    [{label:"Clear plate",primary:true,fn:function(){
-        d.mesh.visible=false;
-        if(d.mesh.userData.food)d.mesh.userData.food.visible=true;
-        dishes[ch.id]=null;
-        if(cookSession&&cookSession.phase==="done")cookSession=null;
-        setStatus("Plate cleared ♥");
-        refreshChrome();
-      }},
-     {label:"Leave it",fn:function(){}}],30000);
+  setStatus("🍽 <b>"+ch.name+"</b> finished the "+recipe.name+" ♥");
+  recordMoment("🍽",ch.name+" finished "+recipe.name);
   /* seated again: gentle waiting, partner dish untouched */
   clearTasks(ch);
-  queueDo(ch,99999,"sitWait",{face:markedSeat(ch).face});
+  queueDo(ch,99999,"sitWait",{face:markedSeat(ch).face,
+    onStart:function(){hideProps(ch);}});
   refreshChrome();
+}
+function pauseEating(ch){
+  /* interrupted mid-bite: dish waits placed, remaining time kept */
+  var d=dishes[ch.id];
+  if(d&&d.state==="eating"){
+    d.state="placed";ch.busy=false;ch.spoonProp.visible=false;
+  }
 }
 function requestDish(ch){
   /* choose a recipe; partner cooks it FOR the requester */
@@ -12357,7 +12950,7 @@ function requestDish(ch){
               return;}
             cookFor(cook,ch,id);
           }},
-         {label:"Not now",fn:function(){
+         {label:"Ignore",fn:function(){
             say(cook,"next time ♡",1.8);
           }}],30000);
     }};
@@ -12410,7 +13003,7 @@ function finishCooking(){
             },1500);
             setTimeout(function(){clearInterval(iv);},90000);
           }},
-         {label:"Later",fn:function(){}}],30000);
+         {label:"Ignore",fn:function(){}}],30000);
     },800);
   }
   refreshChrome();
@@ -12462,6 +13055,8 @@ function offerPlace(ch){
   if(!dishes[p.id]||dishes[p.id]===d)
     btns.push({label:"♥ Place for "+p.name,primary:ownerId===p.id,
       fn:function(){placeAndSit(ch,p);}});
+  btns.push({label:"🧊 Store in fridge",fn:function(){
+    fridgeUse(ch,"storeDish");}});
   btns.push({label:"Keep carrying",fn:function(){
     setStatus("<b>"+ch.name+"</b> keeps carrying — tap the dining table to place it");
   }});
@@ -12511,7 +13106,7 @@ function placeAndSit(carrier,owner){
         [{label:"🪑 Sit & eat",primary:true,fn:function(){
             sitAndEat(owner);
           }},
-         {label:"Later",fn:function(){}}],60000);
+         {label:"Ignore",fn:function(){}}],60000);
       say(owner,"for me?! ♥",2.2);
       refreshChrome();
     }});
@@ -12549,7 +13144,7 @@ function finishMeal(){
 var _ringV=null;
 function hideCookRing(){
   var el=document.getElementById("cookRing");
-  if(el)el.classList.remove("show");
+  if(el)el.classList.remove("show","ready");
 }
 function updateCooking(dt){
   if(cookSession){
@@ -12585,30 +13180,30 @@ function updateCooking(dt){
   [astrea,hito].forEach(function(ch){
     var d=dishes[ch.id];
     if(d&&d.state==="eating"&&ch.poseName==="eat"&&canEat(ch)){
-      d.portion-=dt/28;
+      d.portion-=dt/EAT_SECONDS; /* 3s for every dish */
       if(d.mesh.userData.food){
-        var sc=Math.max(0.12,d.portion);
-        d.mesh.userData.food.scale.set(sc,Math.max(0.25,d.portion),sc);
+        var sc=Math.max(0.08,Math.min(1,d.portion));
+        d.mesh.userData.food.scale.set(sc,Math.max(0.15,sc),sc);
       }
-      if(Math.random()<dt*0.2)
-        say(ch,pick(["yum ♡","so good ♥","more please ♪",
-          RECIPES[d.recipeId].icon+" ♥"]),1.8);
-      if(d.portion<=0.12)finishDish(ch);
+      if(d.portion<=0)finishDish(ch); /* dish disappears */
     }
   });
-  /* progress ring above the station, never over a face */
+  /* small wait pill above the station, clamped on screen */
   if(ring&&(sess.phase==="cooking"||sess.phase==="ready")){
     if(!_ringV)_ringV=new THREE.Vector3();
     var sp2=stationPos(sess.recipe);
-    _ringV.set(sp2.x,sp2.y+1.15,sp2.z).project(camera);
+    _ringV.set(sp2.x,sp2.y+0.78,sp2.z).project(camera);
     var behind=_ringV.z>1;
     ring.classList.toggle("show",!behind);
+    ring.classList.toggle("ready",sess.phase==="ready");
     if(!behind){
-      ring.style.left=Math.round((_ringV.x*0.5+0.5)*viewW)+"px";
-      ring.style.top=Math.round((-_ringV.y*0.5+0.5)*viewH)+"px";
+      ring.style.left=Math.round(clamp((_ringV.x*0.5+0.5)*viewW,
+        56,Math.max(56,viewW-56)))+"px";
+      ring.style.top=Math.round(clamp((-_ringV.y*0.5+0.5)*viewH,
+        62,Math.max(62,viewH-70)))+"px";
       var frac2=clamp(sess.workDone/sess.recipe.total,0,1);
       var fg=document.getElementById("cookRingFg");
-      var circ=2*Math.PI*31;
+      var circ=2*Math.PI*15;
       fg.style.strokeDasharray=circ;
       fg.style.strokeDashoffset=circ*(1-frac2);
       document.getElementById("cookRingIcon").textContent=
@@ -12621,6 +13216,923 @@ function updateCooking(dt){
     }
   }else if(ring)ring.classList.remove("show");
 }
+
+/* ================= REFRIGERATOR INVENTORY =================
+   Household inventory logic from life-sim games (Sims-style):
+   the fridge is shared storage — cooked dishes are stored as
+   leftovers ("put away"), taken back out later ("get leftovers"),
+   snacks/drinks stack in a slot, everything has a freshness life
+   (the fridge slows spoilage, it does not stop it), spoiled food
+   is cleaned out, and capacity is finite (12 slots = 3 shelves x 4,
+   matching the visible interior). Shelf zones follow real food
+   storage: leftovers top, snacks/drinks middle, fruit crisper. */
+var SNACKS={
+  cupcake:{icon:"🧁",name:"Cupcake",kind:"snack",hunger:16,keep:5},
+  pudding:{icon:"🍮",name:"Pudding",kind:"snack",hunger:14,keep:4},
+  yogurt:{icon:"🥄",name:"Yogurt cup",kind:"snack",hunger:13,keep:6},
+  milk:{icon:"🥛",name:"Strawberry milk",kind:"drink",hunger:12,keep:7},
+  juice:{icon:"🧃",name:"Orange juice",kind:"drink",hunger:10,keep:14},
+  apple:{icon:"🍎",name:"Apple",kind:"fruit",hunger:12,keep:10}
+};
+var FRIDGE_SHELVES=[
+  {label:"Top shelf",hint:"leftovers & dishes"},
+  {label:"Middle shelf",hint:"snacks & drinks"},
+  {label:"Crisper shelf",hint:"fruit & fresh things"}];
+var FRIDGE_CAP=12,FRIDGE_STACK_MAX=6,DISH_KEEP_DAYS=2;
+function fridgeSlotShelf(i){return Math.floor(i/4);}
+function fridgeSlotPos(i){
+  return {x:0.08,y:FRIDGE.shelfY[fridgeSlotShelf(i)],
+    z:FRIDGE.slotZ[i%4]};
+}
+function makeSnackMesh(snackId){
+  var g=new THREE.Group();
+  if(snackId==="cupcake"){
+    put(g,cyl(0.075,0.055,0.09,0xf2a65e,0.7),0,0.045,0);
+    var fr=sph(0.082,0xf6b8cd,0.6);fr.scale.set(1,0.72,1);
+    put(g,fr,0,0.115,0);
+    put(g,sph(0.032,0xe0547f,0.45),0,0.175,0);
+  }else if(snackId==="pudding"){
+    put(g,cyl(0.085,0.065,0.07,0xffffff,0.5),0,0.035,0);
+    put(g,cyl(0.078,0.078,0.045,0xf7d774,0.55),0,0.09,0);
+    put(g,cyl(0.05,0.05,0.02,0xc97b4a,0.5),0,0.12,0);
+  }else if(snackId==="yogurt"){
+    put(g,cyl(0.07,0.055,0.11,0xbcd7f2,0.55),0,0.055,0);
+    put(g,cyl(0.072,0.072,0.02,0xffffff,0.5),0,0.12,0);
+    put(g,sph(0.03,0xf2789f,0.5),0,0.14,0);
+  }else if(snackId==="milk"){
+    put(g,cyl(0.055,0.06,0.19,0xfbd3e0,0.4),0,0.095,0);
+    put(g,cyl(0.032,0.045,0.05,0xffffff,0.5),0,0.21,0);
+    put(g,cyl(0.034,0.034,0.03,0xf2789f,0.5),0,0.245,0);
+  }else if(snackId==="juice"){
+    put(g,rbox(0.1,0.16,0.07,0xf7b733,0.6),0,0.08,0);
+    put(g,rbox(0.102,0.05,0.072,0xffffff,0.6),0,0.1,0);
+    put(g,cyl(0.011,0.011,0.13,0xffffff,0.5),0.03,0.2,0,0,0,-0.35);
+  }else{ /* apple */
+    var ap=sph(0.078,0xe0547f,0.45);ap.scale.set(1,0.92,1);
+    put(g,ap,0,0.075,0);
+    put(g,cyl(0.01,0.013,0.06,0x8a5a3b,0.7),0,0.16,0,0,0,0.25);
+    var leaf=sph(0.032,0x7fbf6a,0.6);leaf.scale.set(1.4,0.35,0.7);
+    put(g,leaf,0.045,0.175,0,0,0,-0.5);
+  }
+  return g;
+}
+function setSnackProp(ch,snackId){
+  if(!ch.snackProp)return;
+  while(ch.snackProp.children.length)
+    ch.snackProp.remove(ch.snackProp.children[0]);
+  if(snackId){
+    var m=makeSnackMesh(snackId);
+    m.scale.setScalar(1.12);m.position.y=-0.08;
+    ch.snackProp.add(m);
+  }
+  ch.snackProp.visible=!!snackId;
+}
+function fridgeItemMesh(item){
+  var g=new THREE.Group();
+  if(item.kind==="dish"){
+    var d=makeDishMesh(item.recipeId);
+    d.visible=true;d.scale.setScalar(0.38);
+    d.rotation.y=0.5;
+    g.add(d);
+  }else{
+    var n=Math.min(item.qty,3);
+    for(var i=0;i<n;i++){
+      var m=makeSnackMesh(item.snackId);
+      m.scale.setScalar(0.92);
+      m.position.set((i-(n-1)/2)*0.045,0,(i%2?0.055:-0.04));
+      m.rotation.y=i*0.7;
+      g.add(m);
+    }
+  }
+  return g;
+}
+function fridgeRefreshSlotMesh(i){
+  var item=FRIDGE.items[i];
+  if(item&&item.mesh){FRIDGE.group.remove(item.mesh);item.mesh=null;}
+  if(!item)return;
+  var pos=fridgeSlotPos(i);
+  item.mesh=fridgeItemMesh(item);
+  item.mesh.position.set(pos.x,pos.y,pos.z);
+  FRIDGE.group.add(item.mesh);
+  tag(item.mesh,"fridge"); /* tapping stored food = tapping fridge */
+}
+function fridgeInitStock(){
+  FRIDGE.items=[];
+  for(var i=0;i<FRIDGE_CAP;i++)FRIDGE.items.push(null);
+  var now=Date.now();
+  function putItem(slot,item){
+    item.storedAt=now-Math.floor(Math.random()*3600e3*5);
+    FRIDGE.items[slot]=item;fridgeRefreshSlotMesh(slot);
+  }
+  putItem(1,{kind:"snack",snackId:"pudding",qty:1,by:null});
+  putItem(4,{kind:"snack",snackId:"cupcake",qty:2,by:null});
+  putItem(5,{kind:"snack",snackId:"milk",qty:2,by:null});
+  putItem(6,{kind:"snack",snackId:"juice",qty:2,by:null});
+  putItem(8,{kind:"snack",snackId:"apple",qty:2,by:null});
+  putItem(9,{kind:"snack",snackId:"yogurt",qty:1,by:null});
+}
+function fridgeCounts(){
+  var used=0,dishesN=0,snacksN=0,spoiled=0;
+  FRIDGE.items.forEach(function(it){
+    if(!it)return;used++;
+    if(it.kind==="dish")dishesN++;else snacksN+=it.qty;
+    if(fridgeFresh(it).spoiled)spoiled++;
+  });
+  return {used:used,dishes:dishesN,snacks:snacksN,spoiled:spoiled,
+    free:FRIDGE_CAP-used};
+}
+function fridgeSummary(){
+  var c=fridgeCounts();
+  if(!c.used)return "🧊 Empty — cook a dish to store ♥";
+  var parts=["🧊 "+c.used+"/"+FRIDGE_CAP];
+  if(c.dishes)parts.push(c.dishes+(c.dishes===1?" dish":" dishes"));
+  if(c.snacks)parts.push(c.snacks+(c.snacks===1?" snack":" snacks"));
+  if(c.spoiled)parts.push("⚠ "+c.spoiled+" spoiled");
+  return parts.join(" · ");
+}
+function fridgeFresh(item){
+  var keepDays=item.kind==="dish"?DISH_KEEP_DAYS
+    :SNACKS[item.snackId].keep;
+  var keepMs=keepDays*24*3600e3;
+  var leftMs=item.storedAt+keepMs-Date.now();
+  var frac=clamp(leftMs/keepMs,0,1);
+  var label;
+  if(leftMs<=0)label="spoiled — clean it out";
+  else if(leftMs>36*3600e3)label="fresh · "+Math.ceil(leftMs/86400e3)+"d left";
+  else if(leftMs>90*60e3)label="good · "+Math.ceil(leftMs/3600e3)+"h left";
+  else label="use soon · "+Math.max(1,Math.ceil(leftMs/60e3))+"m left";
+  return {frac:frac,spoiled:leftMs<=0,soon:frac<0.22,label:label};
+}
+function fridgeItemName(item){
+  return item.kind==="dish"
+    ?RECIPES[item.recipeId].icon+" "+RECIPES[item.recipeId].name
+    :SNACKS[item.snackId].icon+" "+SNACKS[item.snackId].name;
+}
+function fridgeFindStack(snackId){
+  for(var i=0;i<FRIDGE_CAP;i++){
+    var it=FRIDGE.items[i];
+    if(it&&it.kind==="snack"&&it.snackId===snackId&&
+       it.qty<FRIDGE_STACK_MAX&&!fridgeFresh(it).spoiled)return i;
+  }
+  return -1;
+}
+function fridgeFindSlot(kind,snackId){
+  if(kind==="snack"){
+    var st=fridgeFindStack(snackId);
+    if(st>=0)return st;
+  }
+  var pref=kind==="dish"?[0,1,2]
+    :SNACKS[snackId].kind==="fruit"?[2,1,0]:[1,0,2];
+  for(var s=0;s<3;s++)
+    for(var c=0;c<4;c++){
+      var i=pref[s]*4+c;
+      if(!FRIDGE.items[i])return i;
+    }
+  return -1;
+}
+function fridgeOldestSnack(){
+  var best=-1,bestAt=Infinity;
+  FRIDGE.items.forEach(function(it,i){
+    if(it&&it.kind==="snack"&&!fridgeFresh(it).spoiled&&
+       it.storedAt<bestAt){bestAt=it.storedAt;best=i;}
+  });
+  return best;
+}
+function fridgeRemoveSlot(i){
+  var item=FRIDGE.items[i];
+  if(item&&item.mesh)FRIDGE.group.remove(item.mesh);
+  FRIDGE.items[i]=null;
+  if(FRIDGE.selected===i)FRIDGE.selected=null;
+  return item;
+}
+/* ---- item transfers: mesh changes hands only at grip contact ---- */
+function fridgeStoreDishAt(ch,slot){
+  var d=carryingDish(ch);if(!d)return false;
+  var ownerId=null;
+  [astrea,hito].forEach(function(c){
+    if(dishes[c.id]===d)ownerId=c.id;});
+  FRIDGE.items[slot]={kind:"dish",recipeId:d.recipeId,qty:1,
+    storedAt:Date.now(),by:ch.id};
+  fridgeRefreshSlotMesh(slot);
+  if(ownerId)dishes[ownerId]=null;
+  detachDishFromHand(ch);
+  d.mesh.visible=false;scene.add(d.mesh);d.mesh.scale.setScalar(1);
+  if(cookSession&&(cookSession.phase==="serving"||
+     cookSession.phase==="done"))cookSession=null;
+  recordMoment("🧊",ch.name+" stored "+RECIPES[d.recipeId].name+
+    " in the fridge");
+  return true;
+}
+function fridgeTakeDishAt(ch,slot){
+  var item=FRIDGE.items[slot];
+  if(!item||item.kind!=="dish")return false;
+  fridgeRemoveSlot(slot);
+  var mesh=makeDishMesh(item.recipeId);
+  mesh.visible=true;mesh.scale.setScalar(1);
+  var d={recipeId:item.recipeId,mesh:mesh,owner:ch.id,
+    carrier:ch.id,state:"carried",portion:1};
+  dishes[ch.id]=d;
+  attachDishToHand(ch,d);
+  return true;
+}
+function fridgeTakeSnackAt(ch,slot){
+  var item=FRIDGE.items[slot];
+  if(!item||item.kind!=="snack")return false;
+  var snackId=item.snackId;
+  item.qty--;
+  if(item.qty<=0)fridgeRemoveSlot(slot);
+  else fridgeRefreshSlotMesh(slot);
+  ch.heldSnack=snackId;
+  setSnackProp(ch,snackId);
+  return true;
+}
+function fridgePutBackSnackAt(ch,slot){
+  var snackId=ch.heldSnack;if(!snackId)return false;
+  var item=FRIDGE.items[slot];
+  if(item&&item.kind==="snack"&&item.snackId===snackId){
+    item.qty++;fridgeRefreshSlotMesh(slot);
+  }else{
+    FRIDGE.items[slot]={kind:"snack",snackId:snackId,qty:1,
+      storedAt:Date.now(),by:ch.id};
+    fridgeRefreshSlotMesh(slot);
+  }
+  ch.heldSnack=null;setSnackProp(ch,null);
+  return true;
+}
+/* ---- inventory panel ---- */
+function hideFridgePanel(){
+  FRIDGE.panel=false;
+  var el=document.getElementById("fridgePanel");
+  if(el)el.classList.remove("show");
+}
+function openFridgePanel(ch){
+  closePanels(); /* one panel at a time; door stays open */
+  renderFridgePanel(ch);
+  FRIDGE.panel=true;
+  document.getElementById("fridgePanel").classList.add("show");
+}
+function renderFridgePanel(ch){
+  ch=ch||FRIDGE.owner||me();
+  document.getElementById("fridgeSub").textContent=
+    fridgeSummary()+" · "+ch.name+" is looking";
+  var html="";
+  for(var shelf=0;shelf<3;shelf++){
+    html+="<div class='fshelf'><div class='flabel'><span>"+
+      FRIDGE_SHELVES[shelf].label+"</span><span>"+
+      FRIDGE_SHELVES[shelf].hint+"</span></div><div class='fslots'>";
+    for(var c=0;c<4;c++){
+      var i=shelf*4+c,item=FRIDGE.items[i];
+      if(!item){
+        html+="<button class='fslot empty' data-slot='"+i+
+          "' aria-label='Empty slot'><span class='fic2'>·</span>"+
+          "<span class='fname'>empty</span></button>";
+      }else{
+        var fr=fridgeFresh(item);
+        var icon=item.kind==="dish"?RECIPES[item.recipeId].icon
+          :SNACKS[item.snackId].icon;
+        var name=item.kind==="dish"?RECIPES[item.recipeId].name
+          :SNACKS[item.snackId].name;
+        html+="<button class='fslot"+(FRIDGE.selected===i?" sel":"")+
+          (fr.spoiled?" spoiled":fr.soon?" soon":"")+"' data-slot='"+i+
+          "' aria-label='"+name+", "+fr.label+"'>"+
+          (item.qty>1?"<span class='fqty'>×"+item.qty+"</span>":"")+
+          "<span class='fic2'>"+icon+"</span>"+
+          "<span class='fname'>"+name+"</span>"+
+          "<span class='ffresh'><i style='width:"+
+          Math.round(fr.frac*100)+"%'></i></span></button>";
+      }
+    }
+    html+="</div></div>";
+  }
+  document.getElementById("fridgeShelves").innerHTML=html;
+  document.querySelectorAll("#fridgeShelves .fslot").forEach(function(b){
+    b.addEventListener("click",function(){
+      pop();
+      var i=Number(b.dataset.slot);
+      FRIDGE.selected=FRIDGE.items[i]?i:null;
+      renderFridgePanel(ch);
+    });
+  });
+  /* detail / contextual actions */
+  var det=document.getElementById("fridgeDetail");
+  var sel=FRIDGE.selected!=null?FRIDGE.items[FRIDGE.selected]:null;
+  var counts=fridgeCounts();
+  var dhtml="",btns=[];
+  if(sel){
+    var fr2=fridgeFresh(sel);
+    dhtml="<div class='dtitle'>"+fridgeItemName(sel)+
+      (sel.qty>1?" ×"+sel.qty:"")+"</div><div class='dsub'>"+
+      (sel.kind==="dish"
+        ?"Leftover dish"+(sel.by?" stored by "+
+          charById(sel.by).name:"")+" · "+fr2.label
+        :SNACKS[sel.snackId].kind+" · "+fr2.label)+"</div>";
+    if(fr2.spoiled){
+      btns.push({id:"throw",label:"🧹 Clean out",primary:true});
+    }else if(sel.kind==="dish"){
+      var hasDish=!!dishes[ch.id]||!!carryingDish(ch);
+      btns.push({id:"takeDish",label:"🍽 Take dish",primary:true,
+        disabled:hasDish||!!ch.heldSnack,
+        why:hasDish?"You already have a dish — one per person ♥"
+          :ch.heldSnack?"Hands full — eat or put back the snack first":""});
+      btns.push({id:"throw",label:"Throw away",danger:true});
+    }else{
+      btns.push({id:"takeSnack",label:"🧁 Take one",primary:true,
+        disabled:!!carryingDish(ch)||!!ch.heldSnack,
+        why:carryingDish(ch)?"Hands full with a dish ♥"
+          :ch.heldSnack?"Already holding a snack ♥":""});
+      btns.push({id:"throw",label:"Throw away",danger:true});
+    }
+  }else{
+    dhtml="<div class='dtitle'>"+(counts.used
+      ?"Tap food to take it out ♥":"Nothing stored yet")+"</div>"+
+      "<div class='dsub'>"+(counts.used
+        ?"Dishes keep "+DISH_KEEP_DAYS+" days chilled. "+
+         "Snacks stack in one slot."
+        :"Cook a dish, then tap the fridge while carrying it "+
+         "to store it as a leftover.")+"</div>";
+    if(carryingDish(ch))
+      btns.push({id:"storeDish",label:"🧊 Store carried dish",
+        primary:true,disabled:counts.free===0,
+        why:counts.free===0?"Fridge is full ("+FRIDGE_CAP+"/"+
+          FRIDGE_CAP+") — eat or clear something first":""});
+    if(ch.heldSnack)
+      btns.push({id:"putBack",label:"🧊 Put snack back",primary:true,
+        disabled:fridgeFindSlot("snack",ch.heldSnack)<0,
+        why:"Fridge is full — no room for it"});
+    if(counts.spoiled)
+      btns.push({id:"clean",label:"🧹 Clean out spoiled ("+
+        counts.spoiled+")"});
+    btns.push({id:"closeDoor",label:"Close fridge"});
+  }
+  dhtml+="<div class='drow'>"+btns.map(function(b){
+    return "<button data-fact='"+b.id+"'"+
+      (b.primary?" class='primary'":b.danger?" class='danger'":"")+
+      (b.disabled?" disabled title='"+(b.why||"")+"'":"")+">"+
+      b.label+"</button>";
+  }).join("")+"</div>";
+  var whyBtn=btns.filter(function(b){return b.disabled&&b.why;})[0];
+  if(whyBtn)dhtml+="<div class='dsub' style='margin:7px 0 0'>"+
+    whyBtn.why+"</div>";
+  det.innerHTML=dhtml;
+  det.querySelectorAll("button[data-fact]").forEach(function(b){
+    b.addEventListener("click",function(){
+      pop();fridgePanelAction(ch,b.dataset.fact);
+    });
+  });
+}
+function fridgePanelAction(ch,action){
+  FRIDGE.autoCloseAt=0;
+  if(FRIDGE.owner!==ch||FRIDGE.state!=="open"){
+    setStatus("🧊 The fridge door is closed — tap the fridge to open it.");
+    hideFridgePanel();return;
+  }
+  var slot=FRIDGE.selected;
+  if(action==="closeDoor"){fridgeFinishClose(ch);return;}
+  if(action==="storeDish"){
+    var s1=fridgeFindSlot("dish");
+    if(s1<0){setStatus("🧊 Fridge is full — eat or clear something first.");return;}
+    ch._fridgeItemHand=true;
+    fridgeReachAction(ch,s1,function(){
+      fridgeStoreDishAt(ch,s1);renderFridgePanel(ch);
+      say(ch,"saved for later ♡",1.8);
+      setStatus("🧊 <b>"+ch.name+"</b> stored the dish as a leftover ♥");
+    },function(){fridgeBrowseIdle(ch);renderFridgePanel(ch);});
+    return;
+  }
+  if(action==="putBack"){
+    var s2=fridgeFindSlot("snack",ch.heldSnack);
+    if(s2<0){setStatus("🧊 Fridge is full — no room for it.");return;}
+    var nm=SNACKS[ch.heldSnack].name;
+    ch._fridgeItemHand=true;
+    fridgeReachAction(ch,s2,function(){
+      fridgePutBackSnackAt(ch,s2);renderFridgePanel(ch);
+      setStatus("🧊 <b>"+ch.name+"</b> put the "+nm+" back ♥");
+    },function(){fridgeBrowseIdle(ch);renderFridgePanel(ch);});
+    return;
+  }
+  if(action==="clean"){
+    var spoiledSlots=[];
+    FRIDGE.items.forEach(function(it,i){
+      if(it&&fridgeFresh(it).spoiled)spoiledSlots.push(i);});
+    if(!spoiledSlots.length)return;
+    fridgeReachAction(ch,spoiledSlots[0],function(){
+      spoiledSlots.forEach(function(i){fridgeRemoveSlot(i);});
+      say(ch,"all clean ♡",1.8);
+      setStatus("🧹 <b>"+ch.name+"</b> cleaned out the spoiled food ♥");
+      recordMoment("🧹",ch.name+" cleaned the fridge");
+    },function(){fridgeBrowseIdle(ch);renderFridgePanel(ch);});
+    return;
+  }
+  if(slot==null||!FRIDGE.items[slot]){renderFridgePanel(ch);return;}
+  if(action==="takeDish"){
+    var recipeId=FRIDGE.items[slot].recipeId;
+    fridgeReachAction(ch,slot,function(){
+      fridgeTakeDishAt(ch,slot);renderFridgePanel(ch);
+      say(ch,RECIPES[recipeId].icon+" leftovers!",1.8);
+    },function(){
+      hideFridgePanel();
+      fridgeCloseSeq(ch,function(){
+        ch.busy=true;
+        setStatus(RECIPES[recipeId].icon+" <b>"+ch.name+
+          "</b> took the "+RECIPES[recipeId].name+" out ♥");
+        offerPlace(ch);
+        refreshChrome();
+      });
+    });
+    return;
+  }
+  if(action==="takeSnack"){
+    var snackId=FRIDGE.items[slot].snackId;
+    fridgeReachAction(ch,slot,function(){
+      fridgeTakeSnackAt(ch,slot);renderFridgePanel(ch);
+    },function(){
+      hideFridgePanel();
+      fridgeCloseSeq(ch,function(){
+        setStatus(SNACKS[snackId].icon+" <b>"+ch.name+"</b> took a "+
+          SNACKS[snackId].name+" ♥");
+        offerHeldSnack(ch);
+        refreshChrome();
+      });
+    });
+    return;
+  }
+  if(action==="throw"){
+    var item=FRIDGE.items[slot];
+    var wasSpoiled=fridgeFresh(item).spoiled;
+    var nm2=fridgeItemName(item);
+    fridgeReachAction(ch,slot,function(){
+      fridgeRemoveSlot(slot);
+      say(ch,wasSpoiled?"spoiled… sorry":"okay, cleared",1.8);
+      setStatus("🧹 <b>"+ch.name+"</b> cleared out "+nm2);
+    },function(){fridgeBrowseIdle(ch);renderFridgePanel(ch);});
+    return;
+  }
+}
+/* ---- choreography: staging, swing sector, hand-driven door ---- */
+function fridgeClearTasks(ch){
+  FRIDGE.suppressRelease=true;
+  clearTasks(ch);
+  FRIDGE.suppressRelease=false;
+}
+function fridgeSetArm(ch){
+  /* dish/snack occupies the right hand -> left hand works the door */
+  ch.fridgeArm=(ch.carrying||ch.heldSnack)?"L":"R";
+}
+function fridgePartnerInSweep(ch){
+  var p=ch.partner;
+  return fridgeSweepContains(p.root.position.x,p.root.position.z,0.02)
+    ?p:null;
+}
+function fridgeStepAside(p){
+  if(p.seated||p.sleeping||p.inMovie||p.busy)return;
+  var tx=-15.72,tz=clamp(p.root.position.z,-2.35,-0.75);
+  if(blocked(tx,tz,0.18)){tx=-15.6;tz=-1.6;}
+  if(!blocked(tx,tz,0.18))
+    p.stepAside={x:tx,z:tz,until:nowT+2.2};
+}
+function fridgeBrowseIdle(ch){
+  fridgeSetArm(ch);
+  ch.busy=true;ch.homeRoom="kitchen";
+  fridgeClearTasks(ch);
+  queueDo(ch,99999,"fridgeBrowse",{face:-Math.PI/2});
+}
+function fridgeReachAction(ch,slot,gripFn,doneFn){
+  /* reach to the item's shelf, grip at contact, withdraw, settle
+     back at the front spot. Item transfers only inside gripFn. */
+  var shelf=fridgeSlotShelf(slot);
+  var colZ=FRIDGE.slotZ[slot%4];
+  ch.fridgeReachY=shelf;
+  /* item hand reaches (store/put-back/take); otherwise the free
+     hand reaches while the dish/snack stays safe in the right */
+  ch.fridgeArm=(ch._fridgeItemHand||
+    (!ch.carrying&&!ch.heldSnack))?"R":"L";
+  ch._fridgeItemHand=false;
+  ch.busy=true;
+  fridgeClearTasks(ch);
+  var gripped=false;
+  queueSeq(ch,[
+    {dur:1.15,to:{x:FRIDGE.frontSpot.x,z:FRIDGE.frontSpot.z+colZ*0.35},
+     toY:0,toLie:0,face:-Math.PI/2+colZ*0.55,pose:"fridgeReach",
+     onTick:function(q){
+       if(!gripped&&q>=0.42){
+         gripped=true;
+         blip(920,0.09,"sine",0.028);
+         spawnParticles(new THREE.Vector3(-16.95,
+           FRIDGE.shelfY[shelf]+0.25,FRIDGE.z+colZ),
+           "spark",3,{size:0.18});
+         if(gripFn)gripFn();
+       }
+     }},
+    {dur:0.45,to:{x:FRIDGE.frontSpot.x,z:FRIDGE.frontSpot.z},
+     toY:0,toLie:0,face:-Math.PI/2,pose:"fridgeStep"}
+  ],function(){if(doneFn)doneFn();});
+}
+function fridgeOpenSeq(ch,after){
+  /* at handleSpot: grip -> seal-break -> pull stepping clear of the
+     swing -> step in front of the opening. Door angle is driven by
+     the hand phase, never by a free lerp. */
+  if(!claimObject("fridge",ch)){
+    setStatus("🧊 <b>"+ch.partner.name+"</b> is using the fridge ♥");
+    return;
+  }
+  FRIDGE.owner=ch;FRIDGE.state="opening";FRIDGE.autoCloseAt=0;
+  ch.busy=true;ch.homeRoom="kitchen";
+  fridgeSetArm(ch);
+  var partner=fridgePartnerInSweep(ch);
+  var phases=[];
+  if(partner){
+    say(ch,"excuse me ♡",1.8);
+    fridgeStepAside(partner);
+    phases.push({dur:0.9,to:{x:FRIDGE.handleSpot.x,z:FRIDGE.handleSpot.z},
+      toY:0,toLie:0,face:-Math.PI/2,pose:"fridgeGrip"});
+  }
+  var sealPopped=false,swingSound=false,stopSound=false;
+  phases.push(
+    {dur:0.55,to:{x:FRIDGE.handleSpot.x,z:FRIDGE.handleSpot.z},
+     toY:0,toLie:0,face:-Math.PI/2,pose:"fridgeGrip",
+     onTick:function(q){
+       /* magnetic seal resists, then breaks with a soft pop */
+       FRIDGE.angle=0.07*keysAt([[0,0],[0.72,0],[1,1]],q);
+       if(!sealPopped&&q>0.74){
+         sealPopped=true;
+         blip(170,0.16,"sine",0.05);
+         say(ch,"cold! ♡",1.2);
+       }
+     }},
+    {dur:1.15,to:{x:FRIDGE.clearSpot.x,z:FRIDGE.clearSpot.z},
+     toY:0,toLie:0,face:-Math.PI/2+0.3,pose:"fridgePull",
+     onTick:function(q){
+       FRIDGE.angle=FRIDGE.openAngle*keysAt(
+         [[0,0.039],[0.22,0.08],[0.5,0.44],[0.78,0.87],
+          [0.92,1.015],[1,1]],q);
+       if(!swingSound&&q>0.3){swingSound=true;
+         blip(95,0.35,"triangle",0.022);}
+       if(!stopSound&&q>0.92){stopSound=true;
+         blip(125,0.12,"triangle",0.035);FRIDGE.shudder=0.5;}
+     },
+     onEnd:function(){
+       FRIDGE.state="open";FRIDGE.openSince=nowT;FRIDGE.beeped=false;
+       /* partner routing must respect the now-open panel */
+       var p=ch.partner;
+       if(p.task&&p.task.type==="walk"&&typeof repathWalk==="function")
+         repathWalk(p,p.task);
+     }},
+    {dur:0.65,to:{x:FRIDGE.frontSpot.x,z:FRIDGE.frontSpot.z},
+     toY:0,toLie:0,face:-Math.PI/2,pose:"fridgeStep"});
+  fridgeClearTasks(ch);
+  queueSeq(ch,phases,function(){if(after)after();});
+  followToRoom(ch,"kitchen");
+  refreshChrome();
+}
+function fridgeCloseSeq(ch,after){
+  /* at/near frontSpot: step back pushing the door, cam hinge takes
+     the last degrees, magnetic gasket pulls the final inch shut. */
+  hideFridgePanel();
+  FRIDGE.state="closing";FRIDGE.autoClosing=false;
+  FRIDGE.autoCloseAt=0;
+  fridgeSetArm(ch);
+  var partner=fridgePartnerInSweep(ch);
+  var phases=[];
+  var pos=ch.root.position;
+  if(Math.hypot(pos.x-FRIDGE.frontSpot.x,
+       pos.z-FRIDGE.frontSpot.z)>0.85){
+    phases.push({dur:0.6,to:{x:FRIDGE.frontSpot.x,z:FRIDGE.frontSpot.z},
+      toY:0,toLie:0,face:-Math.PI/2,pose:"fridgeStep"});
+  }
+  if(partner){
+    say(ch,"excuse me ♡",1.8);
+    fridgeStepAside(partner);
+    phases.push({dur:0.9,to:{x:FRIDGE.frontSpot.x,z:FRIDGE.frontSpot.z},
+      toY:0,toLie:0,face:-Math.PI/2,pose:"fridgeBrowse"});
+  }
+  phases.push(
+    {dur:0.95,to:{x:FRIDGE.clearSpot.x,z:FRIDGE.clearSpot.z},
+     toY:0,toLie:0,face:-Math.PI/2+0.25,pose:"fridgePush",
+     onTick:function(q){
+       FRIDGE.angle=FRIDGE.openAngle*keysAt(
+         [[0,1],[0.35,0.82],[0.65,0.45],[0.88,0.15],[1,0.06]],q);
+     }},
+    {dur:0.42,to:{x:FRIDGE.handleSpot.x,z:FRIDGE.handleSpot.z},
+     toY:0,toLie:0,face:-Math.PI/2,pose:"fridgePush",
+     onTick:function(q){
+       /* cam + magnet: slow, then the seal pulls it in */
+       FRIDGE.angle=FRIDGE.openAngle*keysAt(
+         [[0,0.06],[0.55,0.03],[0.82,0.005],[1,0]],q);
+     },
+     onEnd:function(){fridgeSealClosed();}});
+  fridgeClearTasks(ch);
+  queueSeq(ch,phases,function(){
+    ch.busy=false;
+    if(after)after();
+    refreshChrome();
+  });
+  refreshChrome();
+}
+function fridgeSealClosed(){
+  FRIDGE.angle=0;FRIDGE.state="closed";FRIDGE.owner=null;
+  FRIDGE.autoClosing=false;FRIDGE.autoCloseAt=0;
+  FRIDGE.shudder=1;
+  hideFridgePanel();
+  if(objectClaims.fridge)delete objectClaims.fridge;
+  blip(75,0.22,"sine",0.07);
+  blip(240,0.08,"triangle",0.028,0.03);
+}
+function fridgeFinishClose(ch){
+  hideFridgePanel();
+  fridgeCloseSeq(ch,function(){
+    queueDo(ch,99999,"standIdle",{face:-Math.PI/2,onStart:function(){
+      hideProps(ch);}});
+    setStatus("🧊 Fridge closed and sealed ♥ "+fridgeSummary());
+  });
+}
+function fridgeInterrupt(ch){
+  /* new command mid-use: panel goes, cam hinge closes the door
+     once the swing sector is clear (updateFridge) */
+  hideFridgePanel();
+  FRIDGE.autoCloseAt=nowT+0.8;
+  FRIDGE.autoClosing=false;
+}
+function fridgeModeAtFront(ch,mode){
+  FRIDGE.autoCloseAt=0; /* re-engaging cancels a pending auto-close */
+  if(mode==="openPanel"){
+    fridgeBrowseIdle(ch);
+    openFridgePanel(ch);
+    setStatus("🧊 <b>"+ch.name+"</b> looks in the fridge · "+
+      fridgeSummary());
+    return;
+  }
+  if(mode==="storeDish"){
+    var slot=fridgeFindSlot("dish");
+    if(slot<0){
+      setStatus("🧊 Fridge is full ("+FRIDGE_CAP+"/"+FRIDGE_CAP+
+        ") — eat or clear something first ♥");
+      fridgeBrowseIdle(ch);openFridgePanel(ch);return;
+    }
+    ch._fridgeItemHand=true;
+    fridgeReachAction(ch,slot,function(){
+      fridgeStoreDishAt(ch,slot);
+      say(ch,"saved for later ♡",1.8);
+    },function(){
+      fridgeCloseSeq(ch,function(){
+        queueDo(ch,99999,"standIdle",{face:-Math.PI/2,
+          onStart:function(){hideProps(ch);}});
+        setStatus("🧊 <b>"+ch.name+"</b> stored the dish as a "+
+          "leftover — tap the fridge anytime to take it out ♥");
+      });
+    });
+    return;
+  }
+  if(mode==="quickSnack"){
+    var sSlot=fridgeOldestSnack();
+    if(sSlot<0){
+      say(ch,"no snacks left…",1.8);
+      setStatus("🧊 No snacks left — cook a dish to store ♥");
+      fridgeBrowseIdle(ch);openFridgePanel(ch);return;
+    }
+    var snackId=FRIDGE.items[sSlot].snackId;
+    fridgeReachAction(ch,sSlot,function(){
+      fridgeTakeSnackAt(ch,sSlot);
+    },function(){
+      fridgeCloseSeq(ch,function(){eatHeldSnack(ch);});
+    });
+    return;
+  }
+  if(mode==="putBack"){
+    var pSlot=fridgeFindSlot("snack",ch.heldSnack);
+    if(pSlot<0){
+      setStatus("🧊 Fridge is full — no room to put it back.");
+      fridgeBrowseIdle(ch);openFridgePanel(ch);return;
+    }
+    var nm=SNACKS[ch.heldSnack].name;
+    ch._fridgeItemHand=true;
+    fridgeReachAction(ch,pSlot,function(){
+      fridgePutBackSnackAt(ch,pSlot);
+    },function(){
+      fridgeCloseSeq(ch,function(){
+        queueDo(ch,99999,"standIdle",{face:-Math.PI/2,
+          onStart:function(){hideProps(ch);}});
+        setStatus("🧊 <b>"+ch.name+"</b> put the "+nm+" back ♥");
+      });
+    });
+    return;
+  }
+  fridgeFinishClose(ch);
+}
+function fridgeUse(ch,mode){
+  /* one entry for every fridge job: validate, travel to the
+     handle-side staging point, open with the full sequence, act. */
+  if(ch.sleeping||ch.inMovie)return;
+  if(FRIDGE.owner&&FRIDGE.owner!==ch&&FRIDGE.state!=="closed"){
+    setStatus("🧊 <b>"+FRIDGE.owner.name+"</b> is using the fridge ♥");
+    say(ch,"one moment ♡",1.5);
+    return;
+  }
+  if(mode==="storeDish"&&!carryingDish(ch)){
+    setStatus("🍽 No carried dish to store — cook one first ♥");
+    return;
+  }
+  if(mode==="putBack"&&!ch.heldSnack)return;
+  if(mode==="closeOnly"&&FRIDGE.state==="closed"){
+    setStatus("🧊 The fridge is already closed and sealed ♥");
+    return;
+  }
+  if(mode==="storeDish"&&fridgeFindSlot("dish")<0){
+    setStatus("🧊 Fridge is full ("+FRIDGE_CAP+"/"+FRIDGE_CAP+
+      ") — eat or clear something first ♥");
+    say(ch,"no room…",1.6);return;
+  }
+  if(mode==="quickSnack"&&fridgeOldestSnack()<0){
+    say(ch,"no snacks left…",1.8);
+    setStatus("🧊 No snacks left — cook a dish to store ♥");
+    return;
+  }
+  if(mode==="putBack"&&fridgeFindSlot("snack",ch.heldSnack)<0){
+    setStatus("🧊 Fridge is full — no room to put it back.");
+    return;
+  }
+  if(actionLock)cancelAction();
+  if(typeof leaveCooking==="function")leaveCooking(ch);
+  ch.behaviour=null;ch.followPartner=false;ch.homeRoom="kitchen";
+  ch.atDefault=false;ch.freeStand=false;ch.jobType="idle";
+  selectChar(ch);
+  var pos=ch.root.position;
+  var nearFront=Math.hypot(pos.x-FRIDGE.frontSpot.x,
+    pos.z-FRIDGE.frontSpot.z)<0.85;
+  var nearHandle=Math.hypot(pos.x-FRIDGE.handleSpot.x,
+    pos.z-FRIDGE.handleSpot.z)<0.6;
+  if(FRIDGE.state==="open"&&FRIDGE.owner===ch){
+    if(nearFront){fridgeModeAtFront(ch,mode);return;}
+    /* step in front of the opening, then act */
+    fridgeClearTasks(ch);ch.busy=true;
+    queueSeq(ch,[{dur:0.6,
+      to:{x:FRIDGE.frontSpot.x,z:FRIDGE.frontSpot.z},
+      toY:0,toLie:0,face:-Math.PI/2,pose:"fridgeStep"}],
+      function(){fridgeModeAtFront(ch,mode);});
+    followToRoom(ch,"kitchen");refreshChrome();
+    return;
+  }
+  if(nearHandle&&FRIDGE.state==="closed"){
+    fridgeOpenSeq(ch,function(){fridgeModeAtFront(ch,mode);});
+    return;
+  }
+  var prevActivity=ch.activity;
+  fridgeClearTasks(ch);ch.busy=false;ch.react=null;
+  queueDeparture(ch,prevActivity,
+    mode==="storeDish"?"Saving this for later 🧊":"Fridge time 🧊");
+  queueWalk(ch,{id:"fridgeHandle",x:FRIDGE.handleSpot.x,
+    z:FRIDGE.handleSpot.z,y:0,face:-Math.PI/2},
+    {speed:1.06,onArrive:function(){
+      if(Math.hypot(ch.root.position.x-FRIDGE.handleSpot.x,
+           ch.root.position.z-FRIDGE.handleSpot.z)>1.05){
+        queueDo(ch,99999,"standIdle",{face:ch.faceTarget,
+          onStart:function(){hideProps(ch);}});
+        setStatus("🧊 <b>"+ch.name+"</b> couldn't reach the fridge "+
+          "handle — stopped at the nearest open floor ♡");
+        refreshChrome();return;
+      }
+      fridgeOpenSeq(ch,function(){fridgeModeAtFront(ch,mode);});
+    }});
+  followToRoom(ch,"kitchen");
+  setStatus("🧊 <b>"+ch.name+"</b> goes to the fridge · "+
+    fridgeSummary());
+  refreshChrome();
+}
+function eatHeldSnack(ch){
+  if(!ch.heldSnack)return;
+  var snack=SNACKS[ch.heldSnack];
+  ch.busy=true;
+  fridgeClearTasks(ch);
+  queueDo(ch,3,"eatSnack",{face:ch.faceTarget,onStart:function(){
+    hideProps(ch);
+    say(ch,snack.kind==="drink"?"sip sip ♡":"yum ♡",1.8);
+    spawnParticles(headPos(ch),"heart",4,{size:0.26});
+  },onEnd:function(){
+    ch.heldSnack=null;setSnackProp(ch,null);
+    ch.busy=false;
+    if(ch.needs)ch.needs.hunger=clamp(ch.needs.hunger+snack.hunger,32,100);
+    say(ch,"so good ♥",1.6);
+    setStatus(snack.icon+" <b>"+ch.name+"</b> finished the "+
+      snack.name+" ♥");
+    recordMoment(snack.icon,ch.name+" had a "+snack.name);
+    queueDo(ch,99999,ch.seated?"sitWait":"standIdle",
+      {face:ch.faceTarget,onStart:function(){hideProps(ch);}});
+    refreshChrome();
+  }});
+  setStatus(snack.icon+" <b>"+ch.name+"</b> enjoys a "+snack.name+" ♥");
+  refreshChrome();
+}
+function offerHeldSnack(ch){
+  if(!ch.heldSnack)return;
+  var snack=SNACKS[ch.heldSnack];
+  ch.busy=false;
+  queueDo(ch,99999,"carrySnack",{face:ch.faceTarget});
+  showToast("heldSnack",snack.icon+" <b>"+ch.name+"</b> is holding a "+
+    snack.name+" — eat it now, or put it back?",
+    [{label:(snack.kind==="drink"?"🥛 Drink":"🧁 Eat")+" now",
+      primary:true,fn:function(){eatHeldSnack(ch);}},
+     {label:"🧊 Put back",fn:function(){fridgeUse(ch,"putBack");}},
+     {label:"Keep holding",fn:function(){
+       setStatus(snack.icon+" <b>"+ch.name+"</b> keeps holding the "+
+         snack.name+" — tap the fridge to put it back ♥");}}],60000);
+  refreshChrome();
+}
+function fridgeSnack(ch){
+  /* quick snack from real stock (want system + object bubble) */
+  if(fridgeOldestSnack()<0){
+    say(ch,"no snacks left…",1.8);
+    setStatus("🧊 No snacks left in the fridge — cook something "+
+      "tasty to store ♥");
+    return;
+  }
+  if(ch.heldSnack){eatHeldSnack(ch);return;}
+  fridgeUse(ch,"quickSnack");
+}
+/* ---- per-frame fridge: door transform, light, mist, alarm,
+   cam-hinge auto-close after an interrupt ---- */
+function updateFridge(dt){
+  if(!FRIDGE.door)return;
+  FRIDGE.door.rotation.y=-FRIDGE.angle;
+  var open01=clamp(FRIDGE.angle/FRIDGE.openAngle,0,1);
+  if(FRIDGE.light)FRIDGE.light.material.opacity=
+    open01>0.02?0.16*open01:0;
+  if(FRIDGE.lightPanel&&FRIDGE.lightPanel.material.emissiveIntensity!=null)
+    FRIDGE.lightPanel.material.emissiveIntensity=open01>0.02?1.7:0;
+  if(FRIDGE.shudder>0.003){
+    FRIDGE.shudder*=Math.exp(-dt*7);
+    FRIDGE.group.position.x=FRIDGE.x+
+      Math.sin(nowT*55)*0.006*FRIDGE.shudder;
+    if(FRIDGE.note)FRIDGE.note.rotation.z=0.08+
+      Math.sin(nowT*42)*0.06*FRIDGE.shudder;
+  }else if(FRIDGE.group.position.x!==FRIDGE.x){
+    FRIDGE.group.position.x=FRIDGE.x;
+    if(FRIDGE.note)FRIDGE.note.rotation.z=0.08;
+  }
+  /* cold air spills out and sinks while the door is open */
+  FRIDGE.mist.forEach(function(m,i){
+    if(open01<0.12){m.visible=false;return;}
+    m.visible=true;
+    var u=m.userData;
+    u.life+=dt*0.5;
+    if(u.life>1)u.life-=1;
+    var l=u.life;
+    m.position.set(0.48+l*0.6,1.0-l*0.78,
+      Math.sin(i*2.4)*0.38+l*0.12*Math.sin(i*5.1));
+    var sc=0.32+l*0.5;
+    m.scale.set(sc,sc*0.68,1);
+    m.material.opacity=Math.sin(l*Math.PI)*0.15*open01;
+  });
+  /* door alarm: left open too long beeps, like a real fridge */
+  if(FRIDGE.state==="open"&&FRIDGE.owner&&
+     nowT-FRIDGE.openSince>25){
+    FRIDGE.openSince=nowT;
+    blip(1480,0.14,"sine",0.035);
+    blip(1480,0.14,"sine",0.035,0.2);
+    var owner=FRIDGE.owner;
+    say(owner,"beep… close me ♡",2);
+    if(owner===me()&&!FRIDGE.panel)
+      showToast("fridgeBeep","🧊 The fridge door is still open — "+
+        "cold air is escaping!",
+        [{label:"Close fridge",primary:true,
+          fn:function(){fridgeUse(owner,"closeOnly");}},
+         {label:"Ignore",fn:function(){}}],20000);
+  }
+  /* cam-hinge auto-close after an interrupt: waits until nobody
+     stands in the swing sector, then closes and seals itself */
+  if(FRIDGE.autoCloseAt&&FRIDGE.state!=="closed"&&
+     nowT>=FRIDGE.autoCloseAt){
+    var occupied=[astrea,hito].filter(function(c){
+      return fridgeSweepContains(c.root.position.x,
+        c.root.position.z,0.02);});
+    if(occupied.length&&nowT<FRIDGE.autoCloseAt+9){
+      if(nowT>FRIDGE.autoCloseAt+2)
+        occupied.forEach(function(c){fridgeStepAside(c);});
+    }else{
+      FRIDGE.state="closing";FRIDGE.autoClosing=true;
+      FRIDGE.angle-=dt*(0.5+(1-open01)*1.6);
+      if(FRIDGE.angle<=0){
+        fridgeSealClosed();
+        setStatus("🧊 The fridge door swung shut and sealed itself ♥");
+        refreshChrome();
+      }
+    }
+  }
+  /* freshness bars stay honest while the panel is open */
+  if(FRIDGE.panel){
+    FRIDGE._panelT=(FRIDGE._panelT||0)-dt;
+    if(FRIDGE._panelT<=0){
+      FRIDGE._panelT=20;
+      if(FRIDGE.owner)renderFridgePanel(FRIDGE.owner);
+    }
+  }
+}
+fridgeInitStock();
+document.getElementById("fridgeClose").addEventListener("click",function(ev){
+  ev.stopPropagation();pop();
+  var ch=FRIDGE.owner;
+  if(ch&&FRIDGE.state==="open")fridgeFinishClose(ch);
+  else hideFridgePanel();
+});
+
 
 /* ================= Movie Date: free choice, free movement =================
    A taps Movie -> ONLY A routes to the sofa, sits properly and waits
@@ -13901,6 +15413,8 @@ function freeMoveTo(ch,point){
       }
   }
   if(!dest){setStatus("Can't stand there — tap open floor ♡");return false;}
+  if(typeof clearPairWant==="function")clearPairWant();
+  pauseEating(ch);
   if(actionLock)cancelAction();
   closePanels();selectChar(ch);
   var prevActivity=ch.activity;
@@ -14081,17 +15595,18 @@ function describeObject(action,point,labelInfo){
     var sx=point.z<-6.7?clamp(point.x,-16.4,-11.9):desc.spot.x;
     ap(sx,desc.spot.z,Math.PI);}
   else if(action==="window"){
+    /* windows live on exterior walls only: bedroom right wall,
+       library/kitchen left wall, dressing/bathroom back wall */
     if(room==="bedroom"){desc.spot=SPOTS.windowB;
       ap(desc.spot.x,desc.spot.z,desc.spot.face);}
     else if(room==="library"){
       desc.spot=SPOTS.libCushion;
       ap(desc.spot.approach.x,desc.spot.approach.z,-Math.PI/2);
       desc.seatIds=["libCushion"];}
-    else if(room==="kitchen")ap(-12.1,-2.72,Math.PI);
-    else if(room==="dressing")ap(-3.85,-11.6,-Math.PI/2);
-    else if(room==="bathroom")ap(13.9,-13.85,Math.PI);
-    else{desc.spot=SPOTS.windowStand;
-      ap(-3.15,-1.5,-Math.PI/2); /* corridor west mouth staging */
+    else if(room==="dressing")ap(SPOTS.dressWindow.x,SPOTS.dressWindow.z,Math.PI);
+    else if(room==="bathroom")ap(SPOTS.bathWindow.x,SPOTS.bathWindow.z,Math.PI);
+    else{desc.spot=SPOTS.cushion; /* kitchen window seat */
+      ap(desc.spot.approach.x,desc.spot.approach.z,-Math.PI/2);
       desc.seatIds=["cushion"];}}
   else if(action==="plant"){
     var pa=plantApproach(point);ap(pa.x,pa.z,pa.face);}
@@ -14281,7 +15796,7 @@ function objectActions(desc){
   }
   if(kind==="window"){
     var seatSpot=desc.room==="library"?SPOTS.libCushion
-      :desc.room==="living"?SPOTS.cushion:null;
+      :desc.room==="kitchen"?SPOTS.cushion:null;
     var acts4=[];
     if(happy)acts4.push(A("look","🪟","Look out",function(){
       var spot=seatSpot||{id:"windowStandObj",x:desc.approach.x,
@@ -14305,10 +15820,45 @@ function objectActions(desc){
       waterPlant(h,desc.point);},true)],note:""};
   }
   if(kind==="fridge"){
-    if(!happy)return {unavailable:{note:"🧁 Snack · "+gatedNote,
+    if(FRIDGE.owner&&FRIDGE.owner!==h&&FRIDGE.state!=="closed")
+      return {unavailable:{note:"🧊 "+FRIDGE.owner.name+
+        " is using the fridge — one at a time ♥",actions:[]}};
+    if(!happy)return {unavailable:{note:"🧊 Fridge · "+gatedNote,
       actions:[]}};
-    return {actions:[A("snack","🧁","Snack",function(){
-      fridgeSnack(h);},true)],note:""};
+    var actsF=[],noteF=fridgeSummary();
+    if(FRIDGE.state==="open"&&FRIDGE.owner===h){
+      actsF.push(A("look","🧊","Look inside",function(){
+        fridgeUse(h,"openPanel");},true));
+      actsF.push(A("closefridge","✋","Close fridge",function(){
+        fridgeUse(h,"closeOnly");}));
+      noteF="Door open · "+noteF;
+    }else if(carryingDish(h)){
+      var fullF=fridgeFindSlot("dish")<0;
+      actsF.push(A("store","🧊","Store dish",function(){
+        fridgeUse(h,"storeDish");},true));
+      actsF.push(A("open","🧊","Open fridge",function(){
+        fridgeUse(h,"openPanel");}));
+      noteF=fullF?"Fridge is full ("+FRIDGE_CAP+"/"+FRIDGE_CAP+
+        ") — eat or clear something first"
+        :"Carrying a dish — store it as a leftover ♥";
+    }else if(h.heldSnack){
+      actsF.push(A("putback","🧊","Put snack back",function(){
+        fridgeUse(h,"putBack");},true));
+      actsF.push(A("eatsnack","🧁","Eat snack",function(){
+        eatHeldSnack(h);}));
+      actsF.push(A("open","🧊","Open fridge",function(){
+        fridgeUse(h,"openPanel");}));
+      noteF="Holding "+SNACKS[h.heldSnack].icon+" "+
+        SNACKS[h.heldSnack].name+" · "+noteF;
+    }else{
+      actsF.push(A("open","🧊","Open fridge",function(){
+        fridgeUse(h,"openPanel");},true));
+      if(fridgeOldestSnack()>=0)
+        actsF.push(A("snack","🧁","Quick snack",function(){
+          fridgeSnack(h);}));
+      else noteF+=" · no snacks left";
+    }
+    return {actions:actsF.slice(0,4),note:noteF};
   }
   if(kind==="cook"){
     var acts5=[],note5="";
@@ -14336,8 +15886,10 @@ function objectActions(desc){
         joinCooking(h);},true));
       acts5.push(A("request","💬","Request dish",function(){
         requestDish(h);}));
+      acts5.push(A("ignore","✋","Ignore",function(){
+        ignoreCooking(h,p);}));
       note5=p.name+" is cooking "+cookSession.recipe.icon+" "+
-        cookSession.recipe.name+" — join to halve the time ♥";
+        cookSession.recipe.name+" — join to halve the time, or ignore ♥";
     }else{
       acts5.push(A("cook","🍳","Cook",function(){
         openRecipeMenu(h);},true));
@@ -14566,6 +16118,14 @@ function alreadyAtObject(desc){
     return true;
   if(h.seated&&h.seatSpot&&desc.seatIds.indexOf(h.seatSpot.id)>=0)
     return true;
+  if(desc.kind==="fridge"&&FRIDGE.owner===h&&
+     FRIDGE.state!=="closed")return true;
+  if(desc.kind==="fridge"&&!h.seated&&
+     (Math.hypot(h.root.position.x-FRIDGE.frontSpot.x,
+        h.root.position.z-FRIDGE.frontSpot.z)<0.8||
+      Math.hypot(h.root.position.x-FRIDGE.clearSpot.x,
+        h.root.position.z-FRIDGE.clearSpot.z)<0.8))
+    return true;
   if(!h.seated&&desc.approach&&
      Math.hypot(h.root.position.x-desc.approach.x,
                 h.root.position.z-desc.approach.z)<0.65)
@@ -14579,6 +16139,8 @@ function alreadyAtObject(desc){
 function tapObject(action,point,labelInfo){
   var desc=describeObject(action,point,labelInfo);
   var h=me(),p=h.partner;
+  if(typeof clearPairWant==="function")clearPairWant();
+  pauseEating(h);
   pop();
   highlightAction(action,point);
   highlight.until=nowT+99999; /* stays lit while selected */
@@ -14667,6 +16229,7 @@ function handleTap(action,point,labelInfo){
     else if(ch.inMovie)say(ch,"♥",1.4);
     else if(ch.mode==="sulk")say(ch,"…hmph.",1.6);
     else if(ch.mode==="sad")say(ch,"*sniff*",1.6);
+    if(ch!==me()){goToPartner();return;}
     if(sheetChar===ch)closeSheet();else openSheet(ch);
     return;
   }
@@ -14756,6 +16319,179 @@ function positionObjBubble(){
   if(objSel&&(objSel.phase==="bubble"||objSel.phase==="info"))
     positionObjBubble();
 })();
+
+/* ================= partner proximity bubble =================
+   Hug / Kiss / Comfort / Gift (+ Follow) appear ONLY when the two
+   characters are near each other. Tap the partner (in the house or
+   on the dock) and the hero walks over; the bubble pops in on
+   arrival and goes away when they part. The toolbar panel keeps
+   reactions only. */
+var pairDismissed=false,pairShown=false;
+/* partner options are tap-only: pairWanted is set by tapping the
+   partner (house or dock) and cleared by ✕, parting, choosing an
+   object/floor/room/social action, or a stale walk. Merely being
+   near each other never pops the bubble. */
+var pairWanted=false,pairWantedUntil=0;
+function clearPairWant(){
+  pairWanted=false;pairWantedUntil=0;
+  if(pairShown){pairShown=false;
+    var el=document.getElementById("pairBubble");
+    if(el)el.classList.remove("show");}
+}
+function pairDist(){
+  var h=me(),p=h.partner;
+  return Math.hypot(h.root.position.x-p.root.position.x,
+    h.root.position.z-p.root.position.z);
+}
+function partnerApproachPoint(h,p){
+  var best=null,bestScore=1e9;
+  var base=Math.atan2(h.root.position.x-p.root.position.x,
+    h.root.position.z-p.root.position.z);
+  [1.25,1.45,1.05,1.65,1.9].forEach(function(r){
+    [0,0.45,-0.45,0.9,-0.9,1.4,-1.4,1.9,-1.9,2.5,-2.5,3.14]
+    .forEach(function(off){
+      var x=p.root.position.x+Math.sin(base+off)*r;
+      var z=p.root.position.z+Math.cos(base+off)*r;
+      if(!insideHouse(x,z)||blocked(x,z,0.2))return;
+      var sc=Math.abs(off)*0.8+Math.abs(r-1.3)+
+        Math.hypot(h.root.position.x-x,h.root.position.z-z)*0.25;
+      if(roomOf(x,z)!==roomOf(p.root.position.x,p.root.position.z))
+        sc+=2;
+      if(segmentBlocked({x:x,z:z},
+        {x:p.root.position.x,z:p.root.position.z},0))sc+=1.5;
+      if(sc<bestScore){bestScore=sc;best={x:x,z:z};}
+    });
+  });
+  return best;
+}
+function goToPartner(retry){
+  var h=me(),p=h.partner;
+  if(h.sleeping){
+    showToast("wakeFirst","<b>"+h.name+"</b> is sleeping ☾ Wake "+
+      (h.id==="astrea"?"her":"him")+" first.",
+      [{label:"☀ Wake "+h.name,primary:true,
+        fn:function(){wakePerson(h,false);}}]);
+    return;
+  }
+  if(actionLock){
+    setStatus("<b>"+h.name+"</b> is mid-action — one moment ♥");
+    return;
+  }
+  pairDismissed=false;pairWanted=true;pairWantedUntil=nowT+60;
+  if(objSel&&objSel.phase==="walking")cancelObjectWalk();
+  else dismissObjectBubble();
+  closePanels();selectChar(h);
+  if(pairDist()<=2.1){
+    h.faceTarget=angTo(h.root.position,p.root.position);
+    updatePairBubble();
+    setStatus("Close to <b>"+p.name+"</b> ♥ Hug, Kiss, Comfort & "+
+      "Gift are right there.");
+    refreshChrome();
+    return;
+  }
+  var dest=partnerApproachPoint(h,p);
+  if(!dest){
+    setStatus("Can't quite reach <b>"+p.name+"</b> just now ♡");
+    return;
+  }
+  if(h.inMovie)leaveMovie(h,{goDefault:false,quiet:true});
+  if(typeof leaveCooking==="function")leaveCooking(h);
+  var prevActivity=h.activity;
+  h.behaviour=null;h.followPartner=false;h.busy=false;
+  h.atDefault=false;h.freeStand=true;h.jobType="idle";
+  var room=roomOf(dest.x,dest.z);
+  if(room!=="hallway")h.homeRoom=room;
+  clearTasks(h);h.react=null;
+  queueDeparture(h,prevActivity,"Coming to you ♥");
+  var face=angTo(dest,p.root.position);
+  queueWalk(h,{id:"partnerSpot",x:dest.x,z:dest.z,y:0,face:face},
+    {speed:1.08,onArrive:function(){
+      if(pairDist()>2.3&&(retry||0)<2&&!actionLock){
+        goToPartner((retry||0)+1);return;
+      }
+      h.faceTarget=angTo(h.root.position,p.root.position);
+      say(h,"hi ♥",1.6);
+      updatePairBubble();
+    }});
+  chIdleAt(h,{face:face});
+  if(destMarker){
+    destMarker.position.set(dest.x,0.045,dest.z);
+    destMarker.visible=true;destMarkerT=2.2;
+  }
+  followToRoom(h,roomOf(p.root.position.x,p.root.position.z));
+  setStatus("<b>"+h.name+"</b> walks to <b>"+p.name+"</b> — Hug & "+
+    "Kiss appear on arrival ♥");
+  refreshChrome();
+}
+function updatePairBubble(){
+  var el=document.getElementById("pairBubble");
+  if(!el)return;
+  var h=me(),p=h.partner,d=pairDist();
+  if(pairWanted&&!pairShown&&nowT>pairWantedUntil)pairWanted=false;
+  var show=pairWanted&&!pairDismissed&&!actionLock&&!h.sleeping&&!chatOpen&&
+    !sheetChar&&!expandOpen&&!roomsOpen&&!movieOn&&
+    !(objSel&&(objSel.phase==="bubble"||objSel.phase==="info"))&&
+    d<=(pairShown?2.65:2.1);
+  if(!show){
+    if(pairShown){pairShown=false;el.classList.remove("show");
+      if(d>2.65)pairWanted=false; /* parted: tap again next time */}
+    return;
+  }
+  pairWantedUntil=nowT+60; /* chosen + near: stays until ✕/parting */
+  if(!pairShown){
+    pairShown=true;el.classList.add("show");
+    refreshActionButtons();
+  }
+  var title=document.getElementById("pairBubbleTitle");
+  var titleTxt=h.name+" ♥ "+p.name;
+  if(title.textContent!==titleTxt)title.textContent=titleTxt;
+  var fb=document.getElementById("btnPairFollow");
+  var fbTxt="Follow "+p.name+": "+(h.followPartner?"on ♥":"off");
+  if(fb.textContent!==fbTxt)fb.textContent=fbTxt;
+  fb.classList.toggle("sel",!!h.followPartner);
+  /* anchored above the pair, clamped, off both faces */
+  var hp=headPos(h),pp=headPos(p);
+  var pt=projectPoint((hp.x+pp.x)/2,Math.max(hp.y,pp.y)+0.55,
+    (hp.z+pp.z)/2);
+  if(!pt)pt={x:viewW/2,y:viewH*0.35};
+  var bw=el.offsetWidth||280,bh=el.offsetHeight||150;
+  var minX=(dockShown?88:14),maxX=Math.max(minX,viewW-bw-10);
+  var minY=64,maxY=Math.max(minY,viewH-bh-84);
+  var cx=clamp(pt.x-bw/2,minX,maxX);
+  var cy=clamp(pt.y-bh-14,minY,maxY);
+  [h,p].forEach(function(ch){
+    var hp2=headPos(ch),c=projectPoint(hp2.x,hp2.y,hp2.z);
+    var t=projectPoint(hp2.x,hp2.y+0.55,hp2.z);
+    if(!c||!t)return;
+    var r=Math.max(30,Math.abs(c.y-t.y)*1.05);
+    if(cx<c.x+r&&cx+bw>c.x-r&&cy<c.y+r*0.85&&cy+bh>c.y-r*1.1)
+      cy=clamp(c.y-r*1.1-bh-8,minY,maxY);
+  });
+  el.style.transform="translate3d("+Math.round(cx)+"px,"+
+    Math.round(cy)+"px,0)";
+}
+(function pairTick(){
+  requestAnimationFrame(pairTick);
+  if(!document.hidden)updatePairBubble();
+})();
+document.getElementById("pairBubbleClose").addEventListener("click",
+  function(ev){
+    ev.stopPropagation();pop();
+    pairDismissed=true;pairShown=false;pairWanted=false;
+    document.getElementById("pairBubble").classList.remove("show");
+  });
+document.getElementById("btnPairFollow").addEventListener("click",
+  function(){
+    pop();
+    var ch=me();
+    ch.followPartner=!ch.followPartner;ch.followCd=0;
+    say(ch,ch.followPartner?"I'll follow you ♡":"I'll stay here ♡",1.9);
+    setStatus(ch.followPartner
+      ?"<b>"+ch.name+"</b> will follow "+ch.partner.name+
+        " at a cozy distance ♥"
+      :"<b>"+ch.name+"</b> stays free — follow off.");
+    updatePairBubble();
+  });
 document.getElementById("objBubbleClose").addEventListener("click",
   function(ev){ev.stopPropagation();pop();dismissObjectBubble();});
 document.getElementById("destCancel").addEventListener("click",
@@ -15063,17 +16799,6 @@ function processUserQueue(ch,t){
       cancelQueued(ch,ch.userQueue[ch.userQueue.length-1].id);
   });
 });
-document.getElementById("btnFollow").addEventListener("click",function(){
-  if(!sheetChar)return;
-  pop();
-  var ch=sheetChar;
-  ch.followPartner=!ch.followPartner;ch.followCd=0;
-  say(ch,ch.followPartner?"I'll follow you ♡":"I'll stay here ♡",1.9);
-  setStatus(ch.followPartner
-    ?"<b>"+ch.name+"</b> will follow "+ch.partner.name+" at a cozy distance ♥"
-    :"<b>"+ch.name+"</b> stays free — follow off.");
-  refreshSheet();
-});
 function updateFollowPartner(ch,t,dt){
   if(!ch.followPartner||ch.sleeping||ch.inMovie||actionLock||
      ch.activePlan||(ch.userQueue&&ch.userQueue.length))return;
@@ -15179,16 +16904,7 @@ function sofaAction(ch,kind){
   }});
   refreshChrome();
 }
-function fridgeSnack(ch){
-  ch.homeRoom="kitchen";
-  sendTo(ch,SPOTS.fridgeSpot,"snack",9,
-    "<b>"+ch.name+"</b> opens the fridge, grabs a snack, closes it 🧁",
-    function(){hideProps(ch);say(ch,"yum ♡",1.8);},
-    {prep:{kind:"fridge-open",dur:1.25,face:-Math.PI/2,object:"fridge",
-      onStart:function(){fridgeDoorTarget=1;},
-      onEnd:function(){fridgeDoorTarget=0;}}});
-  if(ch.needs)ch.needs.hunger=clamp(ch.needs.hunger+22,32,100);
-}
+/* fridgeSnack lives with the refrigerator inventory system */
 function sofaNap(ch){
   var seat=pickSofaSpot(ch,{corner:true})||pickSofaSpot(ch,{});
   if(!seat){
@@ -15231,7 +16947,10 @@ function waterPlant(ch,point){
 function windowLook(ch){
   var room=personRoom(ch);
   var spot=room==="bedroom"?SPOTS.windowB
-    :room==="library"?SPOTS.libCushion:SPOTS.windowStand;
+    :room==="library"?SPOTS.libCushion
+    :room==="dressing"?SPOTS.dressWindow
+    :room==="bathroom"?SPOTS.bathWindow
+    :SPOTS.cushion; /* kitchen window seat (also nearest from living) */
   sendTo(ch,spot,"look",8,
     "<b>"+ch.name+"</b> gazes out at the "+seasonLabel().toLowerCase()+" 🪟",
     null,{prep:{kind:"curtain",dur:0.85,face:spot.face,object:"window"}});
@@ -15954,7 +17673,7 @@ scene.traverse(function(o){
   mark(window.__libDeskLaptopHinge);
   mark(bedBlanket);
   mark(sofa);mark(popcorn);mark(sofaBlanket);mark(sofaRemote);mark(cat);
-  if(window.__fridgeDoor)mark(window.__fridgeDoor);
+  if(window.__fridgeGroup)mark(window.__fridgeGroup);
   if(window.__ovenDoor)mark(window.__ovenDoor);
   if(window.__bedPillows)window.__bedPillows.forEach(mark);
   AMBIENT_PLANTS.forEach(mark);
@@ -15998,22 +17717,20 @@ requestAnimationFrame(frame);
 });
 setStatus("Welcome home ♥ Tap an object — I'll walk there.");
 setTimeout(function(){
-  showToast("objHint","👆 <b>Tap an object</b> — I'll walk there, "+
-    "then show you what it can do ♥",[],9000);
+  showToast("objHint","👆 <b>Tap an object</b> — I'll walk there; "+
+    "its label shows right away, actions when I arrive ♥",[],9000);
 },900);
 refreshChrome();
 
 /* ================= numbered house-object labels =================
    Every object that is truly tappable for a character action (plus
    the clock/calendar info taps) gets its own stable numbered label:
-   "N · Object · Action". Numbers run sequentially across the whole
-   house in the fixed order below, so they never change between
-   views or reloads. Labels show for the focused room (all rooms in
-   overview), stagger to avoid each other and the characters' faces,
-   fade out when they cannot fit, and tapping one triggers exactly
-   the same object-tap flow as tapping the object itself: highlight,
-   hero walks there, action bubble on arrival. Coming-soon
-   objects (tub, bathroom sink, mirror, wardrobe) are not labelled.
+   "N · Object · Action". A label appears ONLY for the object the
+   user chooses/taps — while walking there and while its action
+   bubble is open. Merely standing near an object never pops a
+   label, so the house stays clean. Tap the object itself to walk
+   there; actions pop in on arrival. The label is kept off the
+   characters' faces.
    Entry: [room, "Object · Action", tapAction, x, y, z, priority] */
 (function(){
   var LABELS=[
@@ -16028,11 +17745,8 @@ refreshChrome();
     ["living","Desk chair · Sit/Work","desk",3.6,1.4,0.62,3],
     ["living","Laptop · Work","desk",4.11,1.32,0.93,3],
     ["living","Bookshelf · Browse","shelf",2.72,3.38,-3.82,2],
-    ["living","Window · Look out","window",-5.16,3.88,-1.5,3],
-    ["living","Window seat · Sit/Look out","window",-4.35,0.78,-1.5,3],
     ["living","Flower bush · Water","plant",-4.72,1.58,-2.52,4],
-    ["living","Plant · Water","plant",-4.68,1.72,0.72,4],
-    ["living","Plant · Water","plant",-4.6,1.62,3.35,4],
+        ["living","Plant · Water","plant",-4.6,1.62,3.35,4],
     ["living","Plant · Water","plant",2.35,1.48,-3.6,4],
     ["living","Plant · Water","plant",-4.65,1.32,-3.6,4],
     ["living","Cactus · Water","plant",4.85,3.08,1.12,4],
@@ -16042,13 +17756,15 @@ refreshChrome();
     ["kitchen","Oven · Cook","cook",-15.6,0.98,-3.27,3],
     ["kitchen","Sink · Cook","cook",-13.1,1.68,-3.78,3],
     ["kitchen","Counter · Cook","cook",-14.5,1.28,-3.78,3],
-    ["kitchen","Fridge · Snack","fridge",-17.55,2.88,-1.6,2],
+    ["kitchen","Fridge · Food & snacks","fridge",-17.55,2.88,-1.6,2],
     ["kitchen","Dining table · Sit/Eat","dining",-11.4,1.42,0.9,2],
     ["kitchen","Astrea's chair · Sit","dining",-12.75,1.35,0.9,2],
     ["kitchen","Hito's chair · Sit","dining",-10.05,1.35,0.9,2],
     ["kitchen","Chair · Sit","dining",-11.4,1.35,-0.55,2],
     ["kitchen","Chair · Sit","dining",-11.4,1.35,2.35,2],
-    ["kitchen","Window · Look out","window",-12.1,3.88,-4.16,3],
+    ["kitchen","Window · Look out","window",-18.16,3.88,1.7,3],
+    ["kitchen","Window seat · Sit/Look out","window",-17.35,0.78,1.7,3],
+    ["kitchen","Plant · Water","plant",-8.6,1.72,-2.9,4],
     ["kitchen","Plant · Water","plant",-8.55,1.72,3.35,4],
     ["kitchen","Plant · Water","plant",-17.6,1.62,3.4,4],
     /* bedroom */
@@ -16060,7 +17776,7 @@ refreshChrome();
     ["bedroom","Desk · Work","desk",17.33,1.28,2.2,2],
     ["bedroom","Desk chair · Sit/Work","desk",16.68,1.58,2.25,3],
     ["bedroom","Laptop · Work","desk",17.16,1.32,2.58,3],
-    ["bedroom","Window · Look out","window",16.55,3.88,-4.16,3],
+    ["bedroom","Window · Look out","window",18.16,3.86,1.55,3],
     ["bedroom","Plant · Water","plant",17.65,1.72,-3.6,4],
     ["bedroom","Plant · Water","plant",8.3,1.58,-0.6,4],
     /* library */
@@ -16081,10 +17797,10 @@ refreshChrome();
     /* dressing room */
     ["dressing","Dresser · Brush hair","vanity",-0.9,2.48,-14.62,2],
     ["dressing","Stool · Sit","vanity",-0.9,1.08,-13.55,3],
-    ["dressing","Window · Look out","window",-5.16,3.88,-11.6,3],
+    ["dressing","Window · Look out","window",1.45,3.88,-15.16,3],
     ["dressing","Plant · Water","plant",-4.65,1.68,-7.5,4],
     /* bathroom (tub/sink are coming soon — not labelled) */
-    ["bathroom","Window · Look out","window",13.9,3.82,-15.16,3],
+    ["bathroom","Window · Look out","window",16.35,3.82,-15.16,3],
     ["bathroom","Plant · Water","plant",17.6,1.72,-8.2,4],
     ["bathroom","Plant · Water","plant",8.4,1.48,-14.2,4],
     /* hallway */
@@ -16125,13 +17841,14 @@ refreshChrome();
     labelsOn=!!on;
     wrap.style.display=labelsOn?"":"none";
     if(toggle){
-      toggle.textContent=labelsOn?"🏷 Object labels · On":"🏷 Object labels · Off";
+      toggle.textContent=labelsOn?"🏷 Object labels · On tap":"🏷 Object labels · Off";
       toggle.setAttribute("aria-pressed",labelsOn?"true":"false");
     }
   }
   if(toggle)toggle.addEventListener("click",function(){
     pop();setLabelsOn(!labelsOn);
-    setStatus(labelsOn?"🏷 Object labels on — tap a label to use the object."
+    setStatus(labelsOn
+      ?"🏷 A label appears only for the object you tap ♥"
       :"🏷 Object labels off.");
   });
   var _v=new THREE.Vector3();
@@ -16151,9 +17868,6 @@ refreshChrome();
   function tick(){
     requestAnimationFrame(tick);
     if(!labelsOn||document.hidden)return;
-    var focus=(typeof Cam!=="undefined"&&Cam.focusRoom)||"library";
-    var heroRoom="library";
-    try{heroRoom=personRoom(me());}catch(e){}
     wrap.classList.toggle("overview",!!overview);
     /* characters' faces are no-go rectangles for labels */
     var placed=[];
@@ -16166,11 +17880,13 @@ refreshChrome();
     });
     var cands=[];
     items.forEach(function(it){
-      var inFocus=overview||it.room===focus||it.n===selectedN||
-        (it.room==="hallway"&&heroRoom==="hallway");
-      if(!inFocus){
+      /* tap-only: only the chosen object's label shows, while
+         walking there and while its bubble is open */
+      var chosen=it.n===selectedN&&!!objSel;
+      if(!chosen){
         if(it.shown){it.shown=false;it.el.style.opacity="0";it.el.style.display="none";
-          it.el.style.pointerEvents="none";}
+          it.el.style.pointerEvents="none";
+          it.el.classList.remove("near");}
         return;
       }
       var pt=project(it.x,it.y,it.z);
@@ -16200,7 +17916,8 @@ refreshChrome();
           ry.toFixed(1)+"px,0)";
         if(!it.shown){it.shown=true;it.el.style.opacity="1";
           it.el.style.display="flex";
-          it.el.style.pointerEvents="auto";}
+          it.el.style.pointerEvents="auto";
+          it.el.classList.add("near");}
         done=true;
       }
       if(!done&&it.n===selectedN){
@@ -16211,11 +17928,13 @@ refreshChrome();
           sy.toFixed(1)+"px,0)";
         it.shown=true;it.el.style.opacity="1";
         it.el.style.display="flex";it.el.style.pointerEvents="auto";
+        it.el.classList.add("near");
         done=true;
       }
       if(!done&&it.shown){it.shown=false;it.el.style.opacity="0";
         it.el.style.display="none";
-        it.el.style.pointerEvents="none";}
+        it.el.style.pointerEvents="none";
+        it.el.classList.remove("near");}
     });
   }
   requestAnimationFrame(tick);
@@ -16247,6 +17966,18 @@ window.__coupleOS={astrea:astrea,hito:hito,setMode:setMode,doAction:doAction,
   celebrateAchievement:celebrateAchievement,
   recordMoment:recordMoment,openMemoryCard:openMemoryCard,
   fridgeSnack:fridgeSnack,sofaNap:sofaNap,waterPlant:waterPlant,
+  fridgeUse:fridgeUse,fridge:FRIDGE,SNACKS:SNACKS,
+  fridgeCounts:fridgeCounts,fridgeSummary:fridgeSummary,
+  fridgeFresh:fridgeFresh,eatHeldSnack:eatHeldSnack,
+  renderFridgePanel:renderFridgePanel,
+  fridgeDebug:{state:function(){return {state:FRIDGE.state,
+      angle:FRIDGE.angle,owner:FRIDGE.owner?FRIDGE.owner.id:null,
+      panel:FRIDGE.panel,counts:fridgeCounts(),
+      items:FRIDGE.items.map(function(it){return it?
+        (it.kind==="dish"?"dish:"+it.recipeId
+          :"snack:"+it.snackId+"x"+it.qty):null;})};},
+    sweep:function(x,z){return fridgeSweepContains(x,z,0.02);},
+    panelDist:function(x,z){return fridgePanelDist(x,z);}},
   sofaAction:sofaAction,pickSofaSpot:pickSofaSpot,spotFree:spotFree,
   prepAudit:PREP_AUDIT,objectClaims:objectClaims,
   sofaDebug:{
@@ -16269,6 +18000,7 @@ window.__coupleOS={astrea:astrea,hito:hito,setMode:setMode,doAction:doAction,
   setIdentity:setIdentity,me:me,heroActive:heroActive,
   startBehaviour:startBehaviour,
   startCooking:startCooking,joinCooking:joinCooking,serveDish:serveDish,
+  ignoreCooking:ignoreCooking,eatSeconds:EAT_SECONDS,
   joinEating:joinEating,goCookStation:goCookStation,RECIPES:RECIPES,
   dishes:dishes,canEat:canEat,markedSeat:markedSeat,waitAtTable:waitAtTable,
   requestDish:requestDish,offerPlace:offerPlace,placeAndSit:placeAndSit,
@@ -16294,7 +18026,10 @@ window.__coupleOS={astrea:astrea,hito:hito,setMode:setMode,doAction:doAction,
       tailL:ch.hair.userData.tailL?
         [ch.hair.userData.tailL.rotation.x,
          ch.hair.userData.tailL.rotation.z]:null};}},
-  cancelObjectWalk:cancelObjectWalk,
+  cancelObjectWalk:cancelObjectWalk,goToPartner:goToPartner,
+  pairDist:pairDist,
+  get pairWanted(){return pairWanted;},
+  get pairShown(){return pairShown;},
   navDebug:{
     sample:function(ch){
       ch=ch||me();
