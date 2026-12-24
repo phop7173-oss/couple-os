@@ -14,7 +14,7 @@ import type { CoupleSocket } from "./realtime";
  * Wires the WebView bridge to the couple socket:
  * - heroState (bridge, ~4Hz on change) -> `house:state` ephemeral emit,
  *   additionally throttled/deduped here so a busy page cannot flood;
- * - actionIntent partner.*/reaction.*/invite.* -> `house:action` /
+ * - actionIntent partner/reaction/invite actions -> `house:action` /
  *   `house:invite` with server ack (receiver-mode gating server-side;
  *   rejection is surfaced to the house as an honest toast intent);
  * - socket `house:state`/`house:action`/`house:invite` -> bridge
@@ -24,7 +24,7 @@ import type { CoupleSocket } from "./realtime";
  *   invites). Couple room join/replay stays with CoupleRealtimeClient.
  *
  * Flexible: action names are open strings; new features add an intent
- * prefix mapping here or ride the generic partner.* path.
+ * prefix mapping here or ride the generic partner action path.
  */
 
 export interface HouseRealtimeHandlers {

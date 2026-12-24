@@ -10,6 +10,7 @@ const expectedDestinations: readonly AppRoutePath[] = [
   "/settings",
   "/movie-date",
   "/date",
+  "/house",
 ];
 
 describe("Couple OS route names", () => {
