@@ -23,7 +23,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const houseDir = join(root, "prototype", "house");
 const outDir = join(root, "apps", "mobile", "assets", "house");
 
-const BUNDLE_VERSION = process.env.HOUSE_BUNDLE_VERSION ?? "2026-12-24";
+const BUNDLE_VERSION = process.env.HOUSE_BUNDLE_VERSION ?? "2026-12-24-m2";
 const PART_SIZE = 600_000;
 
 /**
@@ -73,6 +73,93 @@ const bridgeScript = `
           ? "Partner · offline"
           : "Partner · unknown";
   }
+
+  /* --- Milestone 2: realtime partner sync hooks ---
+     Partner character is driven ONLY by real partner events from the
+     app. Offline/last-known state is labelled stale in the chip and
+     never simulated forward. Hero state is reported ~4Hz on change;
+     partner-directed actions are reported as actionIntents and the
+     server enforces receiver-mode gating. */
+  var heroCharacterId = "astrea";
+  function chars() {
+    var api = window.__coupleOS;
+    if (!api) return null;
+    var hero = heroCharacterId === "hito" ? api.hito : api.astrea;
+    return { api: api, hero: hero, partner: hero.partner };
+  }
+  function applyPartnerState(p) {
+    var c = chars();
+    if (!c || !p) return;
+    if (p.mode && c.partner.mode !== p.mode) {
+      c.api.setMode(c.partner, p.mode, true);
+    }
+    if (p.position) {
+      c.partner.root.position.x = p.position.x;
+      c.partner.root.position.z = p.position.z;
+      if (typeof p.position.yaw === "number") {
+        c.partner.root.rotation.y = p.position.yaw;
+      }
+    }
+    if (p.stale) chip.textContent = "Partner · offline (last known)";
+  }
+  function applyPartnerAction(p) {
+    var c = chars();
+    if (!c || !p || !p.action) return;
+    var kind = p.action.replace(/^partner\./, "");
+    if (["hug", "kiss", "comfort", "gift", "follow"].indexOf(kind) >= 0) {
+      c.api.doAction(kind, c.partner);
+    } else if (p.action.indexOf("reaction.") === 0) {
+      if (c.api.showToast) {
+        c.api.showToast("partnerReaction",
+          "<b>" + c.partner.name + "</b> reacted ♥", [], 2.5);
+      }
+    } else if (p.action.indexOf("invite.") === 0) {
+      if (c.api.showToast) {
+        c.api.showToast("partnerInvite",
+          "<b>" + c.partner.name + "</b>: " + p.action.slice(7), [], 4);
+      }
+    }
+  }
+  var lastHeroKey = "";
+  function reportHeroState() {
+    var c = chars();
+    if (!c) return;
+    var h = c.hero;
+    var payload = {
+      mode: h.mode || "happy",
+      roomId: c.api.personRoom ? c.api.personRoom(h) : "living",
+      position: {
+        x: Math.round(h.root.position.x * 100) / 100,
+        z: Math.round(h.root.position.z * 100) / 100,
+        yaw: Math.round(h.root.rotation.y * 100) / 100,
+      },
+      action: h.sleeping ? "sleep" : h.activity || "idle",
+      characterId: heroCharacterId,
+    };
+    var key = JSON.stringify(payload);
+    if (key === lastHeroKey) return;
+    lastHeroKey = key;
+    post("heroState", payload);
+  }
+  function wrapHeroActions() {
+    var api = window.__coupleOS;
+    if (!api || api.__m2Wrapped) return;
+    api.__m2Wrapped = true;
+    var origDo = api.doAction;
+    api.doAction = function (kind, actorWanted) {
+      var c = chars();
+      if (c && (!actorWanted || actorWanted === c.hero)) {
+        post("actionIntent", { action: "partner." + kind });
+      }
+      return origDo.apply(this, arguments);
+    };
+    var origMode = api.setMode;
+    api.setMode = function (ch, mode, quiet) {
+      var result = origMode.apply(this, arguments);
+      reportHeroState();
+      return result;
+    };
+  }
   window.__coupleOSBridge = {
     receive: function (json) {
       var msg;
@@ -83,12 +170,19 @@ const bridgeScript = `
           msg.payload && msg.payload.characterId
             ? msg.payload.characterId
             : "astrea";
+        heroCharacterId = character;
         if (window.__coupleOS && window.__coupleOS.setIdentity) {
           window.__coupleOS.setIdentity(character, true);
         }
+        wrapHeroActions();
+        reportHeroState();
         hidePrototypeControls();
       } else if (msg.type === "partnerPresence") {
         setPresence(msg.payload && msg.payload.state);
+      } else if (msg.type === "partnerState") {
+        applyPartnerState(msg.payload);
+      } else if (msg.type === "partnerAction") {
+        applyPartnerAction(msg.payload);
       }
     },
     sendActionIntent: function (action, payload) {
@@ -98,6 +192,8 @@ const bridgeScript = `
   function boot() {
     document.body.appendChild(chip);
     hidePrototypeControls();
+    wrapHeroActions();
+    setInterval(reportHeroState, 250);
     post("ready", { bundleVersion: VERSION });
   }
   if (document.readyState === "loading") {

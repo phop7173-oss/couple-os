@@ -12,6 +12,7 @@ import { colors, radius, spacing } from "../constants/theme";
 import { useCouple } from "../lib/couple";
 import { CoupleRealtimeClient } from "../lib/coupleRealtime";
 import { houseConfig } from "../lib/houseConfig";
+import { HouseRealtimeSync } from "../lib/houseRealtime";
 import { useIdentity } from "../lib/identity";
 import { connectCoupleSocket } from "../lib/realtime";
 
@@ -22,8 +23,9 @@ import { connectCoupleSocket } from "../lib/realtime";
  *   prototype identity switch is hidden by the injected bridge.
  * - Partner presence is the real couple-realtime presence, or honestly
  *   "unknown" until the socket reports. Never simulated.
- * - House action intents are validated against the bridge contract and
- *   logged only; Milestone 2 turns them into realtime couple events.
+ * - Milestone 2: hero state/action intents sync over the couple socket
+ *   (HouseRealtimeSync); partner character is driven only by real
+ *   partner events, last-known labelled stale when offline.
  * - The house document is bundled offline (scripts/bundle-house.mjs);
  *   the WebView may not navigate anywhere or load remote content.
  *
@@ -36,6 +38,7 @@ export function HouseScreen(): React.JSX.Element {
   const { state } = useCouple();
   const webViewRef = useRef<WebView>(null);
   const [houseReady, setHouseReady] = useState(false);
+  const syncRef = useRef<HouseRealtimeSync | null>(null);
   const [presence, setPresence] = useState<
     AppToHouseMessage & { type: "partnerPresence" } | null
   >(null);
@@ -67,6 +70,7 @@ export function HouseScreen(): React.JSX.Element {
           (p) => p.userId === partnerUserId,
         );
         if (partner !== undefined) {
+          syncRef.current?.setPartnerOnline(partner.online);
           setPresence({
             v: 1,
             type: "partnerPresence",
@@ -80,10 +84,21 @@ export function HouseScreen(): React.JSX.Element {
       },
     });
     client.attach(socket);
+    const sync = new HouseRealtimeSync(socket, partnerUserId, {
+      sendToHouse,
+      onRejected: (action, result) => {
+        if (result.status === "rejected") {
+          console.log("[house] action rejected", action, result.reason);
+        }
+      },
+    });
+    syncRef.current = sync;
+    sync.attach();
     return () => {
+      syncRef.current = null;
       socket.disconnect();
     };
-  }, [userId, partnerUserId]);
+  }, [userId, partnerUserId, sendToHouse]);
 
   // Identity + presence flow into the house once it reports ready.
   useEffect(() => {
@@ -120,10 +135,13 @@ export function HouseScreen(): React.JSX.Element {
     }
     if (message.type === "ready") {
       setHouseReady(true);
+    } else if (message.type === "heroState") {
+      syncRef.current?.sendHeroState(message);
     } else if (message.type === "actionIntent") {
-      // Milestone 1: typed + logged only. Milestone 2 broadcasts these
-      // as validated realtime couple events.
-      console.log("[house] actionIntent", message.payload.action);
+      void syncRef.current?.sendActionIntent(
+        message.payload.action,
+        message.payload.params,
+      );
     }
   }, []);
 

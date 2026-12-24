@@ -14,6 +14,17 @@ import {
   webrtcSignalRelaySchema,
   webrtcSignalSchema,
 } from "@couple-os/shared";
+import type {
+  HouseActionBroadcast,
+  HouseActionRequest,
+  HouseActionResult,
+  HouseInviteBroadcast,
+  HouseInviteRequest,
+  HouseInviteResponse,
+  HouseJoinResult,
+  HouseStateBroadcast,
+  HouseStateUpdate,
+} from "./house-realtime";
 
 export const pingPayloadSchema = z.object({
   clientTime: isoTimestampSchema,
@@ -389,6 +400,23 @@ export interface ClientToServerEvents {
     payload: CoupleEventRequest,
     ack: (result: CoupleEventResult) => void,
   ) => void;
+  /** House M2: join house sync, ack carries resync snapshot. */
+  "house:join": (ack: (result: HouseJoinResult) => void) => void;
+  /** House M2: ephemeral hero state (throttled, not persisted). */
+  "house:state": (payload: HouseStateUpdate) => void;
+  /** House M2: partner action/reaction, receiver-mode gated server-side. */
+  "house:action": (
+    payload: HouseActionRequest,
+    ack: (result: HouseActionResult) => void,
+  ) => void;
+  "house:invite": (
+    payload: HouseInviteRequest,
+    ack: (result: HouseActionResult) => void,
+  ) => void;
+  "house:invite-response": (
+    payload: HouseInviteResponse,
+    ack: (result: HouseActionResult) => void,
+  ) => void;
 }
 
 export interface ServerToClientEvents {
@@ -406,6 +434,12 @@ export interface ServerToClientEvents {
   "couple:event": (payload: CoupleEventEnvelope) => void;
   /** Partner presence changed; sent to the couple room only. */
   "presence:update": (payload: CouplePresence) => void;
+  /** House M2: partner live character state (couple room only). */
+  "house:state": (payload: HouseStateBroadcast) => void;
+  /** House M2: validated partner action/reaction broadcast. */
+  "house:action": (payload: HouseActionBroadcast) => void;
+  /** House M2: shared-action invite / accept / ignore broadcast. */
+  "house:invite": (payload: HouseInviteBroadcast) => void;
 }
 
 export interface InterServerEvents {
